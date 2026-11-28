@@ -2,8 +2,10 @@
 // Created by cpasjuste on 05/03/2020.
 //
 
+#include "cross2d/c2d.h"
 #include "partition.h"
 #include "romflash.h"
+#include "utility.h"
 
 bool Partition::read() {
 
@@ -73,7 +75,8 @@ bool Partition::read(c2d::Io *io, const std::string &path) {
     }
     */
 
-    size_t readSize = io->read(path, (char **) &data);
+    size_t readSize = 0;
+    data = (uint8 *) RetroUtility::readFile(io, path, &readSize);
     if (data == nullptr) {
         error = FLASHROM_ERR_NOMEM;
         printf("Partition::read: %s\n", getErrorString().c_str());

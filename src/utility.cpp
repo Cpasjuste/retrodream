@@ -9,6 +9,31 @@
 
 using namespace c2d;
 
+char *RetroUtility::readFile(c2d::Io *io, const std::string &path, size_t *size) {
+    if (size) *size = 0;
+
+    size_t fileSize = io->getSize(path);
+    if (fileSize == (size_t) -1) {
+        return nullptr;
+    }
+
+    char *buffer = (char *) malloc(fileSize + 1);
+    if (!buffer) {
+        return nullptr;
+    }
+
+    size_t readSize = fileSize > 0 ? io->read(path, buffer, fileSize) : 0;
+    if (readSize == (size_t) -1) {
+        free(buffer);
+        return nullptr;
+    }
+
+    buffer[readSize] = '\0';
+    if (size) *size = readSize;
+
+    return buffer;
+}
+
 void RetroUtility::exec(const std::string &path) {
 #ifdef __DREAMCAST__
     file_t f;

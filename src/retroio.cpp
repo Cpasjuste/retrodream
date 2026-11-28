@@ -99,7 +99,7 @@ std::string RetroIo::getScreenshotPath() {
 
 bool RetroIo::hasMoreThanOneFile(const std::string &path) {
 
-    dirent_t *ent;
+    const dirent_t *ent;
     file_t fd;
     int count = 0;
 

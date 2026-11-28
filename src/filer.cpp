@@ -47,11 +47,10 @@ Text *Line::getText() {
 
 Filer::DirCache::DirCache(c2d::Io *io, const std::string &path, std::vector<c2d::Io::File> *files) {
 
-    char *buffer;
     m_io = io;
     m_path = path + "/.cache";
 
-    m_io->read(m_path, &buffer);
+    char *buffer = RetroUtility::readFile(m_io, m_path);
     if (!buffer) {
         return;
     }
@@ -225,7 +224,8 @@ bool Filer::getDir(const std::string &p) {
             } else {
                 // dir cache not found...
                 //printf("getDirList: not cached: %s\n", fileData.name.c_str());
-                Io::File gameFile = io->findFile(fileData.path, {".gdi", ".cdi", ".iso"}, "track");
+                std::vector<Io::File> gameFiles = io->findFiles(fileData.path, {".gdi", ".cdi", ".iso"}, "track");
+                Io::File gameFile = gameFiles.empty() ? Io::File() : gameFiles[0];
                 // directory contains a game
                 if (!gameFile.name.empty()) {
                     file.isGame = true;

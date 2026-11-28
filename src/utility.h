@@ -22,6 +22,9 @@ public:
 
     static bool screenshot(RetroDream *retroDream, const std::string &path);
 
+    // read a whole file into a newly malloc'ed, null terminated buffer (caller must free it)
+    static char *readFile(c2d::Io *io, const std::string &path, size_t *size = nullptr);
+
     static void *getVmuDevice(const std::string &path);
 
     static bool vmuBackup(const std::string &vmuDevice, const std::string &vmuBackupPath,
