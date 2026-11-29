@@ -156,3 +156,11 @@ target_link_libraries(${PROJECT_NAME} cross2d ${LDFLAGS})
 # targets
 #############
 include(${CMAKE_SOURCE_DIR}/libcross2d/cmake/targets.cmake)
+
+# dreamcast: also copy the binary to "RD/retrodream.bin" (data_datadir), so it's in the release zip
+if (PLATFORM_DREAMCAST)
+    add_custom_command(TARGET ${PROJECT_NAME}.bin POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/RD
+            COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.bin ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/RD/${PROJECT_NAME}.bin
+    )
+endif ()
