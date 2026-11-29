@@ -116,7 +116,7 @@ bool RetroUtility::screenshot(RetroDream *retroDream, const std::string &path) {
     io->removeFile(std::string(shotPath) + ".ppm");
 
     if (res == 1) {
-        retroDream->showStatus("SCREENSHOT SAVED...", std::string(shotPath) + ".png", COL_GREEN);
+        retroDream->showSuccess("SCREENSHOT SAVED...", std::string(shotPath) + ".png");
     } else {
         retroDream->showStatus("SCREENSHOT NOT SAVED...", std::string(shotPath) + ".png");
     }

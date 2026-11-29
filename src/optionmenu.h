@@ -14,7 +14,8 @@ public:
         SystemConfig,
         RegionChanger,
         Reboot,
-        Credits
+        Credits,
+        SkinSelect
     };
 
     explicit OptionMenu(RetroDream *rd, Skin::CustomShape *shape);
@@ -22,6 +23,15 @@ public:
     void setVisibility(c2d::Visibility visibility, bool tweenPlay = false) override;
 
     bool onInput(c2d::Input::Player *players) override;
+
+    // move menu selection to the skin option
+    void selectSkin();
+
+private:
+    // update skin option to current skin
+    void updateSkinOption();
+
+    std::vector<std::string> skins;
 };
 
 #endif //RETRODREAM_OPTIONMENU_H

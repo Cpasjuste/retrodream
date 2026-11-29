@@ -4,7 +4,6 @@
 
 #include "cross2d/c2d.h"
 #include "main.h"
-#include "colors.h"
 #include "menu.h"
 
 using namespace c2d;
@@ -13,30 +12,35 @@ Menu::Menu(RetroDream *rd, Skin::CustomShape *shape) : SkinRect(shape, false) {
     retroDream = rd;
 
     title = new Text("MENU", FONT_SIZE * 1.2f);
-    title->setFillColor(COL_YELLOW);
+    Skin *skin = RetroDream::getSkin();
+    title->setFillColor(skin->getColor(Skin::ColorTitle));
     title->setOrigin(Origin::BottomLeft);
     title->setPosition(16, 0);
     title->setOutlineThickness(3);
-    title->setOutlineColor(COL_BLUE_DARK);
+    title->setOutlineColor(skin->getColor(Skin::ColorTitleOutline));
     Menu::add(title);
 
     FloatRect configRect = {16, 16, shape->rect.width - 28, shape->rect.height - 64};
     configBox = new ConfigBox(retroDream->getRender()->getFont(), FONT_SIZE, configRect, FONT_SIZE + 10);
     // left box
-    Skin::CustomText ltext = RetroDream::getSkin()->getText(Skin::Id::MenuLeftText);
-    configBox->getListBoxLeft()->setFillColor(shape->color);
+    Skin::CustomText ltext = skin->getText(Skin::Id::MenuLeftText);
+    // config/list boxes are drawn over the menu shape: keep them transparent (translucent skins)
+    configBox->setFillColor(Color::Transparent);
+    configBox->getListBoxLeft()->setFillColor(Color::Transparent);
     configBox->getListBoxLeft()->setTextColor(ltext.color, ltext.color);
     // right box
-    Skin::CustomText rtext = RetroDream::getSkin()->getText(Skin::Id::MenuRightText);
-    configBox->getListBoxRight()->setFillColor(shape->color);
+    Skin::CustomText rtext = skin->getText(Skin::Id::MenuRightText);
+    configBox->getListBoxRight()->setFillColor(Color::Transparent);
     configBox->getListBoxRight()->setTextColor(rtext.color, rtext.color);
     // right highlight
-    Skin::CustomShape hshape = RetroDream::getSkin()->getShape(Skin::Id::MenuHighlightShape);
+    Skin::CustomShape hshape = skin->getShape(Skin::Id::MenuHighlightShape);
     configBox->getListBoxRight()->getHighlight()->setFillColor(hshape.color);
     configBox->getListBoxRight()->getHighlight()->setOutlineColor(hshape.outlineColor);
     configBox->getListBoxRight()->getHighlight()->setOutlineThickness(hshape.outlineSize);
     configBox->getListBoxRight()->getHighlight()->setCornersRadius((float) hshape.corners_radius);
     configBox->getListBoxRight()->getHighlight()->setCornerPointCount(CORNER_POINTS);
+    skin->addGlow(configBox->getListBoxRight()->getHighlight(),
+                  configBox->getListBoxRight()->getHighlight()->getSize(), (float) hshape.corners_radius);
     //
     Menu::add(configBox);
 

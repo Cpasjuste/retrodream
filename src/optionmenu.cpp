@@ -21,15 +21,46 @@ OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shap
     config.addOption({"LAUNCH DS", "GO", LaunchDs});
     config.addOption({"SYSTEM OPTIONS", "GO", SystemConfig});
     config.addOption({"REGION CHANGER", "GO", RegionChanger});
+    // skins (left/right to select, a to apply)
+    skins = Skin::getList(rd->getIo());
+    std::vector<std::string> skinNames;
+    for (const auto &skin: skins) {
+        skinNames.push_back(Skin::getDisplayName(skin));
+    }
+    config.addOption({"SKIN", skinNames, 0, SkinSelect});
     config.addOption({"REBOOT", "GO", Reboot});
     config.addOption({"CREDITS", "GO", Credits});
+    updateSkinOption();
     configBox->load(&config);
+}
+
+void OptionMenu::updateSkinOption() {
+    std::string current = RetroDream::getSkin()->getName();
+    for (size_t i = 0; i < skins.size(); i++) {
+        if (skins[i] == current) {
+            config.getOption(SkinSelect)->setArrayIndex((int) i);
+            break;
+        }
+    }
+}
+
+void OptionMenu::selectSkin() {
+    std::vector<config::Option> *options = config.getOptions();
+    for (size_t i = 0; i < options->size(); i++) {
+        if (options->at(i).getId() == SkinSelect) {
+            break;
+        }
+        configBox->navigate(ConfigBox::Navigation::Down);
+    }
 }
 
 void OptionMenu::setVisibility(c2d::Visibility visibility, bool tweenPlay) {
     Menu::setVisibility(visibility, tweenPlay);
 
     if (visibility == Visibility::Visible) {
+        // discard a skin selected but not applied
+        updateSkinOption();
+        configBox->load(&config);
         retroDream->getFiler()->setSelectionBack();
     }
 }
@@ -56,6 +87,12 @@ bool OptionMenu::onInput(c2d::Input::Player *players) {
                 retroDream->getConfig()->set(RetroConfig::FilerPath, retroDream->getFiler()->getPath());
                 arch_reboot();
 #endif
+            } else if (option->getId() == SkinSelect) {
+                int index = option->getArrayIndex();
+                if (index >= 0 && index < (int) skins.size()
+                    && skins[index] != RetroDream::getSkin()->getName()) {
+                    retroDream->requestSkin(skins[index]);
+                }
             } else if (option->getId() == Credits) {
                 setVisibility(Visibility::Hidden, true);
                 retroDream->getCredits()->setVisibility(Visibility::Visible, true);

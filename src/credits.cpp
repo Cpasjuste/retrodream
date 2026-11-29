@@ -11,16 +11,17 @@ Credits::Credits(RetroDream *rd, const c2d::FloatRect &rect)
         : RectangleShape({rect.width, rect.height}) {
 
     retroDream = rd;
+    Skin *skin = RetroDream::getSkin();
     RectangleShape::setPosition(rect.left, rect.top);
     setCornersRadius(CORNER_RADIUS);
     setCornerPointCount(CORNER_POINTS);
 
     title = new Text("CREDITS", FONT_SIZE * 1.2f);
-    title->setFillColor(COL_YELLOW);
+    title->setFillColor(skin->getColor(Skin::ColorTitle));
     title->setOrigin(Origin::BottomLeft);
     title->setPosition(16, -1);
     title->setOutlineThickness(3);
-    title->setOutlineColor(COL_BLUE_DARK);
+    title->setOutlineColor(skin->getColor(Skin::ColorTitleOutline));
     RectangleShape::add(title);
 
     text = new Text(
@@ -30,8 +31,8 @@ Credits::Credits(RetroDream *rd, const c2d::FloatRect &rect)
             FONT_SIZE);
     text->setPosition(16, 16);
     text->setSizeMax(rect.width - 16, rect.height - 32);
-    text->setFillColor(COL_BLUE_DARK);
-    text->setOutlineColor(Color::Black);
+    text->setFillColor(skin->getColor(Skin::ColorCreditsText));
+    text->setOutlineColor(skin->getColor(Skin::ColorTextOutline));
     text->setOutlineThickness(2);
     text->setOverflow(Text::Overflow::NewLine);
     text->setLineSpacingModifier(6);
@@ -40,8 +41,8 @@ Credits::Credits(RetroDream *rd, const c2d::FloatRect &rect)
     cpasjuste = new Text("CPASJUSTE IN DA PLACE !", FONT_SIZE);
     cpasjuste->setOrigin(Origin::BottomRight);
     cpasjuste->setPosition(rect.width - 8, rect.height - 8);
-    cpasjuste->setFillColor(COL_YELLOW);
-    cpasjuste->setOutlineColor(Color::Black);
+    cpasjuste->setFillColor(skin->getColor(Skin::ColorCreditsAccent));
+    cpasjuste->setOutlineColor(skin->getColor(Skin::ColorTextOutline));
     cpasjuste->setOutlineThickness(2);
     RectangleShape::add(cpasjuste);
 

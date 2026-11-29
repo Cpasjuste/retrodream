@@ -5,6 +5,7 @@
 #include "cross2d/c2d.h"
 #include "cfg.h"
 #include "retroio.h"
+#include "skin.h"
 
 using namespace c2d;
 using namespace c2d::config;
@@ -21,6 +22,7 @@ RetroConfig::RetroConfig(RetroIo *retroIo) : Config("RetroDreamConfig", retroIo-
     main.addOption({"video_delay", 3000, OptionId::PreviewVideoDelay});
     main.addOption({"image_path", "box-2D", OptionId::PreviewImagePath});
     main.addOption({"video_path", "video-normalized", OptionId::PreviewVideoPath});
+    main.addOption({"skin", SKIN_DEFAULT, OptionId::SkinName});
     addGroup(main);
 
     // load the configuration from file, overwriting default values

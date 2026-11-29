@@ -8,7 +8,8 @@
 
 using namespace c2d;
 
-HelpBox::HelpLine::HelpLine(const c2d::FloatRect &rect, const c2d::IntRect &spriteRect, c2d::Texture *texture)
+HelpBox::HelpLine::HelpLine(const c2d::FloatRect &rect, const c2d::IntRect &spriteRect,
+                            c2d::Texture *texture, const c2d::Color &textColor)
         : Rectangle(rect) {
     button = new Sprite(texture, spriteRect);
     button->setOrigin(Origin::Left);
@@ -17,6 +18,7 @@ HelpBox::HelpLine::HelpLine(const c2d::FloatRect &rect, const c2d::IntRect &spri
     Rectangle::add(button);
 
     text = new Text("UNUSED", FONT_SIZE);
+    text->setFillColor(textColor);
     text->setOrigin(Origin::Left);
     text->setPosition(button->getPosition().x + button->getSize().x + 4, (rect.height / 2) - 1);
     Rectangle::add(text);
@@ -26,32 +28,36 @@ HelpBox::HelpBox(RetroDream *retroDream, Skin::CustomShape *shape) : SkinRect(sh
     float left = 6;
     float width = SkinRect::getSize().x - 16;
 
-    texture = new C2DTexture(retroDream->getRender()->getIo()->getRomFsPath() + "skin/buttons.png");
+    Skin *skin = RetroDream::getSkin();
+    Color textColor = skin->getColor(Skin::ColorHelpText);
+    std::string buttons = skin->getImagePath(Skin::Id::HelpShape, "buttons");
+    texture = new C2DTexture(buttons.empty() ?
+                             retroDream->getRender()->getIo()->getRomFsPath() + "skin/buttons.png" : buttons);
     lines[HelpButton::X] = new HelpLine(
             {left, 4, width, 32},
-            {0, 0, 32, 32}, texture);
+            {0, 0, 32, 32}, texture, textColor);
     lines[HelpButton::X]->text->setString("FILE OPTIONS");
     SkinRect::add(lines[HelpButton::X]);
 
     lines[HelpButton::A] = new HelpLine(
             {left, 36, width, 32},
-            {32, 32, 32, 32}, texture);
+            {32, 32, 32, 32}, texture, textColor);
     SkinRect::add(lines[HelpButton::A]);
 
     lines[HelpButton::Y] = new HelpLine(
             {left, 68, width, 32},
-            {32, 0, 32, 32}, texture);
+            {32, 0, 32, 32}, texture, textColor);
     SkinRect::add(lines[HelpButton::Y]);
 
     lines[HelpButton::B] = new HelpLine(
             {left, 100, width, 32},
-            {0, 32, 32, 32}, texture);
+            {0, 32, 32, 32}, texture, textColor);
     lines[HelpButton::B]->text->setString("BACK");
     SkinRect::add(lines[HelpButton::B]);
 
     lines[HelpButton::Start] = new HelpLine(
             {left, 132, width, 32},
-            {64, 0, 32, 32}, texture);
+            {64, 0, 32, 32}, texture, textColor);
     lines[HelpButton::Start]->text->setString("MAIN MENU");
     SkinRect::add(lines[HelpButton::Start]);
 }

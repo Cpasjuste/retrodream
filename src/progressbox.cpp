@@ -15,6 +15,7 @@ ProgressBox::ProgressBox(RetroDream *rd, const c2d::Color &fill, const c2d::Colo
     float w = rd->getSize().x / 1.8f;
     float h = rd->getSize().y / 1.8f;
     float margin = 16;
+    Color textOutline = RetroDream::getSkin()->getColor(Skin::ColorTextOutline);
 
     RectangleShape::setOrigin(Origin::Center);
     RectangleShape::setPosition(rd->getSize().x / 2, rd->getSize().y / 2);
@@ -27,7 +28,7 @@ ProgressBox::ProgressBox(RetroDream *rd, const c2d::Color &fill, const c2d::Colo
     title->setSizeMax(w - (margin * 2), 0);
     title->setFillColor(textFill);
     title->setOutlineThickness(2);
-    title->setOutlineColor(Color::Black);
+    title->setOutlineColor(textOutline);
     RectangleShape::add(title);
 
     message = new Text("MESSAGE", FONT_SIZE);
@@ -37,7 +38,7 @@ ProgressBox::ProgressBox(RetroDream *rd, const c2d::Color &fill, const c2d::Colo
     message->setOverflow(Text::Overflow::NewLine);
     message->setFillColor(textFill);
     message->setOutlineThickness(2);
-    message->setOutlineColor(Color::Black);
+    message->setOutlineColor(textOutline);
     RectangleShape::add(message);
 
     progress_bg = new RectangleShape(
@@ -63,7 +64,7 @@ ProgressBox::ProgressBox(RetroDream *rd, const c2d::Color &fill, const c2d::Colo
     progress_message->setSizeMax(w - (margin * 3), FONT_SIZE + 4);
     progress_message->setFillColor(textFill);
     progress_message->setOutlineThickness(2);
-    progress_message->setOutlineColor(Color::Black);
+    progress_message->setOutlineColor(textOutline);
     RectangleShape::add(progress_message);
 
     RectangleShape::setVisibility(Visibility::Hidden);

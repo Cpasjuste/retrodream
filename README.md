@@ -18,6 +18,15 @@ A [custom bios](https://github.com/Cpasjuste/dreamboot) is in the work to be abl
 
 A basic configuration file is created in the "RD" direction on either your hard drive or sdcard, with basic settings for now.
 
+#### Skins ?
+
+The skin can be selected in the options menu (START): highlight "SKIN", choose a skin with LEFT/RIGHT and press A to apply it.
+Two skins are available: "DEFAULT" and "NEON" (a dark synthwave theme).
+
+Each skin is described by a configuration file in the "RD/skins" directory (layout, colors and effects), which you can edit to tweak a skin.
+To create your own skin, copy a skin file to a new name (for example "RD/skins/my_skin.cfg"): it will appear as "MY SKIN" in the options menu.
+Skin images (background, logo and buttons) are searched in "RD/skins/my_skin/" first, then in the built-in skin images.
+
 A complete and ready to use package, including [DreamShell](https://github.com/DC-SWAT/DreamShell), [RetroDream](https://github.com/Cpasjuste/retrodream), loaders, presets and preview images is located [here](https://dragoncity17.wordpress.com/2020/02/04/sega-dreamcast-retrodream/), thanks to [DragonCity](http://dragoncity17.wordpress.com)
 
 #### Greetings ?

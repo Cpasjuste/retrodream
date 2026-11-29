@@ -4,25 +4,25 @@
 
 #include "cross2d/c2d.h"
 #include "main.h"
-#include "colors.h"
 #include "statusbox.h"
 
 using namespace c2d;
 
-StatusBox::StatusBox(const c2d::FloatRect &rect) : RectangleShape(rect) {
+StatusBox::StatusBox(const c2d::FloatRect &rect, const c2d::Color &col, const c2d::Color &textOutline)
+        : RectangleShape(rect) {
 
-    Color color = COL_RED;
+    Color color = col;
     color.a = 150;
     RectangleShape::setFillColor(color);
-    RectangleShape::setOutlineColor(COL_RED);
+    RectangleShape::setOutlineColor(col);
     RectangleShape::setOutlineThickness(3);
     RectangleShape::setCornersRadius(8);
     RectangleShape::setCornerPointCount(CORNER_POINTS);
 
     titleText = new Text("TITLE TEXT", FONT_SIZE);
     titleText->setPosition(5, 7);
-    titleText->setFillColor(COL_RED);
-    titleText->setOutlineColor(Color::Black);
+    titleText->setFillColor(col);
+    titleText->setOutlineColor(textOutline);
     titleText->setOutlineThickness(2);
     titleText->setSizeMax(rect.width - FONT_SIZE, FONT_SIZE + 4);
     RectangleShape::add(titleText);
@@ -30,8 +30,8 @@ StatusBox::StatusBox(const c2d::FloatRect &rect) : RectangleShape(rect) {
     messageText = new Text("MESSAGE TEXT", FONT_SIZE);
     messageText->setPosition(5, FONT_SIZE + 14);
     messageText->setScale(0.8f, 0.8f);
-    messageText->setFillColor(COL_RED);
-    messageText->setOutlineColor(Color::Black);
+    messageText->setFillColor(col);
+    messageText->setOutlineColor(textOutline);
     messageText->setOutlineThickness(2);
     messageText->setSizeMax(rect.width - FONT_SIZE, FONT_SIZE + 4);
     RectangleShape::add(messageText);

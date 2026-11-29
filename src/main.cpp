@@ -2,6 +2,7 @@
 // Created by cpasjuste on 15/01/2020.
 //
 
+#include <algorithm>
 #include "cross2d/c2d.h"
 #include "main.h"
 #include "colors.h"
@@ -24,8 +25,6 @@ using namespace c2d;
 
 static Renderer *render = nullptr;
 static RetroDream *retroDream = nullptr;
-static Texture *splashTex = nullptr;
-static Sprite *splashSprite = nullptr;
 static RetroConfig *retroConfig = nullptr;
 static Skin *skin = nullptr;
 static c2d::Text *debugText = nullptr;
@@ -34,17 +33,32 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_
     render = r;
     Vector2f size = SkinRect::getSize();
 
-    auto font = new BMFont();
-    font->loadFromFile(render->getIo()->getRomFsPath() + "skin/future.fnt");
-    font->setOffset({0, 1});
-    render->setFont(font);
-
-    // debug text
-    debugText = new Text("LOADING...", FONT_SIZE);
-    debugText->setFillColor(COL_BLUE_DARK);
-    debugText->setOrigin(Origin::BottomLeft);
+    // debug text (created once, persists across skin changes)
+    if (debugText == nullptr) {
+        debugText = new Text("LOADING...", FONT_SIZE);
+        debugText->setOrigin(Origin::BottomLeft);
+        render->add(debugText);
+    }
+    debugText->setFillColor(skin->getColor(Skin::ColorDebugText));
     debugText->setPosition(16, size.y - 16);
-    render->add(debugText);
+    debugText->setVisibility(Visibility::Visible);
+
+    /// background image (optional, drawn inside the background shape)
+    std::string bgPath = skin->getImagePath(Skin::Id::BackgroundShape, "image");
+    if (!bgPath.empty()) {
+        auto bgTex = new C2DTexture(bgPath);
+        if (bgTex->available) {
+            bgTex->setFilter(skin->getInt(Skin::Id::BackgroundShape, "image_filter") == 1 ?
+                             Texture::Filter::Point : Texture::Filter::Linear);
+            bgTex->setSize(size);
+            bgTex->setCornersRadius(getCornersRadius());
+            bgTex->setCornerPointCount(CORNER_POINTS);
+            Shape::add(bgTex);
+        } else {
+            printf("RetroDream: could not load background image (%s)\n", bgPath.c_str());
+            delete (bgTex);
+        }
+    }
 
     /// header text
     retroDebug("LOADING HEADER BOX...");
@@ -52,15 +66,17 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_
     header = new Header(&shape);
     Shape::add(header);
 
-    /// splash/title texture
+    /// logo texture
     shape = skin->getShape(Skin::Id::LogoShape);
-    splashTex->setOrigin(shape.origin);
-    splashTex->setPosition(shape.rect.left, shape.rect.top);
-    splashTex->setSize(shape.rect.width, shape.rect.height);
-    splashTex->setFillColor(shape.color);
-    splashTex->setOutlineColor(shape.outlineColor);
-    splashTex->setOutlineThickness(shape.outlineSize);
-    Shape::add(splashTex);
+    std::string logoPath = skin->getImagePath(Skin::Id::LogoShape, "image");
+    auto logoTex = new C2DTexture(logoPath.empty() ? render->getIo()->getRomFsPath() + "skin/splash.png" : logoPath);
+    logoTex->setOrigin(shape.origin);
+    logoTex->setPosition(shape.rect.left, shape.rect.top);
+    logoTex->setSize(shape.rect.width, shape.rect.height);
+    logoTex->setFillColor(shape.color);
+    logoTex->setOutlineColor(shape.outlineColor);
+    logoTex->setOutlineThickness(shape.outlineSize);
+    Shape::add(logoTex);
 
     retroDebug("LOADING HELP BOX...");
     shape = skin->getShape(Skin::Id::HelpShape);
@@ -116,13 +132,15 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_
     };
     credits = new Credits(this, CreditsRect);
     credits->setOrigin(Origin::Center);
-    credits->setFillColor(COL_BLUE_GRAY);
-    credits->setOutlineColor(COL_BLUE_DARK);
+    credits->setFillColor(skin->getColor(Skin::ColorCredits));
+    credits->setOutlineColor(skin->getColor(Skin::ColorCreditsOutline));
     credits->setOutlineThickness(3);
     Shape::add(credits);
 
-    progressBox = new ProgressBox(this, COL_BLUE_LIGHT, COL_BLUE_DARK, COL_BLUE_DARK);
-    progressBox->getTitle()->setFillColor(COL_RED);
+    progressBox = new ProgressBox(this, skin->getColor(Skin::ColorDialog),
+                                  skin->getColor(Skin::ColorDialogOutline),
+                                  skin->getColor(Skin::ColorDialogText));
+    progressBox->getTitle()->setFillColor(skin->getColor(Skin::ColorDialogTitle));
     Shape::add(progressBox);
 
     messageBox = new MessageBox(progressBox->getLocalBounds(), render->getInput(), render->getFont(), FONT_SIZE);
@@ -131,13 +149,16 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_
     messageBox->setFillColor(progressBox->getFillColor());
     messageBox->setOutlineColor(progressBox->getOutlineColor());
     messageBox->setOutlineThickness(progressBox->getOutlineThickness());
-    messageBox->setSelectedColor(COL_BLUE_DARK, COL_RED);
-    messageBox->setNotSelectedColor(COL_BLUE_DARK, Color::White);
-    messageBox->getTitleText()->setFillColor(COL_RED);
-    messageBox->getMessageText()->setFillColor(COL_BLUE_DARK);
+    messageBox->setSelectedColor(skin->getColor(Skin::ColorButton),
+                                 skin->getColor(Skin::ColorButtonSelectedOutline));
+    messageBox->setNotSelectedColor(skin->getColor(Skin::ColorButton),
+                                    skin->getColor(Skin::ColorButtonOutline));
+    messageBox->getTitleText()->setFillColor(skin->getColor(Skin::ColorDialogTitle));
+    messageBox->getMessageText()->setFillColor(skin->getColor(Skin::ColorDialogText));
     Shape::add(messageBox);
 
-    statusBox = new StatusBox({9, size.y - 2, size.x - 16, FONT_SIZE * 3 + 2});
+    statusBox = new StatusBox({9, size.y - 2, size.x - 16, FONT_SIZE * 3 + 2},
+                              skin->getColor(Skin::ColorError), skin->getColor(Skin::ColorTextOutline));
     statusBox->setOrigin(Origin::BottomLeft);
     Shape::add(statusBox);
 
@@ -153,7 +174,8 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_
     timer.restart();
 
     retroDebug("ALMOST DONE...");
-    delete (splashSprite);
+    // the debug text is drawn behind us, hide it so it doesn't show through translucent skins
+    debugText->setVisibility(Visibility::Hidden);
 }
 
 bool RetroDream::onInput(c2d::Input::Player *players) {
@@ -242,10 +264,26 @@ Skin *RetroDream::getSkin() {
     return skin;
 }
 
+void RetroDream::showStatus(const std::string &title, const std::string &msg) {
+    showStatus(title, msg, skin->getColor(Skin::ColorError));
+}
+
 void RetroDream::showStatus(const std::string &title, const std::string &msg, const c2d::Color &color) {
     if (statusBox != nullptr) {
         statusBox->show(title, msg, color);
     }
+}
+
+void RetroDream::showSuccess(const std::string &title, const std::string &msg) {
+    showStatus(title, msg, skin->getColor(Skin::ColorSuccess));
+}
+
+void RetroDream::requestSkin(const std::string &name) {
+    skinRequest = name;
+}
+
+std::string RetroDream::getSkinRequest() const {
+    return skinRequest;
 }
 
 void retroDebug(const char *fmt, ...) {
@@ -263,6 +301,34 @@ void retroDebug(const char *fmt, ...) {
     }
 }
 
+static void createRetroDream() {
+    Skin::CustomShape shape = skin->getShape(Skin::Id::BackgroundShape);
+    // clear color is visible while (re)building the ui
+    render->setClearColor(shape.color);
+    retroDream = new RetroDream(render, &shape);
+    render->add(retroDream);
+}
+
+// rebuild the whole ui with a new skin (called between frames, never from inside the ui objects)
+static void changeSkin(RetroIo *retroIo, const std::string &name) {
+    printf("changeSkin: %s\n", name.c_str());
+
+    // restore filer position after rebuild
+    retroConfig->set(RetroConfig::FilerPath, retroDream->getFiler()->getPath(), false);
+    retroConfig->setInt(RetroConfig::FilerItem, retroDream->getFiler()->getIndex(), false);
+    retroConfig->set(RetroConfig::SkinName, name);
+
+    delete (retroDream);
+    retroDream = nullptr;
+    delete (skin);
+    skin = new Skin(retroIo, name);
+
+    createRetroDream();
+    retroDream->getOptionMenu()->setVisibility(Visibility::Visible, true);
+    ((OptionMenu *) retroDream->getOptionMenu())->selectSkin();
+    retroDream->showSuccess("SKIN", Skin::getDisplayName(name) + " SKIN LOADED");
+}
+
 int main(int argc, char *argv[]) {
 
     (void) argv[argc - 1];
@@ -277,13 +343,19 @@ int main(int argc, char *argv[]) {
     auto splash = new C2DRectangle({0, 0, render->getSize().x, render->getSize().y});
     splash->setFillColor(Color::White);
     render->add(splash);
-    splashTex = new C2DTexture(render->getIo()->getRomFsPath() + "skin/splash.png");
-    splashSprite = new Sprite(splashTex, {0, 0, (int) splashTex->getSize().x, (int) splashTex->getSize().y});
+    auto splashTex = new C2DTexture(render->getIo()->getRomFsPath() + "skin/splash.png");
+    auto splashSprite = new Sprite(splashTex, {0, 0, (int) splashTex->getSize().x, (int) splashTex->getSize().y});
     splashSprite->setOrigin(Origin::Center);
     splashSprite->setPosition((float) render->getSize().x / 2, (float) render->getSize().y / 2);
     render->add(splashSprite);
     render->flip();
     /// splash
+
+    /// font (created once: renderer deletes the previous font on change, texts would keep a dangling pointer)
+    auto font = new BMFont();
+    font->loadFromFile(render->getIo()->getRomFsPath() + "skin/future.fnt");
+    font->setOffset({0, 1});
+    render->setFont(font);
 
 #ifdef __DREAMCAST__
     retroDebug("MOUNTING HDD...");
@@ -303,12 +375,22 @@ int main(int argc, char *argv[]) {
     render->setIo(retroIo);
 
     /// skin
-    skin = new Skin(retroIo);
+    std::string skinName = retroConfig->get(RetroConfig::SkinName);
+    std::vector<std::string> skins = Skin::getList(retroIo);
+    if (std::find(skins.begin(), skins.end(), skinName) == skins.end()) {
+        printf("main: skin '%s' not found, using default skin\n", skinName.c_str());
+        skinName = SKIN_DEFAULT;
+        retroConfig->set(RetroConfig::SkinName, skinName);
+    }
+    skin = new Skin(retroIo, skinName);
 
     /// main rect
-    Skin::CustomShape shape = skin->getShape(Skin::Id::BackgroundShape);
-    retroDream = new RetroDream(render, &shape);
-    render->add(retroDream);
+    createRetroDream();
+
+    /// cleanup splash
+    delete (splashSprite);
+    delete (splashTex);
+    delete (splash);
 
 #ifdef __DREAMCAST__
     cdrom_spin_down();
@@ -317,6 +399,9 @@ int main(int argc, char *argv[]) {
     // let's go
     while (!retroDream->quit) {
         render->flip();
+        if (!retroDream->getSkinRequest().empty()) {
+            changeSkin(retroIo, retroDream->getSkinRequest());
+        }
     }
 
     delete (render);

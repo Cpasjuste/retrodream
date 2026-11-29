@@ -96,7 +96,18 @@ public:
 
     static Skin *getSkin();
 
-    void showStatus(const std::string &title, const std::string &msg, const c2d::Color &color = COL_RED);
+    // show status with skin "error" color
+    void showStatus(const std::string &title, const std::string &msg);
+
+    void showStatus(const std::string &title, const std::string &msg, const c2d::Color &color);
+
+    // show status with skin "success" color
+    void showSuccess(const std::string &title, const std::string &msg);
+
+    // ask for a skin change: the ui is rebuilt with the new skin between frames (see main loop)
+    void requestSkin(const std::string &name);
+
+    std::string getSkinRequest() const;
 
     bool quit = false;
 
@@ -128,6 +139,7 @@ private:
     int inputDelay;
     unsigned int oldKeys = 0;
     c2d::C2DClock gdCheckClock;
+    std::string skinRequest;
 };
 
 #endif //RETRODREAM_MAIN_H

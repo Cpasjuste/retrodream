@@ -60,7 +60,7 @@ bool FileMenu::onInput(c2d::Input::Player *players) {
                                 rd->showStatus("VMU BACKUP ERROR", msg);
                             } else if (progress > 1) {
                                 rd->getProgressBox()->setVisibility(Visibility::Hidden);
-                                rd->showStatus("VMU BACKUP SUCCESS", "VMU SAVED TO " + msg, COL_GREEN);
+                                rd->showSuccess("VMU BACKUP SUCCESS", "VMU SAVED TO " + msg);
                             } else {
                                 rd->getProgressBox()->setProgress(msg, progress);
                                 rd->getRender()->flip(true, false);
@@ -70,7 +70,7 @@ bool FileMenu::onInput(c2d::Input::Player *players) {
                 file = retroDream->getFiler()->getSelection();
                 if (file.data.name != "..") {
                     setVisibility(Visibility::Hidden, true);
-                    retroDream->showStatus("COPY", Utility::toUpper(file.data.path), COL_GREEN);
+                    retroDream->showSuccess("COPY", Utility::toUpper(file.data.path));
                 } else {
                     file = {};
                 }
@@ -90,7 +90,7 @@ bool FileMenu::onInput(c2d::Input::Player *players) {
                             [rd](const Io::File &src, const Io::File &dst, float progress) {
                                 if (progress < 0 && rd->getProgressBox()->isVisible()) {
                                     rd->getProgressBox()->setVisibility(Visibility::Hidden);
-                                    rd->getMessageBox()->getTitleText()->setFillColor(COL_RED);
+                                    rd->getMessageBox()->getTitleText()->setFillColor(RetroDream::getSkin()->getColor(Skin::ColorError));
                                     rd->getMessageBox()->show(
                                             "COPY - ERROR",
                                             "AN ERROR OCCURRED WHILE COPYING FILES...", "OK");

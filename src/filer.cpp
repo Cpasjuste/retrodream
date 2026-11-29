@@ -135,6 +135,8 @@ Filer::Filer(RetroDream *rd, Skin::CustomShape *shape, const std::string &path)
     // add selection rectangle (highlight)
     Skin::CustomShape shape2 = RetroDream::getSkin()->getShape(Skin::Id::FilerHighlightShape);
     highlight = new SkinRect(&shape2);
+    RetroDream::getSkin()->addGlow(highlight, {shape2.rect.width, shape2.rect.height},
+                                   (float) shape2.corners_radius);
     SkinRect::add(highlight);
 
     // add lines
@@ -150,7 +152,7 @@ Filer::Filer(RetroDream *rd, Skin::CustomShape *shape, const std::string &path)
     blurLayer = new RectangleShape({-shape->rect.left - 16, -shape->rect.top - 16,
                                     retroDream->getRender()->getSize().x + 64,
                                     retroDream->getRender()->getSize().y + 64});
-    blurLayer->setFillColor(Color::Gray);
+    blurLayer->setFillColor(RetroDream::getSkin()->getColor(Skin::ColorBlur));
     blurLayer->setLayer(3);
     blurLayer->add(new TweenAlpha(0, 230, 0.3));
     blurLayer->setVisibility(Visibility::Hidden);
@@ -298,13 +300,13 @@ void Filer::updateLines() {
                     retroDream->getHeader()->setStringLeft(file.upperName);
                     retroDream->getHeader()->setStringRight(file.isoType);
                     if (file.isoType == "CDI") {
-                        retroDream->getHeader()->setStringRightColor(COL_YELLOW);
+                        retroDream->getHeader()->setStringRightColor(RetroDream::getSkin()->getColor(Skin::ColorTypeCdi));
                     } else if (file.isoType == "GDI") {
-                        retroDream->getHeader()->setStringRightColor(COL_GREEN);
+                        retroDream->getHeader()->setStringRightColor(RetroDream::getSkin()->getColor(Skin::ColorTypeGdi));
                     } else if (file.isoType == "OPT") {
-                        retroDream->getHeader()->setStringRightColor(COL_GREEN_DARK);
+                        retroDream->getHeader()->setStringRightColor(RetroDream::getSkin()->getColor(Skin::ColorTypeOpt));
                     } else if (file.isoType == "ISO") {
-                        retroDream->getHeader()->setStringRightColor(COL_ORANGE);
+                        retroDream->getHeader()->setStringRightColor(RetroDream::getSkin()->getColor(Skin::ColorTypeIso));
                     }
                     // help buttons
                     retroDream->getHelpBox()->setString(HelpBox::HelpButton::A, "RUN GAME");
@@ -312,7 +314,7 @@ void Filer::updateLines() {
                 } else {
                     retroDream->getHeader()->setStringLeft(Utility::toUpper(file.data.path));
                     retroDream->getHeader()->setStringRight(file.data.type == Io::Type::File ? "FIL" : "DIR");
-                    retroDream->getHeader()->setStringRightColor(COL_BLUE_DARK);
+                    retroDream->getHeader()->setStringRightColor(RetroDream::getSkin()->getColor(Skin::ColorTypeDir));
                     // help buttons
                     retroDream->getHelpBox()->setString(HelpBox::HelpButton::A, "ENTER DIRECTORY");
                     retroDream->getHelpBox()->setString(HelpBox::HelpButton::Y, "UNUSED");
@@ -630,9 +632,9 @@ void Filer::flashBios(const RetroFile &file) {
                 rd->getFiler()->getBlur()->setVisibility(Visibility::Hidden, true);
             } else if (progress > 1) {
                 rd->getProgressBox()->setVisibility(Visibility::Hidden);
-                rd->getMessageBox()->getTitleText()->setFillColor(COL_GREEN);
+                rd->getMessageBox()->getTitleText()->setFillColor(RetroDream::getSkin()->getColor(Skin::ColorSuccess));
                 rd->getMessageBox()->show("BIOS FLASH - SUCCESS", "\n" + msg, "OK");
-                rd->getMessageBox()->getTitleText()->setFillColor(COL_RED);
+                rd->getMessageBox()->getTitleText()->setFillColor(RetroDream::getSkin()->getColor(Skin::ColorError));
                 rd->getFiler()->getBlur()->setVisibility(Visibility::Hidden, true);
             } else {
                 rd->getProgressBox()->setProgress(msg, progress);
@@ -671,7 +673,7 @@ void Filer::flashRom(const RetroFile &file) {
         }
 
         delete (partition);
-        retroDream->showStatus("FLASH ROM", "FLASHROM BACKUP SUCCESSFULLY RESTORED", COL_GREEN);
+        retroDream->showSuccess("FLASH ROM", "FLASHROM BACKUP SUCCESSFULLY RESTORED");
     }
 }
 
@@ -695,7 +697,7 @@ void Filer::restoreVmu(const Filer::RetroFile &file) {
                         rd->showStatus("VMU RESTORE ERROR", msg);
                     } else if (progress > 1) {
                         rd->getProgressBox()->setVisibility(Visibility::Hidden);
-                        rd->showStatus("VMU RESTORE SUCCESS", "VMU RESTORED FROM " + msg, COL_GREEN);
+                        rd->showSuccess("VMU RESTORE SUCCESS", "VMU RESTORED FROM " + msg);
                     } else {
                         rd->getProgressBox()->setProgress(msg, progress);
                         rd->getRender()->flip(true, false);

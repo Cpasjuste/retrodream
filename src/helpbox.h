@@ -19,7 +19,8 @@ public:
 
     class HelpLine : public c2d::Rectangle {
     public:
-        HelpLine(const c2d::FloatRect &rect, const c2d::IntRect &spriteRect, c2d::Texture *texture);
+        HelpLine(const c2d::FloatRect &rect, const c2d::IntRect &spriteRect,
+                 c2d::Texture *texture, const c2d::Color &textColor);
 
         c2d::Sprite *button = nullptr;
         c2d::Text *text = nullptr;

@@ -69,7 +69,7 @@ void SystemMenu::setVisibility(c2d::Visibility visibility, bool tweenPlay) {
                 retroDream->getOptionMenu()->setVisibility(Visibility::Visible, true);
                 retroDream->showStatus("SYSTEM CONFIG ERROR", partition.getErrorString());
             } else {
-                retroDream->showStatus("SYSTEM CONFIG", "FLASHROM SUCCESSFULLY UPDATED", COL_GREEN);
+                retroDream->showSuccess("SYSTEM CONFIG", "FLASHROM SUCCESSFULLY UPDATED");
             }
 #endif
         }
@@ -85,7 +85,7 @@ bool SystemMenu::onInput(c2d::Input::Player *players) {
             if (!partition.write(io, backupPath)) {
                 retroDream->showStatus("SYSTEM CONFIG ERROR", partition.getErrorString());
             } else {
-                retroDream->showStatus("SYSTEM CONFIG", "BACKUP SUCCESS: " + backupPath, COL_GREEN);
+                retroDream->showSuccess("SYSTEM CONFIG", "BACKUP SUCCESS: " + backupPath);
             }
         }
     } else if (keys & Input::Button::B) {

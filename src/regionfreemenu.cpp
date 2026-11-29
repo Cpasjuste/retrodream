@@ -97,7 +97,7 @@ void RegionFreeMenu::setVisibility(c2d::Visibility visibility, bool tweenPlay) {
                 retroDream->getOptionMenu()->setVisibility(Visibility::Visible, true);
                 retroDream->showStatus("REGION CHANGER ERROR", partition.getErrorString());
             } else {
-                retroDream->showStatus("REGION CHANGER", "FLASHROM SUCCESSFULLY UPDATED", COL_GREEN);
+                retroDream->showSuccess("REGION CHANGER", "FLASHROM SUCCESSFULLY UPDATED");
             }
 #endif
         }
@@ -114,7 +114,7 @@ bool RegionFreeMenu::onInput(c2d::Input::Player *players) {
             if (!partition.write(io, backupPath)) {
                 retroDream->showStatus("REGION CHANGER ERROR", partition.getErrorString());
             } else {
-                retroDream->showStatus("REGION CHANGER", "BACKUP SUCCESS: " + backupPath, COL_GREEN);
+                retroDream->showSuccess("REGION CHANGER", "BACKUP SUCCESS: " + backupPath);
             }
         }
     } else if (keys & Input::Button::B) {

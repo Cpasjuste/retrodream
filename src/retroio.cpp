@@ -95,7 +95,11 @@ std::string RetroIo::getConfigPath() {
     return getDataPath() + "retrodream.cfg";
 }
 
-std::string RetroIo::getSkinPath() {
+std::string RetroIo::getSkinsPath() {
+    return getDataPath() + "skins/";
+}
+
+std::string RetroIo::getLegacySkinPath() {
     return getDataPath() + "skin.cfg";
 }
 

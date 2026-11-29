@@ -21,7 +21,8 @@ public:
         PreviewImageDelay,
         PreviewVideoDelay,
         PreviewImagePath,
-        PreviewVideoPath
+        PreviewVideoPath,
+        SkinName
     };
 
     explicit RetroConfig(RetroIo *io);

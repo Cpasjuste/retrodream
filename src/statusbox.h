@@ -9,9 +9,9 @@ class StatusBox : public c2d::RectangleShape {
 
 public:
 
-    explicit StatusBox(const c2d::FloatRect &rect);
+    StatusBox(const c2d::FloatRect &rect, const c2d::Color &color, const c2d::Color &textOutline);
 
-    void show(const std::string &title, const std::string &msg, const c2d::Color &color = COL_RED);
+    void show(const std::string &title, const std::string &msg, const c2d::Color &color);
 
 private:
 
