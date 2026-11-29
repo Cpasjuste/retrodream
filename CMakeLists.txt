@@ -70,6 +70,13 @@ if (PLATFORM_DREAMCAST)
         list(APPEND CFLAGS -DDS_FATFS_DEBUG)
     endif ()
     set_source_files_properties(${DS_FATFS_SOURCES} PROPERTIES COMPILE_OPTIONS "${DS_FATFS_OPTIONS}")
+    if (DS_FATFS_DEBUG)
+        # ide multi-sector pio writes diagnostic: hook fatfs ide block devices (src/ds_wrapper/g1ata_debug.c)
+        list(APPEND SOURCES src/ds_wrapper/g1ata_debug.c)
+        set_property(SOURCE ${DS_DIR}/lib/fatfs/fatfs/src/dc_bdev.c APPEND PROPERTY COMPILE_OPTIONS
+                "-Dg1_ata_blockdev_for_partition=rd_g1_ata_blockdev_for_partition"
+                "-Dg1_ata_blockdev_for_device=rd_g1_ata_blockdev_for_device")
+    endif ()
     list(APPEND SOURCES ${DS_FATFS_SOURCES})
     # ds libcfg (isofs)
     list(APPEND SOURCES
