@@ -213,6 +213,7 @@ if (PLATFORM_DREAMCAST)
             COMMAND ${CMAKE_COMMAND} -E copy ${DS_PRESETS_OUT} ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/DS/apps/iso_loader/resources
     )
     add_dependencies(${PROJECT_NAME}.ds_data ${PROJECT_NAME}.data)
-    # release zip (libcross2d) depends on the .bin target
+    # the data target recreates data_datadir on each build: refresh them after it (and before the release zip, .bin target)
+    add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}.ds_data)
     add_dependencies(${PROJECT_NAME}.bin ${PROJECT_NAME}.ds_data)
 endif ()
