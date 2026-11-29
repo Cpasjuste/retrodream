@@ -391,8 +391,8 @@ int main(int argc, char *argv[]) {
     std::string skinName = retroConfig->get(RetroConfig::SkinName);
     std::vector<std::string> skins = Skin::getList(retroIo);
     if (std::find(skins.begin(), skins.end(), skinName) == skins.end()) {
-        printf("main: skin '%s' not found, using default skin\n", skinName.c_str());
-        skinName = SKIN_DEFAULT;
+        printf("main: skin '%s' not found, using neon skin\n", skinName.c_str());
+        skinName = SKIN_NEON;
         retroConfig->set(RetroConfig::SkinName, skinName);
     }
     skin = new Skin(retroIo, skinName);
