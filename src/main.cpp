@@ -333,6 +333,11 @@ int main(int argc, char *argv[]) {
 
     (void) argv[argc - 1];
 
+#if defined(__DREAMCAST__) && defined(DS_FATFS_DEBUG)
+    // fatfs debug messages use DBG_DEBUG level
+    dbglog_set_level(DBG_DEBUG);
+#endif
+
     /// render
     render = new C2DRenderer({640, 480});
 

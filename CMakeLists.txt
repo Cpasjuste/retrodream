@@ -61,8 +61,15 @@ if (PLATFORM_DREAMCAST)
     if (NOT EXISTS ${DS_DIR}/lib/fatfs/fatfs/src/ff.c)
         message(FATAL_ERROR "DreamShell fatfs submodule missing, run: git submodule update --init --recursive")
     endif ()
-    set_source_files_properties(${DS_FATFS_SOURCES} PROPERTIES
-            COMPILE_OPTIONS "-DFATFS_USE_DMA_BUF=1;-I${DS_DIR}/lib/fatfs/fatfs/src")
+    # DS_FATFS_DEBUG: log every fatfs sector read/write (pio/dma, sector, count) to the debug console
+    option(DS_FATFS_DEBUG "Dreamcast: enable dreamshell fatfs debug output" OFF)
+    set(DS_FATFS_OPTIONS "-DFATFS_USE_DMA_BUF=1;-I${DS_DIR}/lib/fatfs/fatfs/src")
+    if (DS_FATFS_DEBUG)
+        message(STATUS "RetroDream: dreamshell fatfs debug output enabled")
+        list(APPEND DS_FATFS_OPTIONS -DFATFS_DEBUG=1)
+        list(APPEND CFLAGS -DDS_FATFS_DEBUG)
+    endif ()
+    set_source_files_properties(${DS_FATFS_SOURCES} PROPERTIES COMPILE_OPTIONS "${DS_FATFS_OPTIONS}")
     list(APPEND SOURCES ${DS_FATFS_SOURCES})
     # ds libcfg (isofs)
     list(APPEND SOURCES
