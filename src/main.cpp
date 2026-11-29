@@ -191,14 +191,14 @@ bool RetroDream::onInput(c2d::Input::Player *players) {
 
     if ((keys & Input::Button::Y) && (keys & Input::Button::LB) && (keys & Input::Button::RB)) {
         RetroUtility::screenshot(this, getIo()->getScreenshotPath());
-    } else if (keys & Input::Button::Y && !optionMenu->isVisible()) {
+    } else if (keys & Input::Button::X && !optionMenu->isVisible()) {
         preview->unload();
         previewVideo->unload();
         optionMenu->setVisibility(Visibility::Hidden, true);
         presetMenu->setVisibility(Visibility::Hidden, true);
         fileMenu->setVisibility(fileMenu->isVisible() ?
                                 Visibility::Hidden : Visibility::Visible, true);
-    } else if (keys & Input::Button::X && !optionMenu->isVisible()) {
+    } else if (keys & Input::Button::Y && !optionMenu->isVisible()) {
         Filer::RetroFile file = filer->getSelection();
         if (file.isGame) {
             preview->unload();
