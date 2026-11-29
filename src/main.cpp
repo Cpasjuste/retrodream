@@ -18,6 +18,9 @@
 extern "C" {
 #include "ds/include/fs.h"
 #include "ds/include/isoldr.h"
+#ifndef NDEBUG
+#include <arch/gdb.h>
+#endif
 }
 #endif
 
@@ -333,9 +336,14 @@ int main(int argc, char *argv[]) {
 
     (void) argv[argc - 1];
 
-#if defined(__DREAMCAST__) && defined(DS_FATFS_DEBUG)
+#if defined(__DREAMCAST__)
+#ifndef NDEBUG
+    //gdb_init();
+#endif
+#if defined(DS_FATFS_DEBUG)
     // fatfs debug messages use DBG_DEBUG level
     dbglog_set_level(DBG_DEBUG);
+#endif
 #endif
 
     /// render
