@@ -1,0 +1,485 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<app name="Dreameye" version="1.0.1" icon="images/icon.png">
+	<resources>
+		<module src="../../modules/quirc.klf" />
+		<module src="../../modules/dreameye.klf" />
+		<module src="modules/app_dreameye.klf" />
+		<font src="../../fonts/ttf/comic_lite.ttf" type="ttf" size="22" name="comic-22" />
+		<font src="../../fonts/ttf/comic_lite.ttf" type="ttf" size="16" name="comic-16" />
+		<font src="../../fonts/ttf/comic_lite.ttf" type="ttf" size="15" name="comic-15" />
+		<font src="../../fonts/ttf/comic_lite.ttf" type="ttf" size="14" name="comic-14" />
+		<surface height="45" name="header-bg">
+			<fill color="#C9DADE" />
+			<fill color="#BBBBBB" height="1" y="43" />
+			<fill color="#CCCCCC" height="1" y="44" />
+		</surface>
+		<surface width="280" height="60" name="but-large-normal">
+			<fill color="#EEEEEE" />
+			<fill x="4" y="4" width="272" height="52" color="#BBBBBB" />
+			<fill x="5" y="5" width="270" height="50" color="#31799F" />
+		</surface>
+		<surface width="280" height="60" name="but-large-hl">
+			<fill color="#EEEEEE" />
+			<fill x="4" y="4" width="272" height="52" color="#BBBBBB" />
+			<fill x="5" y="5" width="270" height="50" color="#61BDEC" />
+		</surface>
+		<surface width="280" height="60" name="but-large-pressed">
+			<fill color="#EEEEEE" />
+			<fill x="4" y="4" width="272" height="52" color="#BBBBBB" />
+			<fill x="5" y="5" width="270" height="50" color="#D4F129" />
+		</surface>
+		<surface width="280" height="60" name="but-large-disabled">
+			<fill color="#EEEEEE" />
+			<fill x="4" y="4" width="272" height="52" color="#BBBBBB" />
+			<fill x="5" y="5" width="270" height="50" color="#CCCCCC" />
+		</surface>
+		<surface width="150" height="40" name="but-medium-normal">
+			<fill color="#EEEEEE" />
+			<fill x="2" y="2" width="146" height="36" color="#BBBBBB" />
+			<fill x="3" y="3" width="144" height="34" color="#31799F" />
+		</surface>
+		<surface width="150" height="40" name="but-medium-hl">
+			<fill color="#EEEEEE" />
+			<fill x="2" y="2" width="146" height="36" color="#BBBBBB" />
+			<fill x="3" y="3" width="144" height="34" color="#61BDEC" />
+		</surface>
+		<surface width="150" height="40" name="but-medium-pressed">
+			<fill color="#EEEEEE" />
+			<fill x="2" y="2" width="146" height="36" color="#BBBBBB" />
+			<fill x="3" y="3" width="144" height="34" color="#D4F129" />
+		</surface>
+		<surface width="100" height="40" name="but-small-normal">
+			<fill color="#EEEEEE" />
+			<fill x="2" y="2" width="96" height="36" color="#BBBBBB" />
+			<fill x="3" y="3" width="94" height="34" color="#31799F" />
+		</surface>
+		<surface width="100" height="40" name="but-small-hl">
+			<fill color="#EEEEEE" />
+			<fill x="2" y="2" width="96" height="36" color="#BBBBBB" />
+			<fill x="3" y="3" width="94" height="34" color="#61BDEC" />
+		</surface>
+		<surface width="100" height="40" name="but-small-pressed">
+			<fill color="#EEEEEE" />
+			<fill x="2" y="2" width="96" height="36" color="#BBBBBB" />
+			<fill x="3" y="3" width="94" height="34" color="#D4F129" />
+		</surface>
+		<surface width="140" height="110" name="but-thumb-normal">
+			<fill color="#EEEEEE" />
+			<fill x="2" y="2" width="136" height="106" color="#BBBBBB" />
+			<fill x="3" y="3" width="134" height="104" color="#31799F" />
+		</surface>
+		<surface width="140" height="110" name="but-thumb-hl">
+			<fill color="#EEEEEE" />
+			<fill x="2" y="2" width="136" height="106" color="#BBBBBB" />
+			<fill x="3" y="3" width="134" height="104" color="#61BDEC" />
+		</surface>
+		<surface width="140" height="110" name="but-thumb-pressed">
+			<fill color="#EEEEEE" />
+			<fill x="2" y="2" width="136" height="106" color="#BBBBBB" />
+			<fill x="3" y="3" width="134" height="104" color="#D4F129" />
+		</surface>
+		<surface height="30" name="item-normal" width="100%">
+			<fill color="#C9DADE" />
+			<fill color="#EEEEEE" height="2" y="28" />
+		</surface>
+		<surface height="30" name="item-focus" width="100%">
+			<fill color="#61BDEC" />
+			<fill color="#EEEEEE" height="2" y="28" />
+		</surface>
+		<surface height="30" name="item-selected" width="100%">
+			<fill color="#D4F129" />
+			<fill color="#EEEEEE" height="2" y="28" />
+		</surface>
+		<surface width="18" height="20" name="sbb-normal">
+			<fill color="#EEEEEE" />
+			<fill x="1" width="17" color="#31799F" />
+		</surface>
+		<surface width="18" height="20" name="sbb-focus">
+			<fill color="#EEEEEE" />
+			<fill x="1" width="17" color="#61BDEC" />
+		</surface>
+		<surface width="18" height="20" name="sbb-pressed">
+			<fill color="#EEEEEE" />
+			<fill x="1" width="17" color="#D4F129" />
+		</surface>
+		<surface width="18" height="20" name="sbb-disabled">
+			<fill color="#EEEEEE" />
+			<fill x="1" width="17" color="#CCE4F0" />
+		</surface>
+		<surface width="18" height="40" name="sb-knob">
+			<fill color="#EEEEEE" />
+			<fill x="1" y="1" width="17" height="38" color="#31799F" />
+		</surface>
+		<surface width="18" height="260" name="sb-back">
+			<fill color="#EEEEEE" />
+			<fill width="1" color="#CCE4F0" />
+		</surface>
+		<image name="progressbar-back" src="../../gui/bars/progressbar_back.png" />
+		<image name="progressbar-fore" src="../../gui/bars/progressbar_fore.png" />
+		<surface width="328" height="248" name="preview-back">
+			<fill color="#EEEEEE" />
+			<fill x="4" y="4" width="320" height="240" color="#BBBBBB" />
+			<fill x="5" y="5" width="318" height="238" color="#31799F" />
+		</surface>
+		<surface width="380" height="280" name="viewer-back">
+			<fill color="#EEEEEE" />
+			<fill x="4" y="4" width="372" height="272" color="#BBBBBB" />
+			<fill x="5" y="5" width="370" height="270" color="#31799F" />
+		</surface>
+		<surface width="640" height="480" name="fullscreen-back">
+			<fill color="#EEEEEE" />
+			<fill x="4" y="4" width="632" height="472" color="#BBBBBB" />
+			<fill x="5" y="5" width="630" height="470" color="#31799F" />
+		</surface>
+		<theme>
+			<input type="button" normal="but-large-normal" highlight="but-large-hl"
+				pressed="but-large-pressed" disabled="but-large-disabled" />
+		</theme>
+	</resources>
+	<body width="100%" height="100%" background="#DDDDDD"
+		onload="export:DreameyeApp_Init()"
+		onunload="export:DreameyeApp_Shutdown()"
+		onopen="export:DreameyeApp_Open()">
+		<panel height="45" background="header-bg" name="header-panel">
+			<label font="comic-22" color="#666666" text="Dreameye Manager" />
+		</panel>
+		<cardstack name="pages">
+			<panel name="main-page" y="30">
+				<panel height="65" width="50%">
+					<input type="button" width="280" height="60"
+						onclick="export:DreameyeApp_ShowPhotoPage()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Photo storage" />
+					</input>
+				</panel>
+				<panel height="65" width="50%">
+					<input type="button" width="280" height="60"
+						onclick="console:app -o" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Exit" />
+					</input>
+				</panel>
+				<panel height="20" width="100%">
+					<panel x="25">
+						<label align="left" color="#333333" font="comic-14" width="100%" height="20"
+							text="QR code is not detected"  name="qr-data" />
+					</panel>
+				</panel>
+				<panel width="140">
+					<panel x="25" y="50" height="75">
+						<label align="left" color="#31799F" font="comic-16" height="25" text="Resolution:" width="100%" />
+						<input width="100%" height="25" onclick="export:DreameyeApp_ChangeResolution()"
+							type="checkbox" name="isp-mode-qsif" checked="true">
+							<label align="left" color="#333333" font="comic-15" height="20" text="160x120" x="25" />
+						</input>
+						<input width="100%" height="25" onclick="export:DreameyeApp_ChangeResolution()"
+							type="checkbox" name="isp-mode-sif">
+							<label align="left" color="#333333" font="comic-15" height="20" text="320x240" x="25" />
+						</input>
+					</panel>
+					<panel x="25" y="130" height="75">
+						<label align="left" color="#31799F" font="comic-16" height="25" text="Color depth:" width="100%" />
+						<input width="100%" height="25" onclick="export:DreameyeApp_ChangeBpp()"
+							type="checkbox" name="bpp-12" checked="true">
+							<label align="left" color="#333333" font="comic-15" height="20" text="12 bit" x="25" />
+						</input>
+						<input width="100%" height="25" onclick="export:DreameyeApp_ChangeBpp()"
+							type="checkbox" name="bpp-16">
+							<label align="left" color="#333333" font="comic-15" height="20" text="16 bit" x="25" />
+						</input>
+					</panel>
+					<panel x="25" y="210" height="75">
+						<label align="left" color="#31799F" font="comic-16" height="25" text="QR code:" width="100%" />
+						<input width="100%" height="25" onclick="export:DreameyeApp_ToggleDetectQR()"
+							type="checkbox" checked="true">
+							<label align="left" color="#333333" font="comic-15" height="20" text="Detect" x="25" />
+						</input>
+						<input width="100%" height="25" onclick="export:DreameyeApp_ToggleExecQR()"
+							type="checkbox" checked="true">
+							<label align="left" color="#333333" font="comic-15" height="20" text="Execute" x="25" />
+						</input>
+					</panel>
+				</panel>
+				<panel width="328" height="248" x="156" y="141" backgroundCenter="preview-back">
+					<label font="comic-22" color="#EEEEEE" text="Camera preview" />
+				</panel>
+				<panel x="500" y="320" height="25" width="140">
+					<label align="left" color="#444444" font="comic-14" height="25"
+						text="Click preview to" width="100%" />
+				</panel>
+				<panel x="500" y="345" height="25" width="140">
+					<label align="left" color="#444444" font="comic-14" height="25"
+						text="open fullscreen" width="100%" />
+				</panel>
+				<panel x="500" y="135" height="50" width="120">
+					<label align="left" color="#31799F" font="comic-16" height="25"
+						text="Storage:" width="100%" />
+					<panel>
+						<label align="left" color="#333333" font="comic-15" width="100%" height="25"
+							text="0 photos" name="photo-count-main-page" />
+					</panel>
+				</panel>
+			</panel>
+			<panel name="photo-page" y="30">
+				<panel height="70" width="50%">
+					<input type="button" width="280" height="60"
+						onclick="export:DreameyeApp_ExportPhoto()" align="center" name="export-photo">
+						<label font="comic-22" color="#EEEEEE" text="Export photos" />
+					</input>
+				</panel>
+				<panel height="70" width="50%">
+					<input type="button" width="280" height="60"
+						onclick="export:DreameyeApp_ErasePhoto()" align="center" name="erase-photo">
+						<label font="comic-22" color="#EEEEEE" text="Erase photos" />
+					</input>
+				</panel>
+				<panel height="70" width="50%">
+					<input type="button" width="280" height="60"
+						onclick="export:DreameyeApp_ShowGalleryPage()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="View gallery" />
+					</input>
+				</panel>
+				<panel height="70" width="50%">
+					<input type="button" width="280" height="60"
+						onclick="export:DreameyeApp_ShowMainPage()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Back to main" />
+					</input>
+				</panel>
+				<panel width="328" height="248" x="156" y="141" backgroundCenter="preview-back">
+					<label font="comic-22" color="#EEEEEE" text="Camera preview" />
+				</panel>
+				<panel x="25" y="140" height="50" width="100">
+					<label align="left" color="#31799F" font="comic-16" height="25"
+						text="Storage:" width="100%" />
+					<panel>
+						<label align="left" color="#333333" font="comic-15" width="100%" height="25"
+							text="0 photos" name="photo-count-photo-page" />
+					</panel>
+				</panel>
+			</panel>
+			<panel name="gallery-page" y="10">
+				<panel height="45" width="100%">
+					<panel width="25%">
+						<input type="button" width="150" height="40"
+							onclick="export:DreameyeApp_GalleryPrevPage()" align="right" name="gallery-prev"
+							normal="but-medium-normal" highlight="but-medium-hl" pressed="but-medium-pressed">
+							<label font="comic-16" color="#EEEEEE" text="Prev" />
+						</input>
+					</panel>
+					<panel width="50%">
+						<label font="comic-16" color="#333333" align="center" valign="center"
+							text="Page 1/1" name="gallery-page-info" />
+					</panel>
+					<panel width="25%">
+						<input type="button" width="150" height="40"
+							onclick="export:DreameyeApp_GalleryNextPage()" align="left" name="gallery-next"
+							normal="but-medium-normal" highlight="but-medium-hl" pressed="but-medium-pressed">
+							<label font="comic-16" color="#EEEEEE" text="Next" />
+						</input>
+					</panel>
+				</panel>
+				<panel width="100%" height="270" y="55" name="gallery-grid">
+					<panel x="90" y="15" width="140" height="110" name="thumb-0">
+						<input type="button" width="140" height="110" name="thumb-button-0"
+							onclick="export:DreameyeApp_ViewPhoto()"
+							normal="but-thumb-normal" highlight="but-thumb-hl" pressed="but-thumb-pressed">
+							<label font="comic-14" color="#EEEEEE" text="Empty" align="center" name="thumb-label-0" />
+						</input>
+					</panel>
+					<panel x="250" y="15" width="140" height="110" name="thumb-1">
+						<input type="button" width="140" height="110" name="thumb-button-1"
+							onclick="export:DreameyeApp_ViewPhoto()"
+							normal="but-thumb-normal" highlight="but-thumb-hl" pressed="but-thumb-pressed">
+							<label font="comic-14" color="#EEEEEE" text="Empty" align="center" name="thumb-label-1" />
+						</input>
+					</panel>
+					<panel x="410" y="15" width="140" height="110" name="thumb-2">
+						<input type="button" width="140" height="110" name="thumb-button-2"
+							onclick="export:DreameyeApp_ViewPhoto()"
+							normal="but-thumb-normal" highlight="but-thumb-hl" pressed="but-thumb-pressed">
+							<label font="comic-14" color="#EEEEEE" text="Empty" align="center" name="thumb-label-2" />
+						</input>
+					</panel>
+					<panel x="90" y="145" width="140" height="110" name="thumb-3">
+						<input type="button" width="140" height="110" name="thumb-button-3"
+							onclick="export:DreameyeApp_ViewPhoto()"
+							normal="but-thumb-normal" highlight="but-thumb-hl" pressed="but-thumb-pressed">
+							<label font="comic-14" color="#EEEEEE" text="Empty" align="center" name="thumb-label-3" />
+						</input>
+					</panel>
+					<panel x="250" y="145" width="140" height="110" name="thumb-4">
+						<input type="button" width="140" height="110" name="thumb-button-4"
+							onclick="export:DreameyeApp_ViewPhoto()"
+							normal="but-thumb-normal" highlight="but-thumb-hl" pressed="but-thumb-pressed">
+							<label font="comic-14" color="#EEEEEE" text="Empty" align="center" name="thumb-label-4" />
+						</input>
+					</panel>
+					<panel x="410" y="145" width="140" height="110" name="thumb-5">
+						<input type="button" width="140" height="110" name="thumb-button-5"
+							onclick="export:DreameyeApp_ViewPhoto()"
+							normal="but-thumb-normal" highlight="but-thumb-hl" pressed="but-thumb-pressed">
+							<label font="comic-14" color="#EEEEEE" text="Empty" align="center" name="thumb-label-5" />
+						</input>
+					</panel>
+				</panel>
+				<panel width="100%" height="25">
+					<label font="comic-14" color="#444444" align="center" text="Use L/R buttons to navigate through photos" />
+				</panel>
+				<panel height="65" width="50%">
+					<input type="button" width="280" height="60"
+						onclick="export:DreameyeApp_ShowPhotoPage()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Back to storage" />
+					</input>
+				</panel>
+				<panel height="65" width="50%">
+					<input type="button" width="280" height="60"
+						onclick="export:DreameyeApp_ShowMainPage()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Back to main" />
+					</input>
+				</panel>
+			</panel>
+			<panel name="photo-viewer-page" y="10">
+				<panel height="45" width="100%">
+					<panel width="20%">
+						<input type="button" width="100" height="40"
+							onclick="export:DreameyeApp_ViewPrevPhoto()" align="center" name="viewer-prev"
+							normal="but-small-normal" highlight="but-small-hl" pressed="but-small-pressed">
+							<label font="comic-16" color="#EEEEEE" text="Prev" />
+						</input>
+					</panel>
+					<panel width="20%">
+						<input type="button" width="100" height="40"
+							onclick="export:DreameyeApp_DeleteCurrentPhoto()" align="center" name="viewer-delete"
+							normal="but-small-normal" highlight="but-small-hl" pressed="but-small-pressed">
+							<label font="comic-16" color="#EEEEEE" text="Delete" />
+						</input>
+					</panel>
+					<panel width="20%">
+						<label font="comic-16" color="#333333" align="center" valign="center"
+							text="Photo 1/1" name="viewer-photo-info" />
+					</panel>
+					<panel width="20%">
+						<input type="button" width="100" height="40"
+							onclick="export:DreameyeApp_ExportCurrentPhoto()" align="center" name="viewer-export"
+							normal="but-small-normal" highlight="but-small-hl" pressed="but-small-pressed">
+							<label font="comic-16" color="#EEEEEE" text="Export" />
+						</input>
+					</panel>
+					<panel width="20%">
+						<input type="button" width="100" height="40"
+							onclick="export:DreameyeApp_ViewNextPhoto()" align="center" name="viewer-next"
+							normal="but-small-normal" highlight="but-small-hl" pressed="but-small-pressed">
+							<label font="comic-16" color="#EEEEEE" text="Next" />
+						</input>
+					</panel>
+				</panel>
+				<panel width="380" height="295" x="130" y="50" name="photo-viewer">
+					<input type="button" width="380" height="280" name="photo-viewer-button"
+						onclick="export:DreameyeApp_ShowFullscreenPhoto()"
+						normal="viewer-back" highlight="viewer-back"
+						pressed="viewer-back" disabled="viewer-back">
+						<label font="comic-22" color="#EEEEEE" text="Loading..."
+							align="center" name="viewer-status" />
+					</input>
+				</panel>
+				<panel height="65" width="50%">
+					<input type="button" width="280" height="60"
+						onclick="export:DreameyeApp_ShowGalleryPage()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Back to gallery" />
+					</input>
+				</panel>
+				<panel height="65" width="50%">
+					<input type="button" width="280" height="60"
+						onclick="export:DreameyeApp_ShowMainPage()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Back to main" />
+					</input>
+				</panel>
+			</panel>
+			<panel name="fullscreen-viewer-page">
+				<panel width="640" height="480">
+					<input type="button" width="640" height="480" name="fullscreen-photo-button"
+						onclick="export:DreameyeApp_ExitFullscreen()"
+						oncontextclick="export:DreameyeApp_ExitFullscreen()"
+						normal="fullscreen-back" highlight="fullscreen-back"
+						pressed="fullscreen-back" disabled="fullscreen-back"
+					>
+						<label font="comic-22" color="#EEEEEE" text="Loading..." align="center" name="fullscreen-status" />
+					</input>
+				</panel>
+			</panel>
+			<panel name="file-browser-page" y="10">
+				<panel width="100%" height="25">
+					<label align="center" color="#31799F" font="comic-22" height="25"
+						text="Choose photo directory" />
+				</panel>
+				<panel width="90%" height="315" x="5%" y="30">
+					<filemanager width="100%" height="300"
+						item_disabled="item-selected"
+						item_font="comic-22"
+						item_font_color="#333333"
+						item_highlight="item-focus"
+						item_normal="item-normal"
+						item_pressed="item-focus"
+						sb_knob="sb-knob"
+						sb_back="sb-back"
+						sbbup_normal="sbb-normal"
+						sbbup_highlight="sbb-focus"
+						sbbup_pressed="sbb-pressed"
+						sbbup_disabled="sbb-disabled"
+						sbbdown_normal="sbb-normal"
+						sbbdown_highlight="sbb-focus"
+						sbbdown_pressed="sbb-pressed"
+						sbbdown_disabled="sbb-disabled"
+						name="file-browser"
+						onclick="export:DreameyeApp_FileBrowserItemClick()"
+						path="/" />
+				</panel>
+				<panel height="65" width="50%">
+					<input type="button" width="280" height="60"
+						onclick="export:DreameyeApp_CancelExport()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Cancel" />
+					</input>
+				</panel>
+				<panel height="65" width="50%">
+					<input type="button" width="280" height="60"
+						onclick="export:DreameyeApp_FileBrowserConfirm()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Confirm" />
+					</input>
+				</panel>
+			</panel>
+			<panel name="progress-page">
+				<panel height="50" width="90%" x="5%" y="70">
+					<label color="#333333" font="comic-22" height="50" name="progress-text" text="10%" width="100%" />
+				</panel>
+				<panel height="50" width="90%" x="5%" y="120">
+					<progressbar bimage="progressbar-back" pimage="progressbar-fore" pos="10.0"
+						name="progress-bar" width="76%" height="41" x="12%" />
+				</panel>
+				<panel height="50" width="90%" x="5%" y="170">
+					<label color="#333333" font="comic-22" height="50" name="progress-desc" text="Exporting..." width="100%" />
+				</panel>
+				<panel height="70" width="90%" x="3%" y="340">
+					<input type="button" width="280" height="60"
+						onclick="export:DreameyeApp_Abort()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Abort" />
+					</input>
+				</panel>
+			</panel>
+			<panel name="confirm-delete-page">
+				<panel height="50" width="90%" x="5%" y="70">
+					<label color="#333333" font="comic-22" height="50" name="confirm-delete-text" text="Delete this photo?" width="100%" />
+				</panel>
+				<panel height="70" width="50%">
+					<input type="button" width="280" height="60"
+						onclick="export:DreameyeApp_CancelDeleteFromViewer()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Cancel" />
+					</input>
+				</panel>
+				<panel height="70" width="50%">
+					<input type="button" width="280" height="60"
+						onclick="export:DreameyeApp_ConfirmDelete()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Delete" />
+					</input>
+				</panel>
+			</panel>
+		</cardstack>
+	</body>
+</app>

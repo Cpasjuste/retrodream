@@ -1,144 +1,119 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<app name="Settings" version="0.1.0" icon="images/icon.png">
+<app name="Settings" version="0.4.0" icon="images/icon.png">
 	<resources>
 		<module src="modules/app_settings.klf" />
 		<font src="../../fonts/ttf/arial_lite.ttf" type="ttf" size="14" name="arial" />
-		<font src="../../fonts/ttf/comic_lite.ttf" type="ttf" size="22" name="comic" />
-		<font src="../../fonts/ttf/m23.ttf" type="ttf" size="14" name="m23" />
+		<font src="../../fonts/ttf/comic_lite.ttf" type="ttf" size="22" name="comic-22" />
+		<font src="../../fonts/ttf/comic_lite.ttf" type="ttf" size="18" name="comic-18" />
 		<surface height="45" name="header-bg">
 			<fill color="#C9DADE" />
 			<fill color="#BBBBBB" height="1" y="43" />
 			<fill color="#CCCCCC" height="1" y="44" />
 		</surface>
-		<surface width="280" height="60" name="but-normal">
-			<fill color="#FFFFFF" />
-			<fill x="4" y="4" width="272" height="52" color="#BBBBBB" />
-			<fill x="5" y="5" width="270" height="50" color="#31799F" />
+		<surface width="200" height="20" name="slider-bg">
+			<fill x="0" y="0" width="200" height="20" color="#CCCCCC" />
+			<fill x="2" y="2" width="196" height="16" color="#EEEEEE" />
 		</surface>
-		<surface width="280" height="60" name="but-hl">
-			<fill color="#FFFFFF" />
-			<fill x="4" y="4" width="272" height="52" color="#BBBBBB" />
-			<fill x="5" y="5" width="270" height="50" color="#61BDEC" />
+		<surface width="20" height="20" name="slider-knob">
+			<fill x="0" y="0" width="20" height="20" color="#31799F" />
+			<fill x="2" y="2" width="16" height="16" color="#61BDEC" />
 		</surface>
-		<surface width="280" height="60" name="but-pressed">
-			<fill color="#FFFFFF" />
-			<fill x="4" y="4" width="272" height="52" color="#BBBBBB" />
-			<fill x="5" y="5" width="270" height="50" color="#D4F129" />
-		</surface>
-		<surface width="280" height="60" name="but-disabled">
-			<fill color="#FFFFFF" />
-			<fill x="4" y="4" width="272" height="52" color="#BBBBBB" />
-			<fill x="5" y="5" width="270" height="50" color="#CCCCCC" />
-		</surface>
-		<image src="images/check.png" name="check-on" />
-		<image src="images/check_hl.png" name="check-on-hl" />
-		<surface width="18" height="17" name="check-off">
-			<fill color="#FFFFFF" />
-		</surface>
-		<surface width="18" height="17" name="check-off-hl">
-			<fill color="#D4F129" />
-		</surface>
-		<surface width="40" height="20" name="input-normal4">
-			<fill x="0" y="0" width="40" height="20" color="#FFFFFF" />
-		</surface>
-		<surface width="40" height="20" name="input-focus4">
-			<fill x="0" y="0" width="40" height="20" color="#29B1EA" />
-			<fill x="2" y="2" width="38" height="18" color="#7CFFC1" />
-		</surface>
-		
-		<surface width="25" height="20" name="input-normal2">
-			<fill x="0" y="0" width="25" height="20" color="#FFFFFF" />
-		</surface>
-		<surface width="25" height="20" name="input-focus2">
-			<fill x="0" y="0" width="25" height="20" color="#29B1EA" />
-			<fill x="2" y="2" width="23" height="18" color="#7CFFC1" />
-		</surface>
-		<theme>
-			<input type="button" normal="but-normal" highlight="but-hl" pressed="but-pressed" disabled="but-disabled" />
-			<input type="checkbox" onnormal="check-on" onhighlight="check-on-hl" offnormal="check-off" offhighlight="check-off-hl" />
-		</theme>
 	</resources>
 	<body width="100%" height="100%" onload="export:SettingsApp_Init()" background="#DDDDDD">
 		<panel height="45" background="header-bg">
-			<label font="comic" color="#666666" text="DreamShell Settings" />
+			<label font="comic-22" color="#666666" text="DreamShell Settings" />
 		</panel>
 		<cardstack name="pages">
 			<panel name="main-page" y="80">
 
 				<panel height="70" width="50%">
 					<input type="button" width="280" height="60" onclick="export:SettingsApp_ShowPage()" name="boot-but" align="center">
-						<label font="m23" color="#ffffff" text="Boot settings" />
+						<label font="comic-22" color="#EEEEEE" text="Boot settings" />
 					</input>
 				</panel>
 				<panel height="70" width="50%">
 					<input type="button" width="280" height="60" onclick="export:SettingsApp_ShowPage()" name="display-but" align="center">
-						<label font="m23" color="#ffffff" text="Display settings" />
+						<label font="comic-22" color="#EEEEEE" text="Display settings" />
 					</input>
 				</panel>
 				<panel height="70" width="50%">
-					<input type="button" width="280" height="60" onclick="export:SaveSettings()" align="center">
-						<label font="m23" color="#ffffff" text="Save to VMU" />
-					</input>
-				</panel>
-				<panel height="70" width="50%">
-					<input type="button" width="280" height="60" onclick="export:SettingsApp_ResetSettings()" align="center">
-						<label font="m23" color="#ffffff" text="Reset to default" />
+					<input type="button" width="280" height="60" onclick="export:SettingsApp_ShowPage()" name="sound-but" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Sound settings" />
 					</input>
 				</panel>
 				<panel height="70" width="50%">
 					<input type="button" width="280" height="60" onclick="export:SettingsApp_ShowPage()" name="date-but" align="center">
-						<label font="m23" color="#ffffff" text="Date and Time" />
+						<label font="comic-22" color="#EEEEEE" text="Date and Time" />
+					</input>
+				</panel>
+				<panel height="35" />
+				<panel height="70" width="50%">
+					<input type="button" width="280" height="60" onclick="export:SettingsApp_ResetSettings()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Reset to default" />
 					</input>
 				</panel>
 				<panel height="70" width="50%">
-					<input type="button" width="280" height="60" onclick="console:dc -reboot" align="center">
-						<label font="m23" color="#ffffff" text="Reboot" />
+					<input type="button" width="280" height="60" onclick="export:SettingsApp_SaveSettings()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Save settings" />
 					</input>
 				</panel>
 				<panel height="70" width="50%">
-					<input type="button" width="280" height="60" onclick="console:app -o -n Main" align="center">
-						<label font="m23" color="#ffffff" text="Exit" />
+					<input type="button" width="280" height="60" onclick="export:SettingsApp_Reboot()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Reboot" />
+					</input>
+				</panel>
+				<panel height="70" width="50%">
+					<input type="button" width="280" height="60" onclick="export:SettingsApp_Exit()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Exit" />
 					</input>
 				</panel>
 
 			</panel>
 			<panel name="boot-page" y="10">
 			
-				<panel x="5%" width="95%" height="350">
-					<panel height="40" name="boot-root">
-						<label width="150" height="40" font="m23" color="#777777" text="Root directory" align="left" />
-						<input type="checkbox" x="150" y="10" width="75" height="25" onclick="export:SettingsApp_ToggleRoot()">
-							<label x="22" height="20" font="arial" color="#333333" text="Auto" align="left" />
-						</input>
-						<input type="checkbox" width="90" height="25" onclick="export:SettingsApp_ToggleRoot()">
-							<label x="22" height="20" font="arial" color="#333333" text="/ide/DS" align="left" />
-						</input>
-						<input type="checkbox" width="85" height="25" onclick="export:SettingsApp_ToggleRoot()">
-							<label x="22" height="20" font="arial" color="#333333" text="/sd/DS" align="left" />
-						</input>
-						<input type="checkbox" width="70" height="25" onclick="export:SettingsApp_ToggleRoot()">
-							<label x="22" height="20" font="arial" color="#333333" text="/pc" align="left" />
-						</input>
-						<input type="checkbox" width="70" height="25" onclick="export:SettingsApp_ToggleRoot()">
-							<label x="22" height="20" font="arial" color="#333333" text="/cd" align="left" />
+				<panel x="5%" width="95%" height="342">
+					<panel height="30" name="boot-arcade">
+						<input type="checkbox" y="2" width="170" height="25" onclick="export:SettingsApp_ToggleArcade()" name="arcade-chk">
+							<label x="25" height="20" font="arial" color="#333333" text="Arcade mode" align="left" />
 						</input>
 					</panel>
-					<panel height="40" name="boot-startup">
-						<label width="150" height="40" font="m23" color="#777777" text="Startup script" align="left" />
-						<input type="checkbox" x="150" y="10" width="150" height="25" onclick="export:SettingsApp_ToggleStartup()">
-							<label x="25" height="20" font="arial" color="#333333" text="/lua/startup.lua" align="left" />
-						</input>
-						<input type="checkbox" width="150" height="25" onclick="export:SettingsApp_ToggleStartup()">
-							<label x="25" height="20" font="arial" color="#333333" text="/lua/custom.lua" align="left" />
-						</input>
+					<panel height="158">
+						<panel width="50%">
+							<label height="28" font="comic-22" color="#31799F" text="Root directory" align="left" />
+							<label name="boot-root-path" height="16" font="arial" color="#333333" text="Auto" align="left" />
+							<filemanager name="boot-root" y="46" width="96%" height="112" path="/"
+								item_font="arial" item_font_color="#333333"
+								onclick="export:SettingsApp_SelectRoot()" />
+						</panel>
+						<panel width="50%">
+							<label height="28" font="comic-22" color="#31799F" text="Home directory" align="left" />
+							<label name="boot-home-path" height="16" font="arial" color="#333333" text="Auto" align="left" />
+							<filemanager name="boot-home" y="46" width="96%" height="112" path="/"
+								item_font="arial" item_font_color="#333333"
+								onclick="export:SettingsApp_SelectHome()" />
+						</panel>
 					</panel>
-					<panel height="210" name="boot-app">
-						<label height="40" font="m23" color="#777777" text="Application" align="left" />
+					<panel height="154">
+						<panel width="50%">
+							<label height="32" font="comic-22" color="#31799F" text="Startup application" align="left" />
+							<panel name="boot-startup-app" y="34" width="90%" height="120" />
+							<input type="button" name="boot-startup-up" x="90%" y="34" width="20" height="20" />
+							<scrollbar name="boot-startup-scroll" x="90%" y="54" width="20" height="80" />
+							<input type="button" name="boot-startup-down" x="90%" y="134" width="20" height="20" />
+						</panel>
+						<panel width="50%">
+							<label height="32" font="comic-22" color="#31799F" text="Main application" align="left" />
+							<panel name="boot-main-app" y="34" width="90%" height="120" />
+							<input type="button" name="boot-main-up" x="90%" y="34" width="20" height="20" />
+							<scrollbar name="boot-main-scroll" x="90%" y="54" width="20" height="80" />
+							<input type="button" name="boot-main-down" x="90%" y="134" width="20" height="20" />
+						</panel>
 					</panel>
 				</panel>
+				<panel height="12" />
 				<panel height="60">
 					<input type="button" width="280" height="60" onclick="export:SettingsApp_ShowPage()" name="main-but-boot" align="center">
-						<label font="m23" color="#ffffff" text="Back to main page" />
+						<label font="comic-22" color="#EEEEEE" text="Back to main page" />
 					</input>
 				</panel>
 
@@ -147,7 +122,7 @@
 
 				<panel height="340">
 					<panel width="30%" x="5%" name="display-native-mode">
-						<label height="43" font="m23" color="#777777" text="Native mode" align="left" />
+						<label height="43" font="comic-22" color="#31799F" text="Native mode" align="left" />
 						<input type="checkbox" height="25" onclick="export:SettingsApp_ToggleNativeMode()">
 							<label x="25" font="arial" color="#333333" text="Auto" align="left" />
 						</input>
@@ -163,177 +138,224 @@
 					</panel>
 
 					<panel width="33%" name="display-screen-mode">
-						<label height="40" font="m23" color="#777777" text="Screen mode" align="left" />
+						<label height="40" font="comic-22" color="#31799F" text="Screen mode" align="left" />
 						<input type="checkbox" height="25" onclick="export:SettingsApp_ToggleScreenMode()">
-							<label x="25" font="arial" color="#000000" text="640x480 4:3" align="left" />
+							<label x="25" font="arial" color="#333333" text="640x480 4:3" align="left" />
 						</input>
 						<input type="checkbox" height="25" onclick="export:SettingsApp_ToggleScreenMode()">
-							<label x="25" font="arial" color="#000000" text="720x480 3:2" align="left" />
+							<label x="25" font="arial" color="#333333" text="720x480 3:2" align="left" />
 						</input>
 						<input type="checkbox" height="25" onclick="export:SettingsApp_ToggleScreenMode()">
-							<label x="25" font="arial" color="#000000" text="768x480 16:10" align="left" />
+							<label x="25" font="arial" color="#333333" text="768x480 16:10" align="left" />
 						</input>
 						<input type="checkbox" height="25" onclick="export:SettingsApp_ToggleScreenMode()">
-							<label x="25" font="arial" color="#000000" text="854x480 16:9" align="left" />
+							<label x="25" font="arial" color="#333333" text="854x480 16:9" align="left" />
 						</input>
 					</panel>
 
 					<panel width="30%" name="display-screen-filter">
-						<label height="40" font="m23" color="#777777" text="Screen filter" align="left" />
+						<label height="40" font="comic-22" color="#31799F" text="Screen filter" align="left" />
 						<input type="checkbox" height="25" onclick="export:SettingsApp_ToggleScreenFilter()">
-							<label x="25" font="arial" color="#000000" text="Auto" align="left" />
+							<label x="25" font="arial" color="#333333" text="Auto" align="left" />
 						</input>
 						<input type="checkbox" height="25" onclick="export:SettingsApp_ToggleScreenFilter()">
-							<label x="25" font="arial" color="#000000" text="Nearest" align="left" />
+							<label x="25" font="arial" color="#333333" text="Nearest" align="left" />
 						</input>
 						<input type="checkbox" height="25" onclick="export:SettingsApp_ToggleScreenFilter()">
-							<label x="25" font="arial" color="#000000" text="Bilinear" align="left" />
+							<label x="25" font="arial" color="#333333" text="Bilinear" align="left" />
 						</input>
 						<!--
 						<input type="checkbox" height="25" onclick="export:SettingsApp_ToggleScreenFilter()">
-							<label x="25" font="arial" color="#000000" text="Trilinear" align="left" />
+							<label x="25" font="arial" color="#333333" text="Trilinear" align="left" />
 						</input>
 						-->
 					</panel>
 
 					<panel y="270" height="25">
-						<label font="arial" color="#444444" text="After changing the native mode, you must reboot the console" />
+						<label font="arial" color="#333333" text="After changing the native mode, you must reboot the console" />
 					</panel>
 					<panel height="25">
-						<label font="arial" color="#444444" text="After changing the screen mode, you must restart the application" />
+						<label font="arial" color="#333333" text="After changing the screen mode, you must restart the application" />
 					</panel>
 				</panel>
 
 				<panel height="60">
 					<input type="button" width="280" height="60" onclick="export:SettingsApp_ShowPage()" name="main-but-display" align="center">
-						<label font="m23" color="#ffffff" text="Back to main page" />
+						<label font="comic-22" color="#EEEEEE" text="Back to main page" />
 					</input>
 				</panel>
 			</panel>
 			<panel name="date-page" y="10">
-				<panel x="0" y="20" width="100%" height="50" >
-					<label font="m23" color="#000FFF" text="SYSTEM TIME" align="center" valign="center"/>
+				<panel x="0" y="20" width="100%" height="50">
+					<label font="comic-22" color="#31799F" text="System date and time" align="center" valign="center" />
 				</panel>
-				
-				<panel x="32%" y="80" width="230" height="20">
-					<input  type="text" 
+
+				<panel x="32%" y="80" width="230" height="25">
+					<input type="text" 
 						onblur="export:SettingsApp_Time()"
 						onfocus="export:SettingsApp_Time_Clr()"
 						font="arial" 
-						fontcolor="#000000" 
+						fontcolor="#333333" 
 						value="1998" 
-						size="5" x="5" width="40"
-						name="year" 
-						normal="input-normal4" 
-						highlight="input-normal4"
-						focus="input-focus4">
-					</input>
-					
+						size="5" x="5" width="40" height="25"
+						name="year" />
+
 					<panel x="45" width="20">
-						<label font="arial" color="#000000" text="/" align="center" />
+						<label font="arial" color="#333333" text="/" align="center" />
 					</panel>
-					
-					<input  type="text" 
+
+					<input type="text" 
 						onblur="export:SettingsApp_Time()"
 						onfocus="export:SettingsApp_Time_Clr()"
 						font="arial" 
-						fontcolor="#000000" 
+						fontcolor="#333333" 
 						value="03" 
-						size="3" x="65" width="25"
-						name="month" 
-						normal="input-normal2" 
-						highlight="input-normal2"
-						focus="input-focus2">
-					</input>
-					
+						size="3" x="65" width="25" height="25"
+						name="month" />
+
 					<panel x="90" width="20">
-						<label font="arial" color="#000000" text="/" align="center" />
+						<label font="arial" color="#333333" text="/" align="center" />
 					</panel>
-					
-					<input  type="text" 
+
+					<input type="text"
 						onblur="export:SettingsApp_Time()"
 						onfocus="export:SettingsApp_Time_Clr()"
-						font="arial" 
-						fontcolor="#000000" 
-						value="18" 
-						size="3" x="110" width="25"
-						name="day" 
-						normal="input-normal2" 
-						highlight="input-normal2"
-						focus="input-focus2">
-					</input>
-						
-					<input  type="text" 
+						font="arial"
+						fontcolor="#333333"
+						value="18"
+						size="3" x="110" width="25" height="25"
+						name="day" />
+
+					<input type="text"
 						onblur="export:SettingsApp_Time()"
 						onfocus="export:SettingsApp_Time_Clr()"
-						font="arial" 
-						fontcolor="#000000" 
-						value="00" 
-						size="3" x="155" width="25"
-						name="hours" 
-						normal="input-normal2" 
-						highlight="input-normal2"
-						focus="input-focus2">
-					</input>
-					
+						font="arial"
+						fontcolor="#333333"
+						value="00"
+						size="3" x="155" width="25" height="25"
+						name="hours" />
+
 					<panel x="180" width="20">
-						<label font="arial" color="#000000" text=":" align="center" />
+						<label font="arial" color="#333333" text=":" align="center" />
 					</panel>
-					
-					<input  type="text" 
+
+					<input type="text"
 						onblur="export:SettingsApp_Time()"
 						onfocus="export:SettingsApp_Time_Clr()"
-						font="arial" 
-						fontcolor="#000000" 
-						value="00" 
-						size="3" x="200" width="25" 
-						name="minute" 
-						normal="input-normal2" 
-						highlight="input-normal2"
-						focus="input-focus2">
-					</input>
-					
+						font="arial"
+						fontcolor="#333333"
+						value="00"
+						size="3" x="200" width="25" height="25"
+						name="minute" />
 				</panel>
-				
+
 				<panel x="32%" y="110" width="230" height="20">
 					<panel x="5" width="45">
-						<label font="arial" color="#000000" text="YYYY" align="center"/>
+						<label font="arial" color="#333333" text="YYYY" align="center"/>
 					</panel>
 					<panel x="65" width="30">
-						<label font="arial" color="#000000" text="MM" align="center"/>
+						<label font="arial" color="#333333" text="MM" align="center"/>
 					</panel>
 					<panel x="110" width="30">
-						<label font="arial" color="#000000" text="DD" align="center"/>
+						<label font="arial" color="#333333" text="DD" align="center"/>
 					</panel>
 					<panel x="155" width="30">
-						<label font="arial" color="#000000" text="HH" align="center"/>
+						<label font="arial" color="#333333" text="HH" align="center"/>
 					</panel>
 					<panel x="200" width="30">
-						<label font="arial" color="#000000" text="MM" align="center"/>
+						<label font="arial" color="#333333" text="MM" align="center"/>
 					</panel>
 				</panel>
-				
+
+				<panel x="30%" y="140" width="250" height="30">
+					<label x="0" width="120" font="arial" color="#333333" text="Timezone (GMT):" align="left" valign="center" />
+					<input type="button" name="tz-minus" x="125" width="25" height="25" onclick="export:SettingsApp_TimezoneChange()">
+						<label font="arial" color="#EEEEEE" text="-" />
+					</input>
+					<input type="text" name="timezone" x="155" width="60" height="25" font="arial" fontcolor="#333333" value="+0" size="10" onblur="export:SettingsApp_TimezoneChange()" onfocus="export:SettingsApp_TimezoneClr()" />
+					<input type="button" name="tz-plus" x="220" width="25" height="25" onclick="export:SettingsApp_TimezoneChange()">
+						<label font="arial" color="#EEEEEE" text="+" />
+					</input>
+				</panel>
+
 				<panel width="100%" height="50" />
-				
+
 				<panel height="70" width="50%">
 					<input type="button" name="get-time" width="280" height="60" onclick="export:SettingsApp_TimeChange()" align="center">
-						<label font="m23" color="#ffffff" text="Get DATE and Time" />
+						<label font="comic-22" color="#EEEEEE" text="Get values from RTC" />
 					</input>
 				</panel>
-				
 				<panel height="70" width="50%">
 					<input type="button" name="set-time" width="280" height="60" onclick="export:SettingsApp_TimeChange()" align="center">
-						<label font="m23" color="#ffffff" text="Set DATE and Time" />
+						<label font="comic-22" color="#EEEEEE" text="Set values to RTC" />
 					</input>
 				</panel>
-				
-				<panel height="60">
+				<panel height="70" width="50%">
+					<input type="button" name="sync-time" width="280" height="60" onclick="export:SettingsApp_TimeChange()" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Sync RTC by NTP" />
+					</input>
+				</panel>
+				<panel height="70" width="50%">
 					<input type="button" width="280" height="60" onclick="export:SettingsApp_ShowPage()" name="main-but-clock" align="center">
-						<label font="m23" color="#ffffff" text="Back to main page" />
+						<label font="comic-22" color="#EEEEEE" text="Back to main page" />
+					</input>
+				</panel>
+
+			</panel>
+			<panel name="sound-page" y="10">
+
+				<panel x="5%" y="20" width="40%" height="25">
+					<label width="100%" height="100%" font="comic-22" color="#31799F" text="Master volume" align="left" />
+				</panel>
+
+				<panel x="5%" y="45" width="40%" height="25">
+					<scrollbar x="0" y="2" width="200" height="20" name="volume-slider" onmove="export:SettingsApp_VolumeChange" background="slider-bg" knob="slider-knob" />
+					<label x="210" width="50" height="25" font="arial" color="#333333" text="200" align="left" name="volume-label" />
+				</panel>
+
+				<panel x="5%" y="85" width="40%" height="25">
+					<label width="200" height="25" font="comic-22" color="#31799F" text="General" align="left" />
+				</panel>
+
+				<panel x="5%" y="110" width="40%" height="25">
+					<input type="checkbox" x="0" y="2" width="180" height="25" onclick="export:SettingsApp_ToggleStartupSound()" name="startup-chk">
+						<label x="25" height="20" font="arial" color="#333333" text="Startup sound" align="left" />
+					</input>
+				</panel>
+
+				<panel x="5%" y="135" width="40%" height="25">
+					<input type="checkbox" x="0" y="2" width="200" height="25" onclick="export:SettingsApp_ToggleSfx()" name="sfx-chk">
+						<label x="25" height="20" font="arial" color="#333333" text="Sound effects" align="left" />
+					</input>
+				</panel>
+
+				<panel x="5%" y="175" width="40%" height="25">
+					<label width="250" height="25" font="comic-22" color="#31799F" text="Mouse cursor" align="left" />
+				</panel>
+
+				<panel x="5%" y="200" width="40%" height="25">
+					<input type="checkbox" x="0" y="2" width="150" height="25" onclick="export:SettingsApp_ToggleClick()" name="click-chk">
+						<label x="25" height="20" font="arial" color="#333333" text="Click sounds" align="left" />
+					</input>
+				</panel>
+
+				<panel x="5%" y="225" width="40%" height="25">
+					<input type="checkbox" x="0" y="2" width="150" height="25" onclick="export:SettingsApp_ToggleHover()" name="hover-chk">
+						<label x="25" height="20" font="arial" color="#333333" text="Hover sounds" align="left" />
+					</input>
+				</panel>
+
+				<panel height="60" y="290">
+					<input type="button" width="280" height="60" onclick="export:SettingsApp_ShowPage()" name="main-but-sound" align="center">
+						<label font="comic-22" color="#EEEEEE" text="Back to main page" />
 					</input>
 				</panel>
 
 			</panel>
 		</cardstack>
+		<dialog name="dialog" font="comic-18"
+				x="120" y="160" width="400" height="160"
+				onconfirm="export:SettingsApp_DialogConfirm"
+				oncancel="export:SettingsApp_DialogCancel" />
 	</body>
 </app>
