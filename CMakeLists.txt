@@ -150,10 +150,8 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 target_include_directories(${PROJECT_NAME} PRIVATE ${INCLUDES})
 target_compile_options(${PROJECT_NAME} PRIVATE ${CFLAGS})
 target_link_libraries(${PROJECT_NAME} cross2d ${LDFLAGS})
-if (PLATFORM_DREAMCAST)
-    # for dcload-serial binary size
-    set_target_properties(${PROJECT_NAME} PROPERTIES LINK_FLAGS -s)
-endif ()
+# dreamcast release builds are stripped (libcross2d targets.cmake), debug builds keep symbols for gdb
+# (dc-tool only uploads loadable sections, debug info doesn't increase upload size)
 #############
 # targets
 #############
