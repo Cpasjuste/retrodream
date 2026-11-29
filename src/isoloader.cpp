@@ -238,6 +238,27 @@ bool IsoLoader::savePreset(RetroDream *retroDream, const Preset &preset) {
             if (vmuExists) {
                 retroDream->getIo()->removeFile(vmuPath);
             }
+            // shared vmu dump (DS/home/vmu/vmuNNN.vmd, used by the loader when there's no private dump):
+            // dreamshell doesn't create it, create a formatted (empty) 128kb vmu dump if missing
+            char name[32];
+            snprintf(name, sizeof(name), "vmu%03d.vmd", vmu);
+            std::string sharedDir = retroDream->getIo()->getDsPath() + "home/vmu";
+            std::string sharedPath = sharedDir + "/" + name;
+            size_t sharedSize = retroDream->getIo()->getSize(sharedPath);
+            if (sharedSize == (size_t) -1 || sharedSize == 0) {
+                std::string src = retroDream->getIo()->getDsPath() + "apps/iso_loader/resources/empty_vmu_128kb.vmd";
+                size_t srcSize = 0;
+                char *data = RetroUtility::readFile(retroDream->getIo(), src, &srcSize);
+                if (data && srcSize > 0) {
+                    createPath(retroDream, sharedDir);
+                    if (!retroDream->getIo()->write(sharedPath, data, srcSize)) {
+                        printf("IsoLoader::savePreset: could not create shared vmu dump (%s)\n", sharedPath.c_str());
+                    }
+                } else {
+                    printf("IsoLoader::savePreset: empty vmu dump not found (%s)\n", src.c_str());
+                }
+                free(data);
+            }
         } else {
             std::string src = retroDream->getIo()->getDsPath() + "apps/iso_loader/resources/" +
                               (preset.vmuMode == VmuPrivate1MB ? "empty_vmu_1024kb.vmd" : "empty_vmu_128kb.vmd");
