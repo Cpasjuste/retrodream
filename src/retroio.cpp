@@ -25,6 +25,14 @@ std::string RetroIo::getHomePath() {
 #endif
 }
 
+#ifndef __DREAMCAST__
+std::string RetroIo::getRomFsPath() {
+    // libcross2d builds romfs path from (virtual) getDataPath, which we override (RD path),
+    // but romfs data is copied to "data_romfs" in the binary (working) directory
+    return C2DIo::getDataPath() + "data_romfs/";
+}
+#endif
+
 std::string RetroIo::getDataPath() {
 #ifdef __DREAMCAST__
     if (rdPath.empty()) {

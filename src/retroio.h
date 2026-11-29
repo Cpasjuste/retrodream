@@ -13,6 +13,10 @@ public:
 
     std::string getDataPath() override;
 
+#ifndef __DREAMCAST__
+    std::string getRomFsPath() override;
+#endif
+
     std::string getDsPath();
 
     std::string getDsBinPath();
