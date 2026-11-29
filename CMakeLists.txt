@@ -164,3 +164,55 @@ if (PLATFORM_DREAMCAST)
             COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.bin ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/RD/${PROJECT_NAME}.bin
     )
 endif ()
+
+# dreamcast: build dreamshell iso loaders (firmware/isoldr) and built-in presets romdisks (presets_*.romfs)
+# from the dreamshell submodule, and add them to data_datadir (so they are always up to date in the release zip).
+# the dreamshell sources are copied to the build directory (nothing is built inside the submodule).
+if (PLATFORM_DREAMCAST)
+    set(DS_GEN_DIR ${CMAKE_CURRENT_BINARY_DIR}/ds_generated)
+    cmake_host_system_information(RESULT DS_GEN_JOBS QUERY NUMBER_OF_LOGICAL_CORES)
+
+    # iso loaders (*.elf) and syscalls.bin
+    file(GLOB_RECURSE DS_ISOLDR_SOURCES CONFIGURE_DEPENDS ${DS_DIR}/firmware/isoldr/*)
+    set(DS_ISOLDR_OUT ${DS_GEN_DIR}/src/build/firmware/isoldr)
+    add_custom_command(OUTPUT ${DS_ISOLDR_OUT}/syscalls.bin ${DS_ISOLDR_OUT}/ide.elf
+            COMMAND ${CMAKE_COMMAND} -E remove_directory ${DS_GEN_DIR}/src
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${DS_GEN_DIR}/src/firmware
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${DS_DIR}/firmware/isoldr ${DS_GEN_DIR}/src/firmware/isoldr
+            # loaders makefiles include "../../../include" (dreamshell include directory)
+            COMMAND ${CMAKE_COMMAND} -E create_symlink ${DS_DIR}/include ${DS_GEN_DIR}/src/include
+            # loaders use their own minimal kos headers, newlib (sys/_pthreadtypes.h) also needs kos headers (lower priority)
+            COMMAND ${CMAKE_COMMAND} -E env "CPATH=${KOS_BASE}/include:${KOS_BASE}/kernel/arch/dreamcast/include"
+            sh -c "make -C ${DS_GEN_DIR}/src/firmware/isoldr -j${DS_GEN_JOBS} > ${DS_GEN_DIR}/isoldr_build.log 2>&1 || { tail -30 ${DS_GEN_DIR}/isoldr_build.log; exit 1; }"
+            COMMAND sh -c "make -C ${DS_GEN_DIR}/src/firmware/isoldr install > ${DS_GEN_DIR}/isoldr_install.log 2>&1"
+            DEPENDS ${DS_ISOLDR_SOURCES}
+            COMMENT "Building DreamShell iso loaders..."
+            VERBATIM
+    )
+
+    # built-in presets romdisks (presets are stored in dreamshell "presets.tar.gz")
+    set(DS_PRESETS_ARCHIVE ${DS_DIR}/applications/iso_loader/presets.tar.gz)
+    set(DS_PRESETS_OUT ${DS_GEN_DIR}/presets/presets_ide.romfs ${DS_GEN_DIR}/presets/presets_sd.romfs ${DS_GEN_DIR}/presets/presets_cd.romfs)
+    add_custom_command(OUTPUT ${DS_PRESETS_OUT}
+            COMMAND ${CMAKE_COMMAND} -E remove_directory ${DS_GEN_DIR}/presets
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${DS_GEN_DIR}/presets
+            COMMAND ${CMAKE_COMMAND} -E chdir ${DS_GEN_DIR}/presets ${CMAKE_COMMAND} -E tar xzf ${DS_PRESETS_ARCHIVE}
+            COMMAND ${KOS_BASE}/utils/genromfs/genromfs -f ${DS_GEN_DIR}/presets/presets_ide.romfs -d ${DS_GEN_DIR}/presets/presets/ide -V presets_ide
+            COMMAND ${KOS_BASE}/utils/genromfs/genromfs -f ${DS_GEN_DIR}/presets/presets_sd.romfs -d ${DS_GEN_DIR}/presets/presets/sd -V presets_sd
+            COMMAND ${KOS_BASE}/utils/genromfs/genromfs -f ${DS_GEN_DIR}/presets/presets_cd.romfs -d ${DS_GEN_DIR}/presets/presets/cd -V presets_cd
+            DEPENDS ${DS_PRESETS_ARCHIVE}
+            COMMENT "Generating DreamShell presets romdisks..."
+    )
+
+    # copy them to data_datadir (after the data target, which recreates data_datadir)
+    add_custom_target(${PROJECT_NAME}.ds_data ALL
+            DEPENDS ${DS_ISOLDR_OUT}/syscalls.bin ${DS_ISOLDR_OUT}/ide.elf ${DS_PRESETS_OUT}
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/DS/firmware/isoldr
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${DS_ISOLDR_OUT} ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/DS/firmware/isoldr
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/DS/apps/iso_loader/resources
+            COMMAND ${CMAKE_COMMAND} -E copy ${DS_PRESETS_OUT} ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/DS/apps/iso_loader/resources
+    )
+    add_dependencies(${PROJECT_NAME}.ds_data ${PROJECT_NAME}.data)
+    # release zip (libcross2d) depends on the .bin target
+    add_dependencies(${PROJECT_NAME}.bin ${PROJECT_NAME}.ds_data)
+endif ()
