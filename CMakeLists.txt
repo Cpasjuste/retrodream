@@ -73,6 +73,11 @@ if (PLATFORM_DREAMCAST)
     if (DS_FATFS_DEBUG)
         # ide multi-sector pio writes diagnostic: hook fatfs ide block devices (src/ds_wrapper/g1ata_debug.c)
         list(APPEND SOURCES src/ds_wrapper/g1ata_debug.c)
+        # DS_G1DBG_NO_PAUSE: remove the 400ns pause after ata command/data writes (multi-sector writes should fail)
+        option(DS_G1DBG_NO_PAUSE "Dreamcast: ide write diagnostic without ata 400ns pause" OFF)
+        if (DS_G1DBG_NO_PAUSE)
+            set_property(SOURCE src/ds_wrapper/g1ata_debug.c APPEND PROPERTY COMPILE_OPTIONS -DG1DBG_NO_PAUSE)
+        endif ()
         set_property(SOURCE ${DS_DIR}/lib/fatfs/fatfs/src/dc_bdev.c APPEND PROPERTY COMPILE_OPTIONS
                 "-Dg1_ata_blockdev_for_partition=rd_g1_ata_blockdev_for_partition"
                 "-Dg1_ata_blockdev_for_device=rd_g1_ata_blockdev_for_device")

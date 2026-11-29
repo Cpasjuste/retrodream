@@ -4,8 +4,13 @@
 // dreamshell fatfs "dc_bdev.c" is built with g1_ata_blockdev_for_partition/device renamed to the functions below
 // (see CMakeLists.txt), which call the real kos functions then replace the PIO "write_blocks" callback:
 // - single sector writes use the kos function (unchanged)
-// - multi-sector writes use an instrumented copy of kos g1_ata_write_lba (same register sequence),
-//   logging the device status at each step, with timeouts instead of endless waits
+// - multi-sector writes use a copy of kos g1_ata_write_lba (same register sequence), with timeouts instead of
+//   endless waits, and logs only on error/timeout (no log inside the sequence, which would change its timing)
+//
+// root cause candidate: the device status is not valid until ~400ns after writing a command or a data block (ATA),
+// polling it immediately reads a stale DRQ after a sector, the next sector is sent too early and the write hangs.
+// G1DBG_PAUSE (default): read the alternate status a few times (>400ns) after the command and after each sector.
+// build with -DG1DBG_NO_PAUSE to remove the pause (should then timeout on multi-sector writes).
 //
 
 #include <stdint.h>
@@ -74,10 +79,17 @@ static int dbg_wait(const char *what, uint8_t clear_mask, uint8_t set_mask, uint
         loops++;
     }
 
-    dbglog(DBG_DEBUG, "G1DBG: %s: ok: status=%02x (%lu loops, %lu ms)\n",
-           what, st, (unsigned long) loops, (unsigned long) (timer_ms_gettime64() - start));
     if (out_status) *out_status = st;
     return 0;
+}
+
+// ata 400ns delay: each g1 bus status read takes > 100ns
+static inline void ata_pause(void) {
+#ifndef G1DBG_NO_PAUSE
+    for (int i = 0; i < 5; i++) {
+        (void) IN8(G1_ATA_ALTSTATUS);
+    }
+#endif
 }
 
 // instrumented copy of kos g1_ata_write_lba
@@ -87,10 +99,6 @@ static int dbg_write_lba(uint64_t sector, size_t count, const void *buf) {
     uint8_t st;
     char what[48];
     int rv = 0;
-
-    dbglog(DBG_DEBUG, "G1DBG: write %lu sectors at %lu (%s), buf=%p, status=%02x\n",
-           (unsigned long) count, (unsigned long) sector, lba28 ? "lba28" : "lba48",
-           buf, IN8(G1_ATA_ALTSTATUS));
 
     if (g1_ata_mutex_lock()) {
         dbglog(DBG_ERROR, "G1DBG: mutex lock failed\n");
@@ -122,8 +130,7 @@ static int dbg_write_lba(uint64_t sector, size_t count, const void *buf) {
     }
 
     OUT8(G1_ATA_COMMAND_REG, lba28 ? ATA_CMD_WRITE_SECTORS : ATA_CMD_WRITE_SECTORS_EXT);
-    dbglog(DBG_DEBUG, "G1DBG: command %02x sent, status=%02x\n",
-           lba28 ? ATA_CMD_WRITE_SECTORS : ATA_CMD_WRITE_SECTORS_EXT, IN8(G1_ATA_ALTSTATUS));
+    ata_pause();
 
     for (size_t i = 0; i < count; i++) {
         snprintf(what, sizeof(what), "sector %u/%u drq", (unsigned) i + 1, (unsigned) count);
@@ -135,8 +142,7 @@ static int dbg_write_lba(uint64_t sector, size_t count, const void *buf) {
             OUT16(G1_ATA_DATA, (uint16_t) (ptr[0] | (ptr[1] << 8)));
             ptr += 2;
         }
-        dbglog(DBG_DEBUG, "G1DBG: sector %u/%u sent, status=%02x\n",
-               (unsigned) i + 1, (unsigned) count, IN8(G1_ATA_ALTSTATUS));
+        ata_pause();
     }
 
     if (dbg_wait("final !bsy !drq", G1_ATA_SR_BSY | G1_ATA_SR_DRQ, 0, &st)) {
@@ -149,7 +155,15 @@ out:
     if (rv < 0) {
         errno = EIO;
     }
-    dbglog(DBG_DEBUG, "G1DBG: write done: rv=%i\n", rv);
+    // logged after the sequence (doesn't change its timing)
+    dbglog(DBG_DEBUG, "G1DBG: write %lu sectors at %lu (%s, %s): %s\n",
+           (unsigned long) count, (unsigned long) sector, lba28 ? "lba28" : "lba48",
+#ifdef G1DBG_NO_PAUSE
+           "no pause",
+#else
+           "pause",
+#endif
+           rv == 0 ? "OK" : "FAILED");
     return rv;
 }
 
