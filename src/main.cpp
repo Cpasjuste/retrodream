@@ -384,6 +384,17 @@ int main(int argc, char *argv[]) {
     }
     skin = new Skin(retroIo, skinName);
 
+#ifdef __DREAMCAST__
+    /// dreamshell environment, used by isoldr (loaders, presets, vmu, firmwares...):
+    /// PATH: dreamshell root directory, HOME: dreamshell home directory
+    std::string dsRoot = retroIo->getDsPath();
+    if (Utility::endsWith(dsRoot, "/")) {
+        dsRoot.pop_back();
+    }
+    setenv("PATH", dsRoot.c_str(), 1);
+    setenv("HOME", (dsRoot + "/home").c_str(), 1);
+#endif
+
     /// main rect
     createRetroDream();
 

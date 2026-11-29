@@ -17,20 +17,34 @@ public:
         Async,
         Cdda,
         Device,
-        Type
+        Type,
+        Irq,
+        Vmu,
+        Screenshot,
+        Region,
+        FastBoot
     };
 
     explicit PresetMenu(RetroDream *rd, Skin::CustomShape *shape);
 
     void setVisibility(c2d::Visibility visibility, bool tweenPlay = false) override;
 
+    bool onInput(c2d::Input::Player *players) override;
+
 private:
 
     void save();
 
+    // set an option array and selected value (value is appended to the array if missing)
+    static void setOption(c2d::config::Option *option, std::vector<std::string> values, const std::string &value);
+
+    // update an option value in the config box (displayed text)
+    void updateOption(int id, int index);
+
     static std::vector<std::string> getAddresses();
 
-    IsoLoader::Config isoLoaderConfig;
+    IsoLoader::Preset preset;
+    bool loaded = false;
 };
 
 #endif //RETRODREAM_PRESETMENU_H

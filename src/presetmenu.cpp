@@ -2,50 +2,102 @@
 // Created by cpasjuste on 21/01/2020.
 //
 
+#include <algorithm>
 #include "cross2d/c2d.h"
 #include "main.h"
 #include "presetmenu.h"
 
 using namespace c2d;
 
+static const std::vector<std::string> offOn = {"OFF", "ON"};
+
 PresetMenu::PresetMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shape) {
 
     title->setString("GAME OPTIONS");
 
+    // same options as dreamshell iso loader (values are set from the game preset in setVisibility)
     config.addOption({"BOOT:", {"DIRECT", "IP.BIN", "IP.BIN (CUT)"}, 0, Mode});
     config.addOption({"MEMORY:", getAddresses(), 0, Memory});
-    config.addOption({"DMA:", {"OFF", "ON"}, 0, Dma});
+    config.addOption({"DMA:", offOn, 0, Dma});
     config.addOption({"SYNC:", {"TRUE", "1", "2", "3", "4", "5", "6", "7", "8", "16"}, 8, Async});
-    config.addOption({"CDDA:", {"OFF", "ON"}, 0, Cdda});
+    config.addOption({"CDDA:", offOn, 0, Cdda});
+    config.addOption({"IRQ:", offOn, 0, Irq});
+    config.addOption({"VMU:", {"OFF", "SHARED", "PRIVATE", "PRIVATE 1MB"}, 0, Vmu});
+    config.addOption({"SCREENSHOT:", offOn, 0, Screenshot});
+    config.addOption({"REGION:", {"JAPAN", "USA", "EUROPE", "KOREA", "AUSTRALIA"}, 0, Region});
+    config.addOption({"FAST BOOT:", offOn, 0, FastBoot});
     config.addOption({"OS:", {"AUTO", "HOMEBREW", "KATANA", "WINCE"}, 0, Type});
-    config.addOption({"LOADER:", {"AUTO", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
-                                  "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"}, 0, Device});
+    // loaders list is populated when the menu is shown
+    config.addOption({"LOADER:", {"AUTO"}, 0, Device});
     configBox->load(&config);
+}
+
+void PresetMenu::setOption(config::Option *option, std::vector<std::string> values, const std::string &value) {
+    if (std::find(values.begin(), values.end(), value) == values.end()) {
+        values.push_back(value);
+    }
+    option->setArray(values, 0);
+    option->setArrayIndex(value);
+}
+
+void PresetMenu::updateOption(int id, int index) {
+    config::Option *option = config.getOption(id);
+    option->setArrayIndex(index);
+    std::vector<config::Option> *options = config.getOptions();
+    for (size_t i = 0; i < options->size(); i++) {
+        if (options->at(i).getId() == id) {
+            ListBox *listBox = configBox->getListBoxRight();
+            listBox->getFiles().at(i)->name = option->getString();
+            listBox->setSelection(listBox->getIndex());
+            break;
+        }
+    }
 }
 
 void PresetMenu::setVisibility(c2d::Visibility visibility, bool tweenPlay) {
 
     if (visibility == Visibility::Visible) {
         Filer::RetroFile file = retroDream->getFiler()->getSelection();
-        if (file.isGame) {
-            isoLoaderConfig = IsoLoader::loadConfig(retroDream, file.isoPath);
-            config.getOption(Mode)->setArrayIndex(isoLoaderConfig.mode);
-            config.getOption(Memory)->setArrayIndex(Utility::toUpper(isoLoaderConfig.memory));
-            config.getOption(Dma)->setArrayIndex(isoLoaderConfig.dma);
-            if (isoLoaderConfig.async < 1) {
-                config.getOption(Async)->setArrayIndex(0);
-            } else {
-                config.getOption(Async)->setArrayIndex(Utility::toString(isoLoaderConfig.async));
+        loaded = file.isGame && IsoLoader::loadPreset(retroDream, file.isoPath, &preset);
+        if (!loaded) {
+            if (file.isGame) {
+                retroDream->showStatus("PRESET ERROR", "COULD NOT READ GAME IMAGE OR PRESET");
             }
-            config.getOption(Cdda)->setArrayIndex(isoLoaderConfig.cdda);
-            if (isoLoaderConfig.device == "auto") {
-                config.getOption(Device)->setArrayIndex(0);
-            } else {
-                config.getOption(Device)->setArrayIndex(isoLoaderConfig.device);
-            }
-            config.getOption(Type)->setArrayIndex(isoLoaderConfig.type);
-            configBox->load(&config);
+            return;
         }
+
+        char str[16];
+        config.getOption(Mode)->setArrayIndex(preset.boot);
+        snprintf(str, sizeof(str), "0X%08lX", (unsigned long) preset.memory);
+        setOption(config.getOption(Memory), getAddresses(), str);
+        config.getOption(Dma)->setArrayIndex(preset.dma ? 1 : 0);
+        setOption(config.getOption(Async), {"TRUE", "1", "2", "3", "4", "5", "6", "7", "8", "16"},
+                  preset.async < 1 ? "TRUE" : Utility::toString(preset.async));
+        config.getOption(Cdda)->setArrayIndex(preset.cdda ? 1 : 0);
+        config.getOption(Irq)->setArrayIndex(preset.irq ? 1 : 0);
+        config.getOption(Vmu)->setArrayIndex((int) preset.vmuMode);
+        config.getOption(Screenshot)->setArrayIndex(preset.screenshot ? 1 : 0);
+        config.getOption(Region)->setArrayIndex(preset.region - 1);
+        config.getOption(FastBoot)->setArrayIndex(preset.fastboot ? 1 : 0);
+        std::vector<std::string> types = {"AUTO", "HOMEBREW", "KATANA", "WINCE"};
+        if (preset.type >= (int) types.size()) {
+            types.emplace_back("NAOMI");
+        }
+        config.getOption(Type)->setArray(types, std::min(preset.type, (int) types.size() - 1));
+
+        // loaders: "auto" (default) + loaders found in "DS/firmware/isoldr"
+        std::vector<std::string> loaders = {"AUTO"};
+        for (const auto &loader: IsoLoader::getLoaders(retroDream)) {
+            loaders.push_back(Utility::toUpper(loader));
+        }
+        std::string device = Utility::toUpper(preset.device);
+        if (device.empty()) {
+            device = "AUTO";
+        }
+        // keep a preset loader which is not available (anymore), instead of silently changing it
+        setOption(config.getOption(Device), loaders, device);
+
+        configBox->load(&config);
     } else {
         save();
     }
@@ -53,45 +105,68 @@ void PresetMenu::setVisibility(c2d::Visibility visibility, bool tweenPlay) {
     Menu::setVisibility(visibility, tweenPlay);
 }
 
-void PresetMenu::save() {
-    if (dirty) {
-        isoLoaderConfig.device = Utility::toLower(config.getOption(Device)->getString());
-        isoLoaderConfig.dma = config.getOption(Dma)->getArrayIndex();
-        isoLoaderConfig.cdda = config.getOption(Cdda)->getArrayIndex();
-        isoLoaderConfig.mode = config.getOption(Mode)->getArrayIndex();
-        isoLoaderConfig.type = config.getOption(Type)->getArrayIndex();
-        isoLoaderConfig.memory = Utility::toLower(config.getOption(Memory)->getString());
-        if (config.getOption(Async)->getArrayIndex() == 0) {
-            isoLoaderConfig.async = 0;
-        } else {
-            isoLoaderConfig.async = Utility::parseInt(config.getOption(Async)->getString());
-        }
-        if (!IsoLoader::saveConfig(retroDream, isoLoaderConfig)) {
-            retroDream->showStatus("PRESET ERROR",
-                                   "COULD NOT WRITE TO " + Utility::toUpper(isoLoaderConfig.path));
-        }
-        dirty = false;
+bool PresetMenu::onInput(c2d::Input::Player *players) {
+    int cdda = config.getOption(Cdda)->getArrayIndex();
+
+    bool ret = Menu::onInput(players);
+
+    // enabling cdda also enables irq (as dreamshell defaults for games with cdda tracks)
+    config::Option *selection = configBox->getSelection();
+    if (selection && selection->getId() == Cdda && cdda == 0 && selection->getArrayIndex() == 1
+        && config.getOption(Irq)->getArrayIndex() == 0) {
+        updateOption(Irq, 1);
     }
+
+    return ret;
+}
+
+void PresetMenu::save() {
+    if (!dirty || !loaded) {
+        return;
+    }
+
+    preset.boot = config.getOption(Mode)->getArrayIndex();
+    preset.memory = (uint32_t) strtoul(config.getOption(Memory)->getString().c_str(), nullptr, 16);
+    preset.dma = config.getOption(Dma)->getArrayIndex();
+    preset.async = config.getOption(Async)->getArrayIndex() == 0 ?
+                   0 : Utility::parseInt(config.getOption(Async)->getString());
+    if (config.getOption(Cdda)->getArrayIndex() == 0) {
+        preset.cdda = 0;
+    } else if (preset.cdda == 0) {
+        // keep the preset cdda mode if any, else use dreamshell default mode
+        preset.cdda = IsoLoader::getDefaultCddaMode();
+    }
+    preset.irq = config.getOption(Irq)->getArrayIndex();
+    preset.vmuMode = (IsoLoader::VmuMode) config.getOption(Vmu)->getArrayIndex();
+    preset.screenshot = config.getOption(Screenshot)->getArrayIndex();
+    preset.region = config.getOption(Region)->getArrayIndex() + 1;
+    preset.fastboot = config.getOption(FastBoot)->getArrayIndex();
+    preset.type = config.getOption(Type)->getArrayIndex();
+    preset.device = Utility::toLower(config.getOption(Device)->getString());
+
+    if (!IsoLoader::savePreset(retroDream, preset)) {
+        retroDream->showStatus("PRESET ERROR", "COULD NOT WRITE TO " + Utility::toUpper(preset.presetPath));
+    }
+
+    dirty = false;
 }
 
 std::vector<std::string> PresetMenu::getAddresses() {
-
+    // same addresses as dreamshell iso loader
     return {
-            "0X8C004000",
             "0X8C000100",
+            "0X8C001100",
+            "0X8C001200",
+            "0X8C004000",
             "0X8C004800",
+            "0X8C005000",
             "0X8C008000",
-            "0X8CB00000",
-            "0X8CE00000",
-            "0X8CEF8000",
-            "0X8CF80000",
-            "0X8CFA0000",
             "0X8CFC0000",
             "0X8CFD0000",
             "0X8CFE0000",
             "0X8CFE8000",
             "0X8CFF0000",
             "0X8CFF4800",
-            "0X8CFF6000"
+            "0X8DFC0000"
     };
 }

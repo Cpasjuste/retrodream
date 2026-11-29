@@ -18,6 +18,12 @@ A [custom bios](https://github.com/Cpasjuste/dreamboot) is in the work to be abl
 
 A basic configuration file is created in the "RD" direction on either your hard drive or sdcard, with basic settings for now.
 
+#### Game options (presets) ?
+
+Game options (X button on a game) are stored as [DreamShell](https://github.com/DC-SWAT/DreamShell) ISO Loader presets, in "DS/home/appdata/iso_loader/presets", so both [RetroDream](https://github.com/Cpasjuste/retrodream) and [DreamShell](https://github.com/DC-SWAT/DreamShell) use the same settings for a game.
+When a game has no preset, the [DreamShell](https://github.com/DC-SWAT/DreamShell) built-in presets are used, or its default settings.
+Presets from older versions ("DS/apps/iso_loader/presets") are not used anymore, copy them manually to the new location if needed.
+
 #### Skins ?
 
 The skin can be selected in the options menu (START): highlight "SKIN", choose a skin with LEFT/RIGHT and press A to apply it.
