@@ -11,7 +11,24 @@ using namespace c2d;
 
 static const std::vector<std::string> offOn = {"OFF", "ON"};
 
-PresetMenu::PresetMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shape) {
+#define PRESET_MENU_OPTIONS 12
+#define PRESET_MENU_LINE_HEIGHT (FONT_SIZE + 10)
+
+Skin::CustomShape PresetMenu::getShape(Skin::CustomShape shape, const Vector2f &screenSize) {
+    // configbox height is the menu height - 32 (see Menu)
+    float height = PRESET_MENU_OPTIONS * PRESET_MENU_LINE_HEIGHT + 32;
+    if (shape.rect.height < height) {
+        shape.rect.height = height;
+        // move it up if needed, so it stays on screen
+        float maxTop = screenSize.y - 8 - height;
+        if (shape.rect.top > maxTop) {
+            shape.rect.top = std::max(maxTop, 24.0f);
+        }
+    }
+    return shape;
+}
+
+PresetMenu::PresetMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shape, PRESET_MENU_LINE_HEIGHT) {
 
     title->setString("GAME OPTIONS");
 

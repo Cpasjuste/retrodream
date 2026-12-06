@@ -109,7 +109,8 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_
 
     retroDebug("LOADING GAME MENU...");
     shape = skin->getShape(Skin::Id::MenuShape);
-    presetMenu = new PresetMenu(this, &shape);
+    Skin::CustomShape presetShape = PresetMenu::getShape(shape, render->getSize());
+    presetMenu = new PresetMenu(this, &presetShape);
     Shape::add(presetMenu);
 
     retroDebug("LOADING FILE MENU...");

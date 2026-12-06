@@ -8,7 +8,7 @@
 
 using namespace c2d;
 
-Menu::Menu(RetroDream *rd, Skin::CustomShape *shape) : SkinRect(shape, false) {
+Menu::Menu(RetroDream *rd, Skin::CustomShape *shape, float lineHeight) : SkinRect(shape, false) {
     retroDream = rd;
 
     title = new Text("MENU", FONT_SIZE * 1.2f);
@@ -20,8 +20,9 @@ Menu::Menu(RetroDream *rd, Skin::CustomShape *shape) : SkinRect(shape, false) {
     title->setOutlineColor(skin->getColor(Skin::ColorTitleOutline));
     Menu::add(title);
 
-    FloatRect configRect = {16, 16, shape->rect.width - 28, shape->rect.height - 64};
-    configBox = new ConfigBox(retroDream->getRender()->getFont(), FONT_SIZE, configRect, FONT_SIZE + 10);
+    // 16px margins (top and bottom)
+    FloatRect configRect = {16, 16, shape->rect.width - 28, shape->rect.height - 32};
+    configBox = new ConfigBox(retroDream->getRender()->getFont(), FONT_SIZE, configRect, lineHeight);
     // left box
     Skin::CustomText ltext = skin->getText(Skin::Id::MenuLeftText);
     // config/list boxes are drawn over the menu shape: keep them transparent (translucent skins)

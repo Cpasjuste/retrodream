@@ -27,6 +27,9 @@ public:
 
     explicit PresetMenu(RetroDream *rd, Skin::CustomShape *shape);
 
+    // menu shape tall enough to show all options (no scrolling)
+    static Skin::CustomShape getShape(Skin::CustomShape shape, const c2d::Vector2f &screenSize);
+
     void setVisibility(c2d::Visibility visibility, bool tweenPlay = false) override;
 
     bool onInput(c2d::Input::Player *players) override;
