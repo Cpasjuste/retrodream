@@ -1,43 +1,131 @@
-# RetroDream
+<div align="center">
 
-![](https://github.com/Cpasjuste/retrodream/raw/master/data/res/screen1.png)
+# 🌀 RetroDream
 
-#### What is RetroDream ?
+**A fast, good-looking game launcher and file manager for the SEGA Dreamcast**
 
-[RetroDream](https://github.com/Cpasjuste/retrodream) is a file manager and game loader for the sega dreamcast gaming console. It can browse hard drive (g1-ide, g1-ata) and sdcard for your games, and more capabilities are to come. 
-It's an alternative to the popular [DreamShell](https://github.com/DC-SWAT/DreamShell) application.
+[![Latest release](https://img.shields.io/github/v/release/Cpasjuste/retrodream?style=for-the-badge&color=ff2d95&label=release)](https://github.com/Cpasjuste/retrodream/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Cpasjuste/retrodream/total?style=for-the-badge&color=00e5ff)](https://github.com/Cpasjuste/retrodream/releases)
+![Platform](https://img.shields.io/badge/platform-Dreamcast-ff8c00?style=for-the-badge)
+![Powered by](https://img.shields.io/badge/powered%20by-DreamShell-8a2be2?style=for-the-badge)
 
+<img src="data/res/screen1.png" width="640" alt="RetroDream with the NEON skin"/>
 
-#### How does it works ?
+*Browse your games, tweak them, launch them. That's it. That's the magic.* ✨
 
-For simplicity and interoperability, [RetroDream](https://github.com/Cpasjuste/retrodream) use [DreamShell](https://github.com/DC-SWAT/DreamShell) loaders, presets and preview images.
-You must have [DreamShell](https://github.com/DC-SWAT/DreamShell) installed either on your hard drive ("/ide/DS") or sdcard ("/sd/DS") so it can find your loaders, presets and preview images.
-Next you'll have to copy the [RetroDream](https://github.com/Cpasjuste/retrodream) binary either on your hard drive or sdcard and load it with [DreamShell](https://github.com/DC-SWAT/DreamShell), or simply replace the [DreamShell](https://github.com/DC-SWAT/DreamShell) binary ("DS/DS_CORE.BIN") with the [RetroDream](https://github.com/Cpasjuste/retrodream) one.
+</div>
 
-A [custom bios](https://github.com/Cpasjuste/dreamboot) is in the work to be able to easily select or configure which binary to boot at startup.
+---
 
-A basic configuration file is created in the "RD" direction on either your hard drive or sdcard, with basic settings for now.
+## 🎮 What is RetroDream?
 
-#### Game options (presets) ?
+RetroDream is a file manager and game loader for the SEGA Dreamcast. It finds the games on your **hard drive** (G1 IDE/ATA) or **SD card**, shows them in a clean, skinnable interface, and boots them with the [DreamShell](https://github.com/DC-SWAT/DreamShell) ISO loader.
 
-Game options (X button on a game) are stored as [DreamShell](https://github.com/DC-SWAT/DreamShell) ISO Loader presets, in "DS/home/appdata/iso_loader/presets", so both [RetroDream](https://github.com/Cpasjuste/retrodream) and [DreamShell](https://github.com/DC-SWAT/DreamShell) use the same settings for a game.
-When a game has no preset, the [DreamShell](https://github.com/DC-SWAT/DreamShell) built-in presets are used, or its default settings.
-Presets from older versions ("DS/apps/iso_loader/presets") are not used anymore, copy them manually to the new location if needed.
+Think of it as a friendly front-end for your Dreamcast library, and a cool alternative to [DreamShell](https://github.com/DC-SWAT/DreamShell)'s own interface.
 
-#### Skins ?
+| | |
+|:---:|:---:|
+| <img src="data/res/screen2.png" width="400" alt="Game options"/> | <img src="data/res/screen3.png" width="400" alt="RetroDream options"/> |
+| **Game options**: per-game settings, shared with DreamShell | **Options**: skins, system options, region changer... |
 
-The skin can be selected in the options menu (START): highlight "SKIN", choose a skin with LEFT/RIGHT and press A to apply it.
-Two skins are available: "DEFAULT" and "NEON" (a dark synthwave theme).
+### ✨ Features
 
-Each skin is described by a configuration file in the "RD/skins" directory (layout, colors and effects), which you can edit to tweak a skin.
-To create your own skin, copy a skin file to a new name (for example "RD/skins/my_skin.cfg"): it will appear as "MY SKIN" in the options menu.
-Skin images (background, logo and buttons) are searched in "RD/skins/my_skin/" first, then in the built-in skin images.
+- 📂 Browse your hard drive and SD card, copy, paste and delete files
+- 🚀 Launch your games with the DreamShell ISO loaders (CDI, GDI, ISO...)
+- 🖼️ Box art and ROQ video previews
+- ⚙️ Per-game options, **100% compatible** with DreamShell presets
+- 🎨 Skins: the synthwave **NEON** skin (default) and the classic **DEFAULT** skin, or make your own
+- 💾 VMU emulation, screenshots, region, fast boot and more, per game
 
-A complete and ready to use package, including [DreamShell](https://github.com/DC-SWAT/DreamShell), [RetroDream](https://github.com/Cpasjuste/retrodream), loaders, presets and preview images is located [here](https://dragoncity17.wordpress.com/2020/02/04/sega-dreamcast-retrodream/), thanks to [DragonCity](http://dragoncity17.wordpress.com)
+---
 
-#### Greetings ?
+## 📦 Installation
 
-A big thanks to @DC-SWAT for all is work on [DreamShell](https://github.com/DC-SWAT/DreamShell), and making it sources public. A lot of inspiration, ideas and code was take from [DreamShell](https://github.com/DC-SWAT/DreamShell). 
-All my projects are open sources, i like to share, and i like to see people sharing. Thanks mate.
+> **TL;DR**: unzip the release on your hard drive or SD card, then boot `RD/retrodream.bin`.
 
-Another big thanks to [DragonCity](http://dragoncity17.wordpress.com) for all the ideas and testing, it was really helpful.
+1. ⬇️ Download the latest `retrodream-x.x.x_dreamcast.zip` from the [releases page](https://github.com/Cpasjuste/retrodream/releases/latest).
+2. 📁 Extract it to the root of your **hard drive** or **SD card**. You get:
+   ```
+   DS/      DreamShell, its ISO loaders and built-in presets
+   RD/      RetroDream (retrodream.bin, config, skins, medias)
+   GAMES/   put your games here
+   ```
+3. 🎮 Copy your games in `GAMES/`.
+4. ▶️ Start RetroDream:
+   - load `RD/retrodream.bin` from DreamShell, **or**
+   - replace DreamShell's `DS/DS_CORE.BIN` with `RD/retrodream.bin` to boot RetroDream directly.
+
+A bootable disc image (`retrodream-x.x.x.cdi`) is also available on the releases page.
+
+> 💡 RetroDream uses the DreamShell files in `DS/` (loaders, presets, preview images), so keep that folder on the same drive as your games.
+
+---
+
+## 🕹️ Controls
+
+| Button | Action |
+|:---:|---|
+| **A** | Run game / enter directory |
+| **B** | Back |
+| **X** | File options (copy, paste, delete) |
+| **Y** | Game options |
+| **START** | RetroDream options (skins, DreamShell, region changer, reboot...) |
+| **Y** + **L** + **R** | Take a screenshot |
+
+---
+
+## ⚙️ Game options (presets)
+
+Press **Y** on a game to change how it boots: boot mode, memory, DMA, CDDA, IRQ, VMU, screenshot, region, fast boot, OS and loader.
+
+- 🤝 Settings are saved as **DreamShell presets** in `DS/home/appdata/iso_loader/presets`, so RetroDream and DreamShell always use the same settings for a game.
+- 📚 No preset for a game? The DreamShell **built-in presets** are used (community tested settings for a lot of games), or the DreamShell defaults.
+- 💾 **VMU**:
+  - `SHARED` uses `DS/home/vmu/vmu001.vmd` (created if needed),
+  - `PRIVATE` creates a `vmu001.vmd` next to the game,
+  - `PRIVATE 1MB` is a bigger VMU, not supported by every game.
+
+> Presets from older versions (`DS/apps/iso_loader/presets`) are not used anymore: copy them to the new location if needed.
+
+---
+
+## 🎨 Skins
+
+Press **START**, highlight **SKIN**, choose a skin with **LEFT** / **RIGHT** and press **A**.
+
+Want your own look? 🖌️
+
+1. Copy a skin file to a new name, for example `RD/skins/my_skin.cfg`: it appears as **MY SKIN** in the menu.
+2. Edit it: layout, colors and effects are all in there.
+3. Put your own images (background, logo, buttons) in `RD/skins/my_skin/`. Missing images fall back to the built-in ones.
+
+---
+
+## 🛠️ Building
+
+RetroDream uses CMake and the [PacBrew](https://github.com/PacBrew/pacbrew-packages) Dreamcast toolchain (KallistiOS 2.3, GCC 15).
+
+```bash
+git clone --recursive https://github.com/Cpasjuste/retrodream.git && cd retrodream
+source /opt/pacbrew/dc/dc-env
+cmake -G Ninja -B build -DPLATFORM_DREAMCAST=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target retrodream_dreamcast_release   # release zip
+cmake --build build --target retrodream.cdi                  # bootable disc image
+```
+
+The DreamShell ISO loaders and built-in presets are built from the DreamShell sources (`src/ds`) as part of the build.
+
+🐳 Don't want to install the toolchain? Use the [PacBrew docker image](https://github.com/PacBrew/pacbrew-image) (`cpasjuste/pacbrew`), which has everything needed, CDI tools included.
+
+---
+
+## 💖 Greetings
+
+- A huge thanks to [SWAT](https://github.com/DC-SWAT) for all the work on [DreamShell](https://github.com/DC-SWAT/DreamShell), and for making its sources public. A lot of inspiration, ideas and code come from DreamShell. All my projects are open source: I like to share, and I like to see people sharing. Thanks mate! 🙏
+- Another big thanks to [DragonCity](http://dragoncity17.wordpress.com) for all the ideas and testing, it was really helpful.
+
+<div align="center">
+
+**Made with ❤️ for the Dreamcast. It's thinking.** 🌀
+
+</div>
