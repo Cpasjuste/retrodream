@@ -16,7 +16,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(PROJECT_AUTHOR "Cpasjuste")
 set(VERSION_MAJOR "4")
 set(VERSION_MINOR "1")
-set(VERSION_MICRO "0")
+set(VERSION_MICRO "1")
 
 #############
 # code
