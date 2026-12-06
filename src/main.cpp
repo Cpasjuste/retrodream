@@ -429,6 +429,10 @@ int main(int argc, char *argv[]) {
         }
     }
 
+    // delete retrodream first (stops its threads, like the preview video decoder thread),
+    // the renderer would delete it after its own cleanup (threads using a partially destroyed renderer)
+    delete (retroDream);
+    retroDream = nullptr;
     delete (render);
 
 #ifdef __DREAMCAST__
