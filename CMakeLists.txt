@@ -16,7 +16,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(PROJECT_AUTHOR "Cpasjuste")
 set(VERSION_MAJOR "4")
 set(VERSION_MINOR "0")
-set(VERSION_MICRO "0")
+set(VERSION_MICRO "1")
 
 #############
 # code
@@ -216,4 +216,14 @@ if (PLATFORM_DREAMCAST)
     # the data target recreates data_datadir on each build: refresh them after it (and before the release zip, .bin target)
     add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}.ds_data)
     add_dependencies(${PROJECT_NAME}.bin ${PROJECT_NAME}.ds_data)
+endif ()
+
+# dreamcast release zip: the binary is only needed in "RD/retrodream.bin" (not in the root folder),
+# and the dummy game folder (GAMES) is not needed
+if (PLATFORM_DREAMCAST)
+    add_custom_command(TARGET ${PROJECT_NAME}_${TARGET_PLATFORM}_release POST_BUILD
+            COMMAND ${ZIP} -q -d ${CMAKE_BINARY_DIR}/${PROJECT_NAME}-${VERSION_MAJOR}.${VERSION_MINOR}_${TARGET_PLATFORM}.zip
+            "${PROJECT_NAME}/${PROJECT_NAME}.bin" "${PROJECT_NAME}/GAMES/Marvel vs Capcom 2 - New Age of Heroes*"
+            VERBATIM
+    )
 endif ()
