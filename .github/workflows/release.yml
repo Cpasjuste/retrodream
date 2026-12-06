@@ -1,0 +1,74 @@
+name: release
+
+# dreamcast release: zip (binary + data) and cdi
+# - push a version tag (e.g. "4.1.0") to build and publish a github release
+# - run it manually (actions tab) to only build the release files (workflow artifacts)
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dreamcast:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install host packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pacman-package-manager libarchive-tools \
+            cmake ninja-build make genisoimage zip
+
+      - name: Install PacBrew dreamcast toolchain
+        run: |
+          printf '\n[pacbrew]\nSigLevel = Optional TrustAll\nServer = https://pacman.mydedibox.fr/pacbrew/packages/\n' \
+            | sudo tee -a /etc/pacman.conf
+          sudo mkdir -p /var/lib/pacman
+          sudo pacman -Sy --noconfirm dc-toolchain dc-portlibs
+
+      - name: Build cdi4dc
+        run: |
+          git clone --depth 1 https://github.com/Kazade/img4dc.git "$RUNNER_TEMP/img4dc"
+          # recent gcc: realpath needs _GNU_SOURCE (implicit declaration is an error)
+          cmake -S "$RUNNER_TEMP/img4dc" -B "$RUNNER_TEMP/img4dc/build" -DCMAKE_C_FLAGS="-D_GNU_SOURCE"
+          cmake --build "$RUNNER_TEMP/img4dc/build" -j"$(nproc)"
+          echo "$RUNNER_TEMP/img4dc/build/cdi4dc" >> "$GITHUB_PATH"
+
+      - name: Build release zip and cdi
+        run: |
+          source /opt/pacbrew/dc/dc-env
+          cmake -G Ninja -B build -DPLATFORM_DREAMCAST=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target retrodream_dreamcast_release
+          cmake --build build --target retrodream.cdi
+          # release files names (version from the tag, or from cmake for manual runs)
+          major=$(sed -n 's/^set(VERSION_MAJOR "\(.*\)")/\1/p' CMakeLists.txt)
+          minor=$(sed -n 's/^set(VERSION_MINOR "\(.*\)")/\1/p' CMakeLists.txt)
+          micro=$(sed -n 's/^set(VERSION_MICRO "\(.*\)")/\1/p' CMakeLists.txt)
+          version="${major}.${minor}.${micro}"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then version="$GITHUB_REF_NAME"; fi
+          mkdir -p dist
+          cp build/retrodream-*_dreamcast.zip "dist/retrodream-${version}_dreamcast.zip"
+          cp build/retrodream.cdi "dist/retrodream-${version}.cdi"
+          ls -la dist
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: retrodream-dreamcast
+          path: dist/*
+
+      - name: Create release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: RetroDream ${{ github.ref_name }}
+          files: dist/*
+          generate_release_notes: true
