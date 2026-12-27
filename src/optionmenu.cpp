@@ -6,6 +6,7 @@
 #include "main.h"
 #include "optionmenu.h"
 #include "serialserver.h"
+#include "flash/biosbackup.h"
 
 using namespace c2d;
 
@@ -14,8 +15,8 @@ static const int attractDelays[] = {0, 30, 60, 120, 300};
 
 Skin::CustomShape OptionMenu::getShape(const Skin::CustomShape &shape, const Vector2f &screenSize) {
     Skin::CustomShape s = shape;
-    // 11 lines, and margins (see Menu)
-    s.rect.height = std::max(s.rect.height, std::min((FONT_SIZE + 10) * 11.0f + 32, screenSize.y - s.rect.top - 16));
+    // 12 lines, and margins (see Menu)
+    s.rect.height = std::max(s.rect.height, std::min((FONT_SIZE + 10) * 12.0f + 32, screenSize.y - s.rect.top - 16));
     return s;
 }
 
@@ -47,6 +48,7 @@ OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shap
     config.addOption({"ATTRACT MODE", std::vector<std::string>{"OFF", "30 SEC", "1 MIN", "2 MIN", "5 MIN"}, 0,
                       Attract});
     config.addOption({"SOUNDS", std::vector<std::string>{"OFF", "ON"}, 0, Sounds});
+    config.addOption({"BACKUP BIOS", "GO", BiosFiles});
     config.addOption({"SERIAL SERVER", "GO", SerialFiles});
     config.addOption({"REBOOT", "GO", Reboot});
     config.addOption({"CREDITS", "GO", Credits});
@@ -76,6 +78,44 @@ void OptionMenu::storeOptions() {
     cfg->setInt(RetroConfig::TimeOfDay, config.getOption(TimeOfDay)->getArrayIndex(), false);
     cfg->setInt(RetroConfig::Sounds, config.getOption(Sounds)->getArrayIndex(), false);
     cfg->setInt(RetroConfig::AttractDelay, attractDelays[config.getOption(Attract)->getArrayIndex()], false);
+}
+
+void OptionMenu::backupBios() {
+    RetroDream *rd = retroDream;
+    MessageBox *box = rd->getMessageBox();
+    const std::string path = rd->getIo()->getDataPath();
+
+    // the video player reads the hard drive, on the same bus
+    rd->getPreviewImage()->unload();
+    rd->getPreviewVideo()->unload();
+    rd->getFiler()->getBlur()->setVisibility(Visibility::Visible, true);
+
+    if ((!rd->getIo()->exist(path + BiosBackup::BiosName) && !rd->getIo()->exist(path + BiosBackup::FlashName))
+        || box->show("BACKUP BIOS", "\nTHERE IS ALREADY A BACKUP, DO YOU WANT TO REPLACE IT ?",
+                     "CANCEL", "REPLACE") == MessageBox::RIGHT) {
+        rd->getProgressBox()->setTitle("BIOS BACKUP IN PROGRESS");
+        rd->getProgressBox()->setMessage("\nSAVING BIOS AND FLASH...");
+        rd->getProgressBox()->setProgress("PLEASE WAIT...\n", 0.0f);
+        rd->getProgressBox()->setVisibility(Visibility::Visible);
+        BiosBackup::run(path, [rd, box](const std::string &msg, float progress) {
+            if (progress < 0) {
+                rd->getProgressBox()->setVisibility(Visibility::Hidden);
+                box->show("BACKUP BIOS - ERROR", "\n" + msg, "OK");
+            } else if (progress > 1) {
+                rd->getProgressBox()->setVisibility(Visibility::Hidden);
+                box->getTitleText()->setFillColor(RetroDream::getSkin()->getColor(Skin::ColorSuccess));
+                box->show("BACKUP BIOS - SUCCESS", msg, "OK");
+                box->getTitleText()->setFillColor(RetroDream::getSkin()->getColor(Skin::ColorError));
+            } else {
+                rd->getProgressBox()->setProgress(msg, progress);
+                rd->getRender()->flip(true, false);
+            }
+        });
+        // the files may be in the current directory
+        rd->getFiler()->refresh();
+    }
+
+    rd->getFiler()->getBlur()->setVisibility(Visibility::Hidden, true);
 }
 
 void OptionMenu::updateSkinOption() {
@@ -111,12 +151,20 @@ void OptionMenu::setVisibility(c2d::Visibility visibility, bool tweenPlay) {
         updateSkinOption();
         loadOptions();
         configBox->load(&config);
+        for (; lastIndex > 0; lastIndex--) {
+            configBox->navigate(ConfigBox::Navigation::Down);
+        }
         retroDream->getFiler()->setSelectionBack();
         dirty = false;
     } else if (dirty) {
         dirty = false;
         RetroDream::getConfig()->save();
     }
+}
+
+void OptionMenu::enterSubMenu() {
+    lastIndex = configBox->getListBoxLeft()->getIndex();
+    setVisibility(Visibility::Hidden, true);
 }
 
 bool OptionMenu::onInput(c2d::Input::Player *players) {
@@ -133,20 +181,24 @@ bool OptionMenu::onInput(c2d::Input::Player *players) {
                 retroDream->unwarp();
                 return true;
             } else if (option->getId() == SystemConfig) {
-                setVisibility(Visibility::Hidden, true);
+                enterSubMenu();
                 retroDream->getSystemMenu()->setVisibility(Visibility::Visible, true);
                 retroDream->getFiler()->getBlur()->setVisibility(Visibility::Visible, true);
             } else if (option->getId() == RegionChanger) {
-                setVisibility(Visibility::Hidden, true);
+                enterSubMenu();
                 retroDream->getRegionFreeMenu()->setVisibility(Visibility::Visible, true);
                 retroDream->getFiler()->getBlur()->setVisibility(Visibility::Visible, true);
             } else if (option->getId() == ScreenConfig) {
-                setVisibility(Visibility::Hidden, true);
+                enterSubMenu();
                 retroDream->getScreenMenu()->setVisibility(Visibility::Visible, true);
                 retroDream->getFiler()->getBlur()->setVisibility(Visibility::Visible, true);
             } else if (option->getId() == SerialFiles) {
                 setVisibility(Visibility::Hidden, true);
                 SerialServer::run(retroDream);
+            } else if (option->getId() == BiosFiles) {
+                setVisibility(Visibility::Hidden, true);
+                backupBios();
+                return true;
             } else if (option->getId() == Reboot) {
 #ifdef __DREAMCAST__
                 retroDream->getFiler()->savePosition();
@@ -159,7 +211,7 @@ bool OptionMenu::onInput(c2d::Input::Player *players) {
                     retroDream->requestSkin(skins[index]);
                 }
             } else if (option->getId() == Credits) {
-                setVisibility(Visibility::Hidden, true);
+                enterSubMenu();
                 retroDream->getCredits()->setVisibility(Visibility::Visible, true);
                 retroDream->getFiler()->getBlur()->setVisibility(Visibility::Visible, true);
             }

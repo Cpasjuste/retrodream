@@ -77,7 +77,7 @@ A bootable disc image (`retrodream-x.x.x.cdi`) is also available on the releases
 | **L** / **R** | Previous / next letter |
 | **X** | File options (favorites, copy, paste, delete) |
 | **Y** | Game options |
-| **START** | RetroDream options (screen size, time of day, attract mode, sounds, skins, DreamShell, region changer, reboot...) |
+| **START** | RetroDream options (screen size, time of day, attract mode, sounds, skins, DreamShell, region changer, bios backup, reboot...) |
 | **Y** + **L** + **R** | Take a screenshot |
 
 ---

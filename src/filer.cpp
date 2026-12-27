@@ -14,6 +14,7 @@
 #include "borderlight.h"
 #include "effects.h"
 #include "flash/biosflash.h"
+#include "flash/biosbackup.h"
 #include "flash/block1partition.h"
 
 using namespace c2d;
@@ -1020,6 +1021,9 @@ bool Filer::onInput(c2d::Input::Player *players) {
             } else {
                 enter();
             }
+        } else if (BiosBackup::isBackup(file.data.name)) {
+            // not a program
+            retroDream->showStatus("BIOS BACKUP", "THIS FILE CAN'T BE LAUNCHED");
         } else if (RetroUtility::isElf(file.data.name)) {
             retroDream->warp();
             RetroUtility::exec(file.data.path);

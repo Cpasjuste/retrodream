@@ -224,6 +224,8 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape, NeonScene *n
                                  skin->getColor(Skin::ColorButtonSelectedOutline));
     messageBox->setNotSelectedColor(skin->getColor(Skin::ColorButton),
                                     skin->getColor(Skin::ColorButtonOutline));
+    // the default maximum height is too small: the title is not drawn
+    messageBox->getTitleText()->setSizeMax(messageBox->getSize().x - FONT_SIZE * 2, 0);
     messageBox->getTitleText()->setFillColor(skin->getColor(Skin::ColorDialogTitle));
     messageBox->getMessageText()->setFillColor(skin->getColor(Skin::ColorDialogText));
     Shape::add(messageBox);
@@ -704,7 +706,9 @@ int main(int argc, char *argv[]) {
     // started without the dcload console (dc-tool-ser -n): kos uses the serial port directly, at 115200 bauds.
     // with the dcload console, the serial port belongs to dcload: don't touch it
     if (dcload_type != DCLOAD_TYPE_SER) {
-        scif_flush();
+        // let the last characters go. not scif_flush: it may wait for a flag which is never set if the port is already
+        // idle, then kos disables the serial output
+        thd_sleep(5);
         scif_set_parameters(SERIAL_BAUD, 1);
         scif_init();
         printf("RetroDream: serial console at %i bauds\n", SERIAL_BAUD);

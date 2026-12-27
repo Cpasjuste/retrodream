@@ -20,7 +20,8 @@ public:
         ScreenConfig,
         Sounds,
         Attract,
-        TimeOfDay
+        TimeOfDay,
+        BiosFiles
     };
 
     // higher than the other menus: more options
@@ -44,7 +45,14 @@ private:
 
     void storeOptions();
 
+    // save the console bios and flash rom to the data directory
+    void backupBios();
+
+    // hide this menu, and select the same option again when coming back from the sub menu
+    void enterSubMenu();
+
     std::vector<std::string> skins;
+    int lastIndex = 0;
 };
 
 #endif //RETRODREAM_OPTIONMENU_H
