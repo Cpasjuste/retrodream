@@ -41,7 +41,7 @@ Think of it as a friendly front-end for your Dreamcast library, and a cool alter
 
 ## 📦 Installation
 
-> **TL;DR**: unzip the release on your hard drive or SD card, then boot `RD/retrodream.bin`.
+> **TL;DR**: unzip the release on your hard drive or SD card, then boot your console.
 
 1. ⬇️ Download the latest `retrodream-x.x.x_dreamcast.zip` from the [releases page](https://github.com/Cpasjuste/retrodream/releases/latest).
 2. 📁 Extract it to the root of your **hard drive** or **SD card**. You get:
@@ -52,8 +52,10 @@ Think of it as a friendly front-end for your Dreamcast library, and a cool alter
    ```
 3. 🎮 Copy your games in `GAMES/`.
 4. ▶️ Start RetroDream:
-   - load `RD/retrodream.bin` from DreamShell, **or**
-   - replace DreamShell's `DS/DS_CORE.BIN` with `RD/retrodream.bin` to boot RetroDream directly.
+   - boot your console with the DreamShell boot loader: it starts `DS/DS_CORE.BIN`, which is RetroDream in the release zip, **or**
+   - load `RD/retrodream.bin` from DreamShell.
+
+   DreamShell itself is in `DS/DS.BIN`, use **LAUNCH DS** in the RetroDream options to start it.
 
 A bootable disc image (`retrodream-x.x.x.cdi`) is also available on the releases page.
 

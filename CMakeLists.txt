@@ -157,11 +157,15 @@ target_link_libraries(${PROJECT_NAME} cross2d ${LDFLAGS})
 #############
 include(${CMAKE_SOURCE_DIR}/libcross2d/cmake/targets.cmake)
 
-# dreamcast: also copy the binary to "RD/retrodream.bin" (data_datadir), so it's in the release zip
+# dreamcast: also copy the binary to "RD/retrodream.bin" (data_datadir), so it's in the release zip and cdi.
+# retrodream is also booted in place of dreamshell ("DS/DS_CORE.BIN"), which is renamed to "DS/DS.BIN" (used by the
+# "launch ds" option). data_datadir is recreated by the data target on each build, so DS_CORE.BIN is always dreamshell here
 if (PLATFORM_DREAMCAST)
     add_custom_command(TARGET ${PROJECT_NAME}.bin POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/RD
             COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.bin ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/RD/${PROJECT_NAME}.bin
+            COMMAND ${CMAKE_COMMAND} -E rename ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/DS/DS_CORE.BIN ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/DS/DS.BIN
+            COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.bin ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/DS/DS_CORE.BIN
     )
 endif ()
 
