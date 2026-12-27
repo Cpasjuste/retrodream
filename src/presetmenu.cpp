@@ -36,7 +36,7 @@ PresetMenu::PresetMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shap
     config.addOption({"BOOT:", {"DIRECT", "IP.BIN", "IP.BIN (CUT)"}, 0, Mode});
     config.addOption({"MEMORY:", getAddresses(), 0, Memory});
     config.addOption({"DMA:", offOn, 0, Dma});
-    config.addOption({"SYNC:", {"TRUE", "1", "2", "3", "4", "5", "6", "7", "8", "16"}, 8, Async});
+    config.addOption({"ASYNC:", {"TRUE", "1", "2", "3", "4", "5", "6", "7", "8", "16"}, 8, Async});
     config.addOption({"CDDA:", offOn, 0, Cdda});
     config.addOption({"IRQ:", offOn, 0, Irq});
     config.addOption({"VMU:", {"OFF", "SHARED", "PRIVATE", "PRIVATE 1MB"}, 0, Vmu});
@@ -55,6 +55,12 @@ void PresetMenu::setOption(config::Option *option, std::vector<std::string> valu
     }
     option->setArray(values, 0);
     option->setArrayIndex(value);
+}
+
+std::string PresetMenu::getAsyncName(bool dma) const {
+    // "async = 0": the loader uses true async transfers with dma, else none.
+    // sd loaders have no true async transfers in this case
+    return dma && preset.detectedDevice != "sd" ? "TRUE" : "NONE";
 }
 
 void PresetMenu::updateOption(int id, int index) {
@@ -88,8 +94,9 @@ void PresetMenu::setVisibility(c2d::Visibility visibility, bool tweenPlay) {
         snprintf(str, sizeof(str), "0X%08lX", (unsigned long) preset.memory);
         setOption(config.getOption(Memory), getAddresses(), str);
         config.getOption(Dma)->setArrayIndex(preset.dma ? 1 : 0);
-        setOption(config.getOption(Async), {"TRUE", "1", "2", "3", "4", "5", "6", "7", "8", "16"},
-                  preset.async < 1 ? "TRUE" : Utility::toString(preset.async));
+        const std::string async = getAsyncName(preset.dma != 0);
+        setOption(config.getOption(Async), {async, "1", "2", "3", "4", "5", "6", "7", "8", "16"},
+                  preset.async < 1 ? async : Utility::toString(preset.async));
         config.getOption(Cdda)->setArrayIndex(preset.cdda ? 1 : 0);
         config.getOption(Irq)->setArrayIndex(preset.irq ? 1 : 0);
         config.getOption(Vmu)->setArrayIndex((int) preset.vmuMode);
@@ -132,6 +139,19 @@ bool PresetMenu::onInput(c2d::Input::Player *players) {
     if (selection && selection->getId() == Cdda && cdda == 0 && selection->getArrayIndex() == 1
         && config.getOption(Irq)->getArrayIndex() == 0) {
         updateOption(Irq, 1);
+    }
+
+    // "async = 0" name depends on dma
+    if (selection && selection->getId() == Dma) {
+        config::Option *option = config.getOption(Async);
+        std::vector<std::string> values = option->getArray();
+        const std::string async = getAsyncName(selection->getArrayIndex() == 1);
+        if (!values.empty() && values[0] != async) {
+            const int index = option->getArrayIndex();
+            values[0] = async;
+            option->setArray(values, index);
+            updateOption(Async, index);
+        }
     }
 
     return ret;

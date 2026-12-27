@@ -44,6 +44,9 @@ private:
     // update an option value in the config box (displayed text)
     void updateOption(int id, int index);
 
+    // displayed value for "async = 0"
+    std::string getAsyncName(bool dma) const;
+
     static std::vector<std::string> getAddresses();
 
     IsoLoader::Preset preset;
