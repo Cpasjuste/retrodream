@@ -8,16 +8,51 @@
 #include <string.h>
 #include "roqlib.h"
 
-int roq_unpack_quad_codebook_rgb565(unsigned char *buf, int size,
+/* 32-bit access to rgb565 pixels pairs */
+typedef unsigned int __attribute__((may_alias)) pixel2;
+
+/* yuv > rgb tables, integers only: the sh4 is slow with doubles */
+#define CLAMP_OFFSET 288
+static short y_table[256];
+static short v_to_r[256];
+static short u_to_b[256];
+static int v_to_g[256];
+static int u_to_g[256];
+static unsigned char clamp_table[CLAMP_OFFSET + 256 + 288];
+static int tables_ready = 0;
+
+static int floor_int(double v) {
+    int i = (int) v;
+    return i > v ? i - 1 : i;
+}
+
+static void init_tables(void) {
+    int i;
+
+    for (i = 0; i < 256; i++) {
+        y_table[i] = (short) ((i - 16) * 1.164);
+        v_to_r[i] = (short) floor_int(1.596 * (i - 128));
+        u_to_b[i] = (short) floor_int(2.018 * (i - 128));
+        /* 16.16 fixed point */
+        v_to_g[i] = floor_int(-0.813 * (i - 128) * 65536 + 0.5);
+        u_to_g[i] = floor_int(-0.391 * (i - 128) * 65536 + 0.5);
+    }
+    for (i = 0; i < (int) sizeof(clamp_table); i++) {
+        int v = i - CLAMP_OFFSET;
+        clamp_table[i] = (unsigned char) (v < 0 ? 0 : v > 255 ? 255 : v);
+    }
+    tables_ready = 1;
+}
+
+int roq_unpack_quad_codebook_rgb565(const unsigned char *buf, int size,
                                     int arg, roq_state *state) {
-    int y[4];
-    int yp, u, v;
-    int r, g, b;
     int count2x2;
     int count4x4;
     int i, j;
-    unsigned short *v2x2;
-    unsigned short *v4x4;
+    int alpha = state->alpha ? 1 : 0;
+
+    if (!tables_ready)
+        init_tables();
 
     count2x2 = (arg >> 8) & 0xFF;
     count4x4 = arg & 0xFF;
@@ -26,269 +61,184 @@ int roq_unpack_quad_codebook_rgb565(unsigned char *buf, int size,
         count2x2 = ROQ_CODEBOOK_SIZE;
     /* 0x00 means 256 4x4 vectors iff there is enough space in the chunk
      * after accounting for the 2x2 vectors */
-    if (!count4x4 && count2x2 * 6 < size)
+    if (!count4x4 && count2x2 * (alpha ? 10 : 6) < size)
         count4x4 = ROQ_CODEBOOK_SIZE;
 
     /* size sanity check, taking alpha into account */
-    if (state->alpha && (count2x2 * 10 + count4x4 * 4) != size) {
+    if (count2x2 * (alpha ? 10 : 6) + count4x4 * 4 != size)
         return ROQ_STOPPED;
-    }
-    if (!state->alpha && (count2x2 * 6 + count4x4 * 4) != size) {
-        return ROQ_STOPPED;
-    }
 
     /* unpack the 2x2 vectors */
     for (i = 0; i < count2x2; i++) {
-        /* unpack the YUV components from the bytestream */
-        for (j = 0; j < 4; j++) {
-            y[j] = *buf++;
-            if (state->alpha)
-                buf++;
-        }
+        const unsigned char *y = buf;
+        unsigned short *out = state->cb2x2_rgb565[i];
+        const unsigned char *clamp_r, *clamp_g, *clamp_b;
+        int u, v;
+
+        buf += alpha ? 8 : 4;
         u = *buf++;
         v = *buf++;
+        clamp_r = clamp_table + CLAMP_OFFSET + v_to_r[v];
+        clamp_g = clamp_table + CLAMP_OFFSET + ((v_to_g[v] + u_to_g[u]) >> 16);
+        clamp_b = clamp_table + CLAMP_OFFSET + u_to_b[u];
 
-        /* convert to RGB565 */
         for (j = 0; j < 4; j++) {
-            yp = (y[j] - 16) * 1.164;
-            r = (yp + 1.596 * (v - 128)) / 8;
-            g = (yp - 0.813 * (v - 128) - 0.391 * (u - 128)) / 4;
-            b = (yp + 2.018 * (u - 128)) / 8;
-
-            if (r < 0) r = 0;
-            if (r > 31) r = 31;
-            if (g < 0) g = 0;
-            if (g > 63) g = 63;
-            if (b < 0) b = 0;
-            if (b > 31) b = 31;
-
-            state->cb2x2_rgb565[i][j] = (
-                    (r << 11) |
-                    (g << 5) |
-                    (b << 0));
+            int yp = y_table[*y];
+            y += 1 + alpha;
+            out[j] = (unsigned short) (((clamp_r[yp] >> 3) << 11) |
+                                       ((clamp_g[yp] >> 2) << 5) |
+                                       (clamp_b[yp] >> 3));
         }
     }
 
     /* unpack the 4x4 vectors */
     for (i = 0; i < count4x4; i++) {
-        for (j = 0; j < 4; j++) {
-            v2x2 = state->cb2x2_rgb565[*buf++];
-            v4x4 = state->cb4x4_rgb565[i] + (j / 2) * 8 + (j % 2) * 2;
-            v4x4[0] = v2x2[0];
-            v4x4[1] = v2x2[1];
-            v4x4[4] = v2x2[2];
-            v4x4[5] = v2x2[3];
-        }
+        pixel2 *out = (pixel2 *) state->cb4x4_rgb565[i];
+        const pixel2 *v0 = (const pixel2 *) state->cb2x2_rgb565[buf[0]];
+        const pixel2 *v1 = (const pixel2 *) state->cb2x2_rgb565[buf[1]];
+        const pixel2 *v2 = (const pixel2 *) state->cb2x2_rgb565[buf[2]];
+        const pixel2 *v3 = (const pixel2 *) state->cb2x2_rgb565[buf[3]];
+        buf += 4;
+        out[0] = v0[0];
+        out[1] = v1[0];
+        out[2] = v0[1];
+        out[3] = v1[1];
+        out[4] = v2[0];
+        out[5] = v3[0];
+        out[6] = v2[1];
+        out[7] = v3[1];
     }
 
     return ROQ_PLAYING;
 }
 
-#define GET_BYTE(x) \
-    if (index >= size) { \
-        status = ROQ_STOPPED; \
-        x = 0; \
-    } else { \
-        x = buf[index++]; \
+/* copy a block (width: 4 or 8 pixels) from the last frame. dst is always 32-bit aligned, src may not be:
+ * the sh4 can't do unaligned reads, so pixels pairs are then rebuilt from two aligned reads */
+static inline __attribute__((always_inline))
+void copy_block(unsigned short *dst, const unsigned short *src, int stride, int size) {
+    int x, y;
+
+    if (!((size_t) src & 2)) {
+        for (y = 0; y < size; y++) {
+            for (x = 0; x < size / 2; x++)
+                ((pixel2 *) dst)[x] = ((const pixel2 *) src)[x];
+            dst += stride;
+            src += stride;
+        }
+    } else {
+        for (y = 0; y < size; y++) {
+            const pixel2 *s = (const pixel2 *) (src - 1);
+            unsigned int a = *s++;
+            for (x = 0; x < size / 2; x++) {
+                unsigned int b = *s++;
+                ((pixel2 *) dst)[x] = (a >> 16) | (b << 16);
+                a = b;
+            }
+            dst += stride;
+            src += stride;
+        }
     }
+}
 
 #define GET_MODE() \
     if (!mode_count) { \
-        GET_BYTE(mode_lo); \
-        GET_BYTE(mode_hi); \
-        mode_set = (mode_hi << 8) | mode_lo; \
+        mode_set = buf[0] | (buf[1] << 8); \
+        buf += 2; \
         mode_count = 16; \
     } \
     mode_count -= 2; \
     mode = (mode_set >> mode_count) & 0x03;
 
-int roq_unpack_vq_rgb565(unsigned char *buf, int size, unsigned int arg,
+/* note: "buf" must be readable up to ROQ_READ_MARGIN bytes after "size" (corrupted files),
+ * as the end of the buffer is only checked once per macroblock */
+int roq_unpack_vq_rgb565(const unsigned char *buf, int size, unsigned int arg,
                          roq_state *state) {
-    int status = ROQ_PLAYING;
-    int mb_x, mb_y;
-    int block;     /* 8x8 blocks */
-    int subblock;  /* 4x4 blocks */
-    int stride = state->stride;
-    int i;
+    const unsigned char *end = buf + size;
+    const int stride = state->stride;
+    const int mx = 8 - (signed char) (arg >> 8);
+    const int my = 8 - (signed char) arg;
+    unsigned short *this_frame = (unsigned short *) state->frame[state->current_frame & 1];
+    const unsigned short *last_frame = (unsigned short *) state->frame[(state->current_frame & 1) ^ 1];
+    /* last valid motion compensation source, for 8x8 and 4x4 blocks */
+    const unsigned int max8 = (state->height - 8) * stride + state->width - 8;
+    const unsigned int max4 = (state->height - 4) * stride + state->width - 4;
+    int mb_x, mb_y, block, subblock, i;
+    int mode, mode_set = 0, mode_count = 0;
 
-    /* frame and pixel management */
-    unsigned short *this_frame;
-    unsigned short *last_frame;
+    /* the second frame (of each loop) needs to begin with the first frame's data */
+    if (state->loop_frame == 1)
+        memcpy(this_frame, last_frame, state->height * stride * sizeof(unsigned short));
 
-    int line_offset;
-    int mb_offset;
-    int block_offset;
-    int subblock_offset;
+    for (mb_y = 0; mb_y < state->mb_height; mb_y++) {
+        for (mb_x = 0; mb_x < state->mb_width; mb_x++) {
+            if (buf > end)
+                return ROQ_STOPPED;
 
-    unsigned short *this_ptr;
-    unsigned int *this_ptr32;
-    unsigned short *last_ptr;
-    unsigned short *vector16;
-    unsigned int *vector32;
-    int stride32 = stride / 2;
+            for (block = 0; block < 4; block++) {
+                int offset = (mb_y * 16 + (block >> 1) * 8) * stride + mb_x * 16 + (block & 1) * 8;
+                unsigned short *dst = this_frame + offset;
 
-    /* bytestream management */
-    int index = 0;
-    int mode_set = 0;
-    int mode, mode_lo, mode_hi;
-    int mode_count = 0;
-
-    /* vectors */
-    int mx, my;
-    int motion_x, motion_y;
-    unsigned char data_byte;
-
-    mx = (signed char) (arg >> 8);
-    my = (signed char) arg;
-
-    if (state->current_frame & 1) {
-        this_frame = (unsigned short *) state->frame[1];
-        last_frame = (unsigned short *) state->frame[0];
-    } else {
-        this_frame = (unsigned short *) state->frame[0];
-        last_frame = (unsigned short *) state->frame[1];
-    }
-    /* special case for frame 1, which needs to begin with frame 0's data */
-    if (state->current_frame == 1) {
-        memcpy(state->frame[1], state->frame[0],
-               state->texture_height * state->stride * sizeof(unsigned short));
-    }
-
-    for (mb_y = 0; mb_y < state->mb_height && status == ROQ_PLAYING; mb_y++) {
-        line_offset = mb_y * 16 * stride;
-        for (mb_x = 0; mb_x < state->mb_width && status == ROQ_PLAYING; mb_x++) {
-            mb_offset = line_offset + mb_x * 16;
-            for (block = 0; block < 4 && status == ROQ_PLAYING; block++) {
-                block_offset = mb_offset + (block / 2 * 8 * stride) + (block % 2 * 8);
                 /* each 8x8 block gets a mode */
                 GET_MODE();
-                switch (mode) {
-                    case 0:  /* MOT: skip */
-                        break;
+                if (mode == 1) { /* FCC: motion compensation */
+                    int data = *buf++;
+                    unsigned int src = offset + (my - (data & 0xF)) * stride + mx - (data >> 4);
+                    if (src <= max8)
+                        copy_block(dst, last_frame + src, stride, 8);
+                } else if (mode == 2) { /* SLD: upsample 4x4 vector */
+                    const unsigned short *vector = state->cb4x4_rgb565[*buf++];
+                    for (i = 0; i < 4; i++) {
+                        pixel2 *row0 = (pixel2 *) dst;
+                        pixel2 *row1 = (pixel2 *) (dst + stride);
+                        unsigned int p;
+                        p = vector[0];
+                        row0[0] = row1[0] = p | (p << 16);
+                        p = vector[1];
+                        row0[1] = row1[1] = p | (p << 16);
+                        p = vector[2];
+                        row0[2] = row1[2] = p | (p << 16);
+                        p = vector[3];
+                        row0[3] = row1[3] = p | (p << 16);
+                        vector += 4;
+                        dst += stride * 2;
+                    }
+                } else if (mode == 3) { /* CCC: subdivide into 4 subblocks */
+                    for (subblock = 0; subblock < 4; subblock++) {
+                        int sub_offset = offset + (subblock >> 1) * 4 * stride + (subblock & 1) * 4;
+                        dst = this_frame + sub_offset;
 
-                    case 1:  /* FCC: motion compensation */
-                        /* this needs to be done 16 bits at a time due to
-                         * data alignment issues on the SH-4 */
-                        GET_BYTE(data_byte);
-                        motion_x = 8 - (data_byte >> 4) - mx;
-                        motion_y = 8 - (data_byte & 0xF) - my;
-                        last_ptr = last_frame + block_offset +
-                                   (motion_y * stride) + motion_x;
-                        this_ptr = this_frame + block_offset;
-                        for (i = 0; i < 8; i++) {
-                            *this_ptr++ = *last_ptr++;
-                            *this_ptr++ = *last_ptr++;
-                            *this_ptr++ = *last_ptr++;
-                            *this_ptr++ = *last_ptr++;
-                            *this_ptr++ = *last_ptr++;
-                            *this_ptr++ = *last_ptr++;
-                            *this_ptr++ = *last_ptr++;
-                            *this_ptr++ = *last_ptr++;
-
-                            last_ptr += stride - 8;
-                            this_ptr += stride - 8;
-                        }
-                        break;
-
-                    case 2:  /* SLD: upsample 4x4 vector */
-                        GET_BYTE(data_byte);
-                        vector16 = state->cb4x4_rgb565[data_byte];
-                        for (i = 0; i < 4 * 4; i++) {
-                            this_ptr = this_frame + block_offset +
-                                       (i / 4 * 2 * stride) + (i % 4 * 2);
-                            this_ptr[0] = *vector16;
-                            this_ptr[1] = *vector16;
-                            this_ptr[stride + 0] = *vector16;
-                            this_ptr[stride + 1] = *vector16;
-                            vector16++;
-                        }
-                        break;
-
-                    case 3:  /* CCC: subdivide into 4 subblocks */
-                        for (subblock = 0; subblock < 4; subblock++) {
-                            subblock_offset = block_offset + (subblock / 2 * 4 * stride) + (subblock % 2 * 4);
-
-                            GET_MODE();
-                            switch (mode) {
-                                case 0:  /* MOT: skip */
-                                    break;
-
-                                case 1:  /* FCC: motion compensation */
-                                    GET_BYTE(data_byte);
-                                    motion_x = 8 - (data_byte >> 4) - mx;
-                                    motion_y = 8 - (data_byte & 0xF) - my;
-                                    last_ptr = last_frame + subblock_offset +
-                                               (motion_y * stride) + motion_x;
-                                    this_ptr = this_frame + subblock_offset;
-                                    for (i = 0; i < 4; i++) {
-                                        *this_ptr++ = *last_ptr++;
-                                        *this_ptr++ = *last_ptr++;
-                                        *this_ptr++ = *last_ptr++;
-                                        *this_ptr++ = *last_ptr++;
-
-                                        last_ptr += stride - 4;
-                                        this_ptr += stride - 4;
-                                    }
-                                    break;
-
-                                case 2:  /* SLD: use 4x4 vector from codebook */
-                                    GET_BYTE(data_byte);
-                                    vector32 = (unsigned int *) state->cb4x4_rgb565[data_byte];
-                                    this_ptr32 = (unsigned int *) this_frame;
-                                    this_ptr32 += subblock_offset / 2;
-                                    for (i = 0; i < 4; i++) {
-                                        *this_ptr32++ = *vector32++;
-                                        *this_ptr32++ = *vector32++;
-
-                                        this_ptr32 += stride32 - 2;
-                                    }
-                                    break;
-
-                                case 3:  /* CCC: subdivide into 4 subblocks */
-                                    GET_BYTE(data_byte);
-                                    vector16 = state->cb2x2_rgb565[data_byte];
-                                    this_ptr = this_frame + subblock_offset;
-                                    this_ptr[0] = vector16[0];
-                                    this_ptr[1] = vector16[1];
-                                    this_ptr[stride + 0] = vector16[2];
-                                    this_ptr[stride + 1] = vector16[3];
-
-                                    GET_BYTE(data_byte);
-                                    vector16 = state->cb2x2_rgb565[data_byte];
-                                    this_ptr[2] = vector16[0];
-                                    this_ptr[3] = vector16[1];
-                                    this_ptr[stride + 2] = vector16[2];
-                                    this_ptr[stride + 3] = vector16[3];
-
-                                    this_ptr += stride * 2;
-
-                                    GET_BYTE(data_byte);
-                                    vector16 = state->cb2x2_rgb565[data_byte];
-                                    this_ptr[0] = vector16[0];
-                                    this_ptr[1] = vector16[1];
-                                    this_ptr[stride + 0] = vector16[2];
-                                    this_ptr[stride + 1] = vector16[3];
-
-                                    GET_BYTE(data_byte);
-                                    vector16 = state->cb2x2_rgb565[data_byte];
-                                    this_ptr[2] = vector16[0];
-                                    this_ptr[3] = vector16[1];
-                                    this_ptr[stride + 2] = vector16[2];
-                                    this_ptr[stride + 3] = vector16[3];
-
-                                    break;
+                        GET_MODE();
+                        if (mode == 1) { /* FCC: motion compensation */
+                            int data = *buf++;
+                            unsigned int src = sub_offset + (my - (data & 0xF)) * stride + mx - (data >> 4);
+                            if (src <= max4)
+                                copy_block(dst, last_frame + src, stride, 4);
+                        } else if (mode == 2) { /* SLD: use 4x4 vector from codebook */
+                            const pixel2 *vector = (const pixel2 *) state->cb4x4_rgb565[*buf++];
+                            for (i = 0; i < 4; i++) {
+                                ((pixel2 *) dst)[0] = *vector++;
+                                ((pixel2 *) dst)[1] = *vector++;
+                                dst += stride;
+                            }
+                        } else if (mode == 3) { /* CCC: 4 vectors from the 2x2 codebook */
+                            for (i = 0; i < 2; i++) {
+                                const pixel2 *v0 = (const pixel2 *) state->cb2x2_rgb565[*buf++];
+                                const pixel2 *v1 = (const pixel2 *) state->cb2x2_rgb565[*buf++];
+                                ((pixel2 *) dst)[0] = v0[0];
+                                ((pixel2 *) dst)[1] = v1[0];
+                                dst += stride;
+                                ((pixel2 *) dst)[0] = v0[1];
+                                ((pixel2 *) dst)[1] = v1[1];
+                                dst += stride;
                             }
                         }
-                        break;
+                    }
                 }
+                /* mode 0, MOT: skip */
             }
         }
     }
 
     /* sanity check to see if the stream was fully consumed */
-    if (status == ROQ_PLAYING && index < size - 2) {
-        status = ROQ_STOPPED;
-    }
-
-    return status;
+    return buf > end || buf < end - 2 ? ROQ_STOPPED : ROQ_PLAYING;
 }

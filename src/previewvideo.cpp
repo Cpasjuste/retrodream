@@ -2,321 +2,328 @@
 // Created by cpasjuste on 16/01/2020.
 //
 
+#include <cstdlib>
+#include <malloc.h>
 #include "cross2d/c2d.h"
 #include "main.h"
 #include "previewvideo.h"
 
 using namespace c2d;
 
-static roq_state state;
+// if a frame is later than this (slow drive...), delay the video instead of trying to catch up
+#define MAX_LATE_US 250000
 
-static int decodeThread(void *data) {
-    auto rd = (RetroDream *) data;
-    auto preview = rd->getPreviewVideo();
-
-    int framerate = 30;
-    int chunk_id, res;
-    unsigned int chunk_size;
-    unsigned int chunk_arg;
-    roq_audio roq_audio;
-    int initialized = 0;
-    int snd_left, snd_right;
-    bool loop = true;
-    FILE *file = nullptr;
-    size_t file_ret;
-    C2DClock clock;
-    C2DClock timer;
-
-    auto file_buffer = (unsigned char *) malloc(MAX_BUF_SIZE);
-    roq_audio.pcm_sample = (unsigned char *) malloc(MAX_BUF_SIZE);
-
-    // be sure preview is available
-    while (!preview) {
-        rd->getRender()->delay(16);
-        preview = rd->getPreviewVideo();
-    }
-
-    while (!preview->thread_stop) {
-        // load roq file
-        if (preview->status == ROQ_LOAD) {
-            printf("Preview::Thread: ROQ_LOAD (%s)\n", preview->previewPath.c_str());
-            // open file
-            if (file) {
-                fclose(file);
-            }
-            file = fopen(preview->previewPath.c_str(), "rb");
-            if (!file) {
-                printf("ROQ_FILE_OPEN_FAILURE: %s\n", preview->previewPath.c_str());
-                preview->hide();
-                continue;
-            }
-            // read roq header
-            file_ret = fread(file_buffer, CHUNK_HEADER_SIZE, 1, file);
-            if (file_ret != 1) {
-                printf("ROQ_FILE_READ_FAILURE: %s\n", preview->previewPath.c_str());
-                preview->hide();
-                continue;
-            }
-            // verify signature
-            chunk_id = LE_16(&file_buffer[0]);
-            chunk_size = LE_32(&file_buffer[2]);
-            if (chunk_id != RoQ_SIGNATURE || chunk_size != 0xFFFFFFFF) {
-                printf("ROQ_FILE_READ_FAILURE\n");
-                preview->hide();
-                continue;
-            }
-            // extract framerate
-            framerate = LE_16(&file_buffer[6]);
-            printf("RoQ file plays at %d frames/sec\n", framerate);
-            // Initialize Audio SQRT Look-Up Table
-            for (int i = 0; i < 128; i++) {
-                roq_audio.snd_sqr_array[i] = (short) (i * i);
-                roq_audio.snd_sqr_array[i + 128] = (short) -(i * i);
-            }
-
-            if (state.frame[0]) {
-                free(state.frame[0]);
-            }
-            if (state.frame[1]) {
-                free(state.frame[1]);
-            }
-
-            // all done
-            initialized = 0;
-            preview->mutex->lock();
-            preview->status = ROQ_PLAYING;
-            preview->setVisibility(Visibility::Visible, true);
-            preview->retroDream->getHelpBox()->setVisibility(Visibility::Hidden, true);
-            preview->mutex->unlock();
-            continue;
-        }
-
-        // sleep thread if not playing
-        if (preview->status != ROQ_PLAYING) {
-            if (preview->status == ROQ_STOPPING) {
-                if (file) {
-                    fclose(file);
-                    file = nullptr;
-                }
-            }
-            preview->status = ROQ_STOPPED;
-            rd->getRender()->delay(2);
-            continue;
-        }
-
-        file_ret = fread(file_buffer, CHUNK_HEADER_SIZE, 1, file);
-        if (file_ret != 1) {
-            /* if the read failed but the file is not EOF, there is a deeper
-             * problem; don't entertain the idea of looping */
-            if (!feof(file)) {
-                continue;
-            } else if (loop) {
-                fseek(file, 8, SEEK_SET);
-                continue;
-            } else {
-                preview->hide();
-                continue;
-            }
-        }
-
-        chunk_id = LE_16(&file_buffer[0]);
-        chunk_size = LE_32(&file_buffer[2]);
-        chunk_arg = LE_16(&file_buffer[6]);
-
-        if (chunk_size > MAX_BUF_SIZE) {
-            preview->hide();
-            continue;
-        }
-
-        file_ret = fread(file_buffer, chunk_size, 1, file);
-        if (file_ret != 1) {
-            preview->hide();
-            continue;
-        }
-
-        switch (chunk_id) {
-            case RoQ_INFO:
-                if (initialized)
-                    break;
-
-                state.alpha = (int) chunk_arg;
-                state.width = LE_16(&file_buffer[0]);
-                state.height = LE_16(&file_buffer[2]);
-                /* width and height each need to be divisible by 16 */
-                if ((state.width & 0xF) || (state.height & 0xF)) {
-                    preview->hide();
-                    break;
-                }
-                state.mb_width = state.width / 16;
-                state.mb_height = state.height / 16;
-                state.mb_count = state.mb_width * state.mb_height;
-                if (state.width < 8 || state.width > 1024) {
-                    preview->hide();
-                } else {
-                    state.stride = 8;
-                    while (state.stride < state.width)
-                        state.stride <<= 1;
-                }
-                if (state.height < 8 || state.height > 1024) {
-                    preview->hide();
-                } else {
-                    state.texture_height = 8;
-                    while (state.texture_height < state.height)
-                        state.texture_height <<= 1;
-                }
-                printf("RoQ_INFO: dimensions = %dx%d, %dx%d; %d mbs, texture = %dx%d\n",
-                       state.width, state.height, state.mb_width, state.mb_height,
-                       state.mb_count, state.stride, state.texture_height);
-                state.frame[0] = (unsigned char *) malloc(state.width * state.width * 2);
-                state.frame[1] = (unsigned char *) malloc(state.width * state.width * 2);
-                state.current_frame = 0;
-                if (!state.frame[0] || !state.frame[1]) {
-                    free(state.frame[0]);
-                    free(state.frame[1]);
-                    preview->hide();
-                    break;
-                }
-                memset(state.frame[0], 0, state.texture_height * state.stride * sizeof(unsigned short));
-                memset(state.frame[1], 0, state.texture_height * state.stride * sizeof(unsigned short));
-
-                // set this flag so that this code is not executed again when looping
-                initialized = 1;
-                break;
-
-            case RoQ_QUAD_CODEBOOK:
-                res = roq_unpack_quad_codebook_rgb565(file_buffer, (int) chunk_size, (int) chunk_arg, &state);
-                if (res == ROQ_STOPPED) {
-                    preview->status = ROQ_STOPPED;
-                }
-                break;
-
-            case RoQ_QUAD_VQ:
-                // frame limit
-                while (clock.getElapsedTime().asMilliseconds() < (1000 / framerate)) {
-                    if (preview->thread_stop || preview->status != ROQ_PLAYING) {
-                        break;
-                    }
-#ifdef __DREAMCAST__
-                    thd_pass();
+#ifndef NDEBUG
+// printed every 5 seconds while playing
+static struct {
+    int frames, late, dropped;
+    int64_t decode, decodeMax, read, readMax, upload, uploadMax, uploads;
+} stats;
+#define STATS_START() int64_t stats_start = getTime()
+#define STATS_END(name) do { \
+        int64_t stats_time = getTime() - stats_start; \
+        stats.name += stats_time; \
+        if (stats_time > stats.name##Max) stats.name##Max = stats_time; \
+    } while (0)
+#define STATS_ADD(name) stats.name++
 #else
-                    rd->getRender()->delay(1);
+#define STATS_START()
+#define STATS_END(name)
+#define STATS_ADD(name)
 #endif
-                }
-                clock.restart();
 
-                if (preview->thread_stop || preview->status != ROQ_PLAYING) {
-                    break;
-                }
+static int64_t getTime() {
+    static C2DClock clock;
+    return clock.getElapsedTime().asMicroseconds();
+}
 
-                // update buffers
-                preview->mutex->lock();
-                res = roq_unpack_vq_rgb565(file_buffer, (int) chunk_size, chunk_arg, &state);
-                if (res == ROQ_STOPPED) {
-                    preview->status = ROQ_STOPPED;
-                }
-                preview->mutex->unlock();
-                if (res == ROQ_PLAYING) {
-                    preview->videoUpload = true;
-                }
-                state.current_frame++;
-                break;
+int PreviewVideo::decodeThread(void *data) {
+    auto preview = (PreviewVideo *) data;
 
-            case RoQ_JPEG:
-                break;
-
-            case RoQ_SOUND_MONO:
-                //printf("RoQ_SOUND_MONO\n");
-                if (preview->thread_stop || preview->status != ROQ_PLAYING) {
-                    break;
-                }
-                roq_audio.channels = 1;
-                roq_audio.pcm_samples = (int) chunk_size * 2;
-                snd_left = (int) chunk_arg;
-                for (unsigned int i = 0; i < chunk_size; i++) {
-                    snd_left += roq_audio.snd_sqr_array[file_buffer[i]];
-                    roq_audio.pcm_sample[i * 2] = snd_left & 0xff;
-                    roq_audio.pcm_sample[i * 2 + 1] = (snd_left & 0xff00) >> 8;
-                }
-                // TODO: audio
-                break;
-
-            case RoQ_SOUND_STEREO:
-                if (preview->thread_stop || preview->status != ROQ_PLAYING) {
-                    break;
-                }
-                if ((int) chunk_size * 2 > preview->audio->getSampleBufferAvailable()) {
-                    printf("RoQ_SOUND_STEREO: buffer size (%i), audio size (%i) \n",
-                           chunk_size * 2, preview->audio->getSampleBufferAvailable());
-                    break;
-                }
-                roq_audio.channels = 2;
-                roq_audio.pcm_samples = (int) chunk_size * 2;
-                snd_left = (int) (chunk_arg & 0xFF00);
-                snd_right = (int) (chunk_arg & 0xFF) << 8;
-                for (unsigned int i = 0; i < chunk_size; i += 2) {
-                    snd_left += roq_audio.snd_sqr_array[file_buffer[i]];
-                    snd_right += roq_audio.snd_sqr_array[file_buffer[i + 1]];
-                    roq_audio.pcm_sample[i * 2] = snd_left & 0xff;
-                    roq_audio.pcm_sample[i * 2 + 1] = (snd_left & 0xff00) >> 8;
-                    roq_audio.pcm_sample[i * 2 + 2] = snd_right & 0xff;
-                    roq_audio.pcm_sample[i * 2 + 3] = (snd_right & 0xff00) >> 8;
-                }
-
-                preview->audio->play(roq_audio.pcm_sample,
-                                     roq_audio.pcm_samples / roq_audio.channels / (int) sizeof(int16_t));
-                break;
-
-            case RoQ_PACKET:
-                /* still unimplemented */
-            default:
-                break;
+    while (!preview->threadStop) {
+        if (preview->status == ROQ_LOAD) {
+            printf("PreviewVideo: loading %s\n", preview->previewPath.c_str());
+            int expected = ROQ_LOAD;
+            if (!preview->stream.open(preview->previewPath)) {
+                printf("PreviewVideo: could not open file, or not a roq file\n");
+                preview->stop();
+            } else if (preview->status.compare_exchange_strong(expected, ROQ_PLAYING)) {
+                preview->play();
+            }
+            preview->stream.close();
         }
-    }
 
-    if (file) {
-        fclose(file);
-    }
-    if (state.frame[0]) {
-        free(state.frame[0]);
-    }
-    if (state.frame[1]) {
-        free(state.frame[1]);
-    }
-    if (roq_audio.pcm_sample) {
-        free(roq_audio.pcm_sample);
-    }
-    if (file_buffer != nullptr) {
-        free(file_buffer);
+        // only acknowledge a stop request: "load" may have been called since the last check
+        int expected = ROQ_STOPPING;
+        preview->status.compare_exchange_strong(expected, ROQ_STOPPED);
+        if (preview->status == ROQ_STOPPED) {
+            preview->retroDream->getRender()->delay(5);
+        }
     }
 
     return 0;
 }
 
+// play until stopped. each frame is decoded in advance, then shown when it's time to:
+// a slow frame (or file read) doesn't delay the video
+void PreviewVideo::play() {
+    const int64_t frameRate = stream.getFrameRate();
+    bool started = false;
+
+    state.width = state.height = 0;
+    state.current_frame = state.loop_frame = 0;
+    framesCount = 0;
+    samplesCount = samplesPos = 0;
+#ifndef NDEBUG
+    stats = {};
+#endif
+
+    while (status == ROQ_PLAYING && !threadStop) {
+        // decode the next frame
+        if (!decodeFrame()) {
+            stop();
+            return;
+        }
+
+        if (!started) {
+            // fill audio buffers before starting, so audio and video are in sync
+            while (status == ROQ_PLAYING && !fillAudio() && !stream.isFull()
+                   && (stream.hasAudio() || stream.getScannedFrames() < 8)) {
+                if (!stream.fill()) {
+                    stop();
+                    return;
+                }
+            }
+            if (status != ROQ_PLAYING) {
+                return;
+            }
+            if (stream.hasAudio() && audio->isPaused()) {
+                audio->pause(0);
+            }
+            loopStart = getTime();
+            started = true;
+        }
+
+        // wait for the frame time, read the file and send the audio in the meantime
+        const int64_t frameTime = loopStart + (int64_t) framesCount * 1000000 / frameRate;
+        while (status == ROQ_PLAYING && !threadStop) {
+            fillAudio();
+            int64_t wait = frameTime - getTime();
+            if (wait <= 0) {
+                if (wait < -1000000 / frameRate) {
+                    STATS_ADD(late);
+                }
+                if (wait < -MAX_LATE_US) {
+                    loopStart -= wait;
+                }
+                break;
+            }
+            if (!stream.isFull() && (wait > 8000 || stream.getBuffered() < MAX_BUF_SIZE)) {
+                STATS_START();
+                if (!stream.fill()) {
+                    stop();
+                    return;
+                }
+                STATS_END(read);
+            } else {
+                retroDream->getRender()->delay(wait > 4000 ? 4 : wait > 1000 ? (unsigned int) (wait / 1000) : 1);
+            }
+        }
+
+        if (status == ROQ_PLAYING) {
+            showFrame();
+            framesCount++;
+        }
+
+#ifndef NDEBUG
+        if (++stats.frames == frameRate * 5) {
+            auto uploads = stats.uploads ? stats.uploads : 1;
+            printf("PreviewVideo: decode: %i us (max %i), upload: %i us (max %i), slowest read: %i us, "
+                   "late: %i, dropped: %i, buffered: %i KB, audio: %i\n",
+                   (int) (stats.decode / stats.frames), (int) stats.decodeMax,
+                   (int) (stats.upload / uploads), (int) stats.uploadMax, (int) stats.readMax,
+                   stats.late, stats.dropped, stream.getBuffered() / 1024, audio->getSampleBufferQueued());
+            stats = {};
+        }
+#endif
+    }
+}
+
+bool PreviewVideo::decodeFrame() {
+    RoqStream::VideoChunk chunk{};
+
+    while (status == ROQ_PLAYING && !threadStop) {
+        switch (stream.nextVideo(&chunk)) {
+            case RoqStream::Chunk:
+                break;
+            case RoqStream::NeedData:
+                if (!stream.fill()) {
+                    return false;
+                }
+                fillAudio();
+                continue;
+            case RoqStream::Loop:
+                loopStart += (int64_t) framesCount * 1000000 / stream.getFrameRate();
+                framesCount = 0;
+                state.loop_frame = 0;
+                continue;
+            default:
+                printf("PreviewVideo: invalid file\n");
+                return false;
+        }
+
+        STATS_START();
+        if (chunk.id == RoQ_INFO) {
+            if (!initFrames(chunk)) {
+                return false;
+            }
+        } else if (chunk.id == RoQ_QUAD_CODEBOOK) {
+            if (roq_unpack_quad_codebook_rgb565(chunk.data, chunk.size, chunk.arg, &state) != ROQ_PLAYING) {
+                return false;
+            }
+            STATS_END(decode);
+        } else if (chunk.id == RoQ_QUAD_VQ) {
+            if (!state.width
+                || roq_unpack_vq_rgb565(chunk.data, chunk.size, chunk.arg, &state) != ROQ_PLAYING) {
+                return false;
+            }
+            STATS_END(decode);
+            return true;
+        }
+    }
+
+    return true;
+}
+
+bool PreviewVideo::initFrames(const RoqStream::VideoChunk &chunk) {
+    if (chunk.size < 4) {
+        return false;
+    }
+
+    int width = LE_16(&chunk.data[0]);
+    int height = LE_16(&chunk.data[2]);
+    if (width == state.width && height == state.height) {
+        // looping
+        return true;
+    }
+    // width and height each need to be divisible by 16, and the size can't change while playing
+    if (state.width || (width & 0xF) || (height & 0xF)
+        || width < 16 || width > 1024 || height < 16 || height > 1024) {
+        printf("PreviewVideo: unsupported size: %ix%i\n", width, height);
+        return false;
+    }
+
+    int stride = Utility::pow2(width);
+    int textureH = Utility::pow2(height);
+    size_t size = stride * textureH * 2;
+
+    // the last frame may still be uploading
+    mutex->lock();
+    videoFrame = nullptr;
+    videoUpload = false;
+    for (auto &frame: state.frame) {
+        free(frame);
+        // aligned: needed for fast copies to the video memory
+        frame = (unsigned char *) memalign(32, size);
+        if (frame) {
+            memset(frame, 0, size);
+        }
+    }
+    state.alpha = chunk.arg;
+    state.width = width;
+    state.height = height;
+    state.mb_width = width / 16;
+    state.mb_height = height / 16;
+    state.mb_count = state.mb_width * state.mb_height;
+    state.stride = stride;
+    state.texture_height = textureH;
+    mutex->unlock();
+
+    printf("PreviewVideo: %ix%i, texture: %ix%i, %i fps\n",
+           width, height, stride, textureH, stream.getFrameRate());
+
+    return state.frame[0] && state.frame[1];
+}
+
+void PreviewVideo::showFrame() {
+    // the next frame is decoded over the one shown before this one: the lock makes sure it's not being uploaded
+    mutex->lock();
+    if (videoUpload) {
+        STATS_ADD(dropped);
+    }
+    videoFrame = state.frame[state.current_frame & 1];
+    videoUpload = true;
+    mutex->unlock();
+
+    if (state.current_frame == 0) {
+        setVisibility(Visibility::Visible, true);
+        retroDream->getHelpBox()->setVisibility(Visibility::Hidden, true);
+    }
+
+    state.current_frame++;
+    state.loop_frame++;
+}
+
+// return true if there's enough audio to start playing
+bool PreviewVideo::fillAudio() {
+    while (true) {
+        if (samplesPos >= samplesCount) {
+            samplesPos = 0;
+            samplesCount = stream.readAudio(samples, sizeof(samples) / sizeof(int16_t));
+            if (samplesCount <= 0) {
+                return false;
+            }
+        }
+
+        audio->lock();
+        int count = std::min(samplesCount - samplesPos, audio->getSampleBufferAvailable()) & ~1;
+        if (count > 0) {
+            audio->getSampleBuffer()->push(samples + samplesPos, count);
+        }
+        audio->unlock();
+        samplesPos += count;
+        if (samplesPos < samplesCount) {
+            // buffer full
+            return true;
+        }
+    }
+}
+
+// error, or end of the video
+void PreviewVideo::stop() {
+    int expected = ROQ_PLAYING;
+    if (!status.compare_exchange_strong(expected, ROQ_STOPPED)) {
+        expected = ROQ_LOAD;
+        if (!status.compare_exchange_strong(expected, ROQ_STOPPED)) {
+            // already stopped by the main thread
+            return;
+        }
+    }
+
+    audio->pause(1);
+    if (isVisible()) {
+        setVisibility(Visibility::Hidden);
+        retroDream->getHelpBox()->setVisibility(Visibility::Visible, true);
+    }
+}
+
 PreviewVideo::PreviewVideo(RetroDream *rd, Skin::CustomShape *shape) : SkinRect(shape) {
     retroDream = rd;
-    audio = new C2DAudio(22050, 2048);
+    audio = new C2DAudio(RoqStream::AudioRate, 2048);
     mutex = new C2DMutex();
-    thread = new C2DThread(decodeThread, retroDream);
 
     RectangleShape::setFillColor(Color::Transparent);
     RectangleShape::setVisibility(Visibility::Hidden);
-}
 
-void PreviewVideo::hide() {
-    mutex->lock();
-    status = ROQ_STOPPED;
-    setVisibility(Visibility::Hidden);
-    retroDream->getHelpBox()->setVisibility(Visibility::Visible, true);
-    mutex->unlock();
+    getTime();
+    thread = new C2DThread(decodeThread, this);
 }
 
 bool PreviewVideo::load(const std::string &path) {
-    printf("PreviewVideo::load: %s\n", path.c_str());
-
     unload();
     previewPath = path;
-    status = ROQ_LOAD;
     loaded = true;
+    status = ROQ_LOAD;
 
     return true;
 }
@@ -325,7 +332,7 @@ void PreviewVideo::unload() {
     if (loaded) {
         status = ROQ_STOPPING;
         while (status != ROQ_STOPPED) {
-            retroDream->getRender()->delay(2);
+            retroDream->getRender()->delay(1);
         }
         audio->pause(1);
         videoUpload = false;
@@ -341,51 +348,62 @@ bool PreviewVideo::isLoaded() const {
     return loaded;
 }
 
-#ifndef NDEBUG
-static C2DClock debugClock;
-static int unlockTime = 0;
+void PreviewVideo::uploadFrame() {
+    if (state.stride != textureWidth || state.texture_height != textureHeight || !textures[0]) {
+        for (auto &tex: textures) {
+            delete (tex);
+            tex = new C2DTexture({state.stride, state.texture_height}, Texture::Format::RGB565);
+            tex->setFilter(Texture::Filter::Point);
+            tex->setCornerPointCount(CORNER_POINTS);
+            tex->setCornersRadius(getCornersRadius());
+            tex->setOrigin(Origin::Center);
+            tex->setPosition(Vector2f(getSize().x / 2, getSize().y / 2));
+            add(tex);
+        }
+        textureWidth = state.stride;
+        textureHeight = state.texture_height;
+    }
+
+    auto tex = textures[textureIndex];
+    textures[textureIndex ^ 1]->setVisibility(Visibility::Hidden);
+    tex->setVisibility(Visibility::Visible);
+    // videos with different heights may use the same texture size
+    tex->setTextureRect(IntRect{0, 0, state.width, state.height});
+    tex->setSize(getSize());
+    textureIndex ^= 1;
+
+#ifdef __DREAMCAST__
+    // glTexSubImage2D (texture->unlock) copies this format byte per byte (GLdc),
+    // but glTexImage2D uses the store queues, and keeps the same video memory if the size doesn't change
+    glBindTexture(GL_TEXTURE_2D, ((GLTexture *) tex)->m_texID);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, textureWidth, textureHeight, 0,
+                 GL_RGB, GL_UNSIGNED_SHORT_5_6_5, videoFrame);
+    glBindTexture(GL_TEXTURE_2D, 0);
+#else
+    tex->unlock(videoFrame);
 #endif
+}
 
 void PreviewVideo::onUpdate() {
     if (isVisible() && status == ROQ_PLAYING) {
 #ifdef __DREAMCAST__
-        // frame limit
-        while (fpsLimitClock.getElapsedTime().asMilliseconds() < (1000 / 30)) {
+        // no need to draw faster than the video: wait for the next frame, this leaves more time for decoding
+        while (!videoUpload && status == ROQ_PLAYING
+               && frameClock.getElapsedTime().asMilliseconds() < 40) {
             retroDream->getRender()->delay(1);
         }
-        fpsLimitClock.restart();
+        frameClock.restart();
 #endif
-
         if (videoUpload) {
-            // TODO: check if width changed
-            if (!texture) {
-                texture = new C2DTexture({state.width, state.width}, Texture::Format::RGB565);
-                texture->setFilter(Texture::Filter::Point);
-                texture->setCornerPointCount(CORNER_POINTS);
-                texture->setCornersRadius(getCornersRadius());
-                texture->setTextureRect(IntRect{0, 0, state.width, state.height});
-                texture->setOrigin(Origin::Center);
-                texture->setPosition(Vector2f(getSize().x / 2, getSize().y / 2));
-                texture->setSize(getSize());
-                add(texture);
-            }
-
             mutex->lock();
-#ifndef NDEBUG
-            if (debugClock.getElapsedTime().asMilliseconds() > 16 * 60) {
-                unlockTime = debugClock.restart().asMilliseconds();
+            if (videoFrame) {
+                STATS_START();
+                uploadFrame();
+                STATS_END(upload);
+                STATS_ADD(uploads);
             }
-#endif
-            texture->unlock(state.frame[state.current_frame & 1]);
-#ifndef NDEBUG
-            if (unlockTime > 0) {
-                printf("videoTex->unlock: %i ms (fps: %f)\n",
-                       debugClock.getElapsedTime().asMilliseconds(), retroDream->getRender()->getFps());
-                unlockTime = 0;
-            }
-#endif
-            mutex->unlock();
             videoUpload = false;
+            mutex->unlock();
         }
     }
 
@@ -393,13 +411,14 @@ void PreviewVideo::onUpdate() {
 }
 
 PreviewVideo::~PreviewVideo() {
-    status = ROQ_STOPPED;
-    thread_stop = true;
+    threadStop = true;
     if (thread) {
         thread->join();
         delete (thread);
     }
 
+    free(state.frame[0]);
+    free(state.frame[1]);
     delete (mutex);
     delete (audio);
 }
