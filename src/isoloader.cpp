@@ -220,6 +220,15 @@ bool IsoLoader::loadPreset(RetroDream *retroDream, const std::string &isoPath, P
     return true;
 }
 
+bool IsoLoader::deletePreset(RetroDream *retroDream, const Preset &preset) {
+    if (preset.presetPath.empty()) {
+        return false;
+    }
+    bool ret = retroDream->getIo()->removeFile(preset.presetPath);
+    printf("IsoLoader::deletePreset: %s (%s)\n", preset.presetPath.c_str(), ret ? "OK" : "NOK");
+    return ret;
+}
+
 bool IsoLoader::savePreset(RetroDream *retroDream, const Preset &preset) {
     if (preset.presetPath.empty()) {
         return false;

@@ -11,7 +11,7 @@ using namespace c2d;
 
 static const std::vector<std::string> offOn = {"OFF", "ON"};
 
-#define PRESET_MENU_OPTIONS 12
+#define PRESET_MENU_OPTIONS 13
 #define PRESET_MENU_LINE_HEIGHT (FONT_SIZE + 10)
 
 Skin::CustomShape PresetMenu::getShape(Skin::CustomShape shape, const Vector2f &screenSize) {
@@ -46,6 +46,7 @@ PresetMenu::PresetMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shap
     config.addOption({"OS:", {"AUTO", "HOMEBREW", "KATANA", "WINCE"}, 0, Type});
     // loaders list is populated when the menu is shown
     config.addOption({"LOADER:", {"AUTO"}, 0, Device});
+    config.addOption({"RESET", "GO", Reset});
     configBox->load(&config);
 }
 
@@ -80,48 +81,10 @@ void PresetMenu::updateOption(int id, int index) {
 void PresetMenu::setVisibility(c2d::Visibility visibility, bool tweenPlay) {
 
     if (visibility == Visibility::Visible) {
-        Filer::RetroFile file = retroDream->getFiler()->getSelection();
-        loaded = file.isGame && IsoLoader::loadPreset(retroDream, file.isoPath, &preset);
-        if (!loaded) {
-            if (file.isGame) {
-                retroDream->showStatus("PRESET ERROR", "COULD NOT READ GAME IMAGE OR PRESET");
-            }
+        if (!loadOptions()) {
             return;
         }
-
-        char str[16];
-        config.getOption(Mode)->setArrayIndex(preset.boot);
-        snprintf(str, sizeof(str), "0X%08lX", (unsigned long) preset.memory);
-        setOption(config.getOption(Memory), getAddresses(), str);
-        config.getOption(Dma)->setArrayIndex(preset.dma ? 1 : 0);
-        const std::string async = getAsyncName(preset.dma != 0);
-        setOption(config.getOption(Async), {async, "1", "2", "3", "4", "5", "6", "7", "8", "16"},
-                  preset.async < 1 ? async : Utility::toString(preset.async));
-        config.getOption(Cdda)->setArrayIndex(preset.cdda ? 1 : 0);
-        config.getOption(Irq)->setArrayIndex(preset.irq ? 1 : 0);
-        config.getOption(Vmu)->setArrayIndex((int) preset.vmuMode);
-        config.getOption(Screenshot)->setArrayIndex(preset.screenshot ? 1 : 0);
-        config.getOption(Region)->setArrayIndex(preset.region - 1);
-        config.getOption(FastBoot)->setArrayIndex(preset.fastboot ? 1 : 0);
-        std::vector<std::string> types = {"AUTO", "HOMEBREW", "KATANA", "WINCE"};
-        if (preset.type >= (int) types.size()) {
-            types.emplace_back("NAOMI");
-        }
-        config.getOption(Type)->setArray(types, std::min(preset.type, (int) types.size() - 1));
-
-        // loaders: "auto" (default) + loaders found in "DS/firmware/isoldr"
-        std::vector<std::string> loaders = {"AUTO"};
-        for (const auto &loader: IsoLoader::getLoaders(retroDream)) {
-            loaders.push_back(Utility::toUpper(loader));
-        }
-        std::string device = Utility::toUpper(preset.device);
-        if (device.empty()) {
-            device = "AUTO";
-        }
-        // keep a preset loader which is not available (anymore), instead of silently changing it
-        setOption(config.getOption(Device), loaders, device);
-
-        configBox->load(&config);
+        dirty = false;
     } else {
         save();
     }
@@ -129,7 +92,97 @@ void PresetMenu::setVisibility(c2d::Visibility visibility, bool tweenPlay) {
     Menu::setVisibility(visibility, tweenPlay);
 }
 
+bool PresetMenu::loadOptions() {
+    Filer::RetroFile file = retroDream->getFiler()->getSelection();
+    loaded = file.isGame && IsoLoader::loadPreset(retroDream, file.isoPath, &preset);
+    if (!loaded) {
+        if (file.isGame) {
+            retroDream->showStatus("PRESET ERROR", "COULD NOT READ GAME IMAGE OR PRESET");
+        }
+        return false;
+    }
+
+    char str[16];
+    config.getOption(Mode)->setArrayIndex(preset.boot);
+    snprintf(str, sizeof(str), "0X%08lX", (unsigned long) preset.memory);
+    setOption(config.getOption(Memory), getAddresses(), str);
+    config.getOption(Dma)->setArrayIndex(preset.dma ? 1 : 0);
+    const std::string async = getAsyncName(preset.dma != 0);
+    setOption(config.getOption(Async), {async, "1", "2", "3", "4", "5", "6", "7", "8", "16"},
+              preset.async < 1 ? async : Utility::toString(preset.async));
+    config.getOption(Cdda)->setArrayIndex(preset.cdda ? 1 : 0);
+    config.getOption(Irq)->setArrayIndex(preset.irq ? 1 : 0);
+    config.getOption(Vmu)->setArrayIndex((int) preset.vmuMode);
+    config.getOption(Screenshot)->setArrayIndex(preset.screenshot ? 1 : 0);
+    config.getOption(Region)->setArrayIndex(preset.region - 1);
+    config.getOption(FastBoot)->setArrayIndex(preset.fastboot ? 1 : 0);
+    std::vector<std::string> types = {"AUTO", "HOMEBREW", "KATANA", "WINCE"};
+    if (preset.type >= (int) types.size()) {
+        types.emplace_back("NAOMI");
+    }
+    config.getOption(Type)->setArray(types, std::min(preset.type, (int) types.size() - 1));
+
+    // loaders: "auto" (default) + loaders found in "DS/firmware/isoldr"
+    std::vector<std::string> loaders = {"AUTO"};
+    for (const auto &loader: IsoLoader::getLoaders(retroDream)) {
+        loaders.push_back(Utility::toUpper(loader));
+    }
+    std::string device = Utility::toUpper(preset.device);
+    if (device.empty()) {
+        device = "AUTO";
+    }
+    // keep a preset loader which is not available (anymore), instead of silently changing it
+    setOption(config.getOption(Device), loaders, device);
+
+    configBox->load(&config);
+
+    return true;
+}
+
+void PresetMenu::reset() {
+    if (!loaded) {
+        return;
+    }
+
+    const bool saved = retroDream->getIo()->exist(preset.presetPath);
+    if (!saved && !dirty) {
+        retroDream->showSuccess("RESET", "THIS GAME ALREADY USES THE DEFAULT SETTINGS");
+        return;
+    }
+
+    int res = retroDream->getMessageBox()->show(
+            "RESET GAME OPTIONS", "DELETE YOUR SETTINGS FOR THIS GAME AND USE THE DEFAULT ONES ?", "CANCEL", "CONFIRM");
+    if (res != MessageBox::RIGHT) {
+        return;
+    }
+
+    // only the user preset is deleted: built-in presets are read only, and a private vmu contains game saves
+    if (saved && !IsoLoader::deletePreset(retroDream, preset)) {
+        retroDream->showStatus("PRESET ERROR", "COULD NOT DELETE " + Utility::toUpper(preset.presetPath));
+        return;
+    }
+
+    // built-in preset if any, or dreamshell defaults
+    dirty = false;
+    if (loadOptions()) {
+        configBox->reset();
+    } else {
+        setVisibility(Visibility::Hidden, true);
+    }
+}
+
 bool PresetMenu::onInput(c2d::Input::Player *players) {
+    config::Option *current = configBox->getSelection();
+    if (current && current->getId() == Reset) {
+        if (players[0].buttons & Input::Button::A) {
+            reset();
+            return true;
+        } else if (players[0].buttons & (Input::Button::Left | Input::Button::Right)) {
+            // nothing to change (don't save the preset)
+            return true;
+        }
+    }
+
     int cdda = config.getOption(Cdda)->getArrayIndex();
 
     bool ret = Menu::onInput(players);

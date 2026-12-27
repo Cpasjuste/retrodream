@@ -22,7 +22,8 @@ public:
         Vmu,
         Screenshot,
         Region,
-        FastBoot
+        FastBoot,
+        Reset
     };
 
     explicit PresetMenu(RetroDream *rd, Skin::CustomShape *shape);
@@ -36,7 +37,13 @@ public:
 
 private:
 
+    // load the selected game preset, and set options values
+    bool loadOptions();
+
     void save();
+
+    // delete the user preset (ask first), to use the built-in preset or default settings again
+    void reset();
 
     // set an option array and selected value (value is appended to the array if missing)
     static void setOption(c2d::config::Option *option, std::vector<std::string> values, const std::string &value);

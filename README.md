@@ -87,6 +87,7 @@ A bootable disc image (`retrodream-x.x.x.cdi`) is also available on the releases
 Press **Y** on a game to change how it boots: boot mode, memory, DMA, CDDA, IRQ, VMU, screenshot, region, fast boot, OS and loader.
 
 - 🤝 Settings are saved as **DreamShell presets** in `DS/home/appdata/iso_loader/presets`, so RetroDream and DreamShell always use the same settings for a game.
+- ↩️ `RESET` deletes your settings for a game, and goes back to the built-in preset or the defaults. VMU saves are kept.
 - 📚 No preset for a game? The DreamShell **built-in presets** are used (community tested settings for a lot of games), or the DreamShell defaults.
 - 💾 **VMU**:
   - `SHARED` uses `DS/home/vmu/vmu001.vmd` (created if needed),

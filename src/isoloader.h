@@ -58,6 +58,9 @@ public:
     // save game preset (user preset)
     static bool savePreset(RetroDream *retroDream, const Preset &preset);
 
+    // delete game preset (user preset), the built-in preset or dreamshell defaults are then used
+    static bool deletePreset(RetroDream *retroDream, const Preset &preset);
+
     // dreamshell default cdda mode (used when enabling cdda)
     static uint32_t getDefaultCddaMode();
 
