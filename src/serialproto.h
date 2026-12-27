@@ -43,6 +43,7 @@ public:
     static constexpr size_t BlockSize = 8192;
     static constexpr size_t MaxPath = 1024;
     static constexpr size_t MaxName = 1024;
+    static constexpr size_t MaxCopy = 256 * 1024; // must not take too long, the client waits for the response
     static constexpr size_t MaxExec = 12 * 1024 * 1024;
     static constexpr size_t MaxPayload = BlockSize + MaxPath + 64;
     static constexpr size_t HeaderSize = 12;
@@ -65,6 +66,9 @@ public:
         Remove = 0x25,   // path of a file or of an empty directory
         Rename = 0x26,   // size of the first path (2), old path, new path (must not exist)
         Reboot = 0x27,
+        // same as PutData, but data is read from another file of the console.
+        // offset (8), size (4), path. response: crc32 of the file so far (4)
+        PutCopy = 0x28,
         ExecBegin = 0x30, // binary size (4), crc32 (4)
         ExecData = 0x31,  // offset (4), data
         ExecRun = 0x32,   // check the binary, it's started once the response is sent
@@ -160,6 +164,8 @@ private:
     bool checkWrite(const std::string &path);
 
     void putBegin(uint64_t size, const std::string &path);
+
+    void putCopy(uint64_t offset, uint32_t size, const std::string &path);
 
     void putEnd(uint32_t crc);
 

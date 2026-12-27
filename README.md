@@ -112,9 +112,16 @@ With a serial (coder's) cable, you can manage the files of the hard drive from a
 tools/rdserial.py ls RD                    # paths are relative to /ide
 tools/rdserial.py get RD/retrodream.cfg    # download a file or a folder
 tools/rdserial.py put my_skin.cfg RD/skins # upload a file or a folder, existing files are replaced
-tools/rdserial.py mv RD/a.cfg RD/b.cfg     # also: mkdir, rm, stat, df, reboot
+tools/rdserial.py mv RD/a.cfg RD/b.cfg     # also: cp, mkdir, rm, stat, df, reboot
 tools/rdserial.py shell                    # type several commands
 ```
+
+Prefer a graphical interface? `tools/rdserial.py ui` shows your computer on the left and the Dreamcast on the right (it needs Tkinter, `python3-tk` on Debian/Ubuntu):
+
+- drag files from one side to the other to transfer them, on a folder to put them in it,
+- on the same side, drag files on a folder to move them, or with **Ctrl** to copy them,
+- right click for more: copy, paste, rename, delete, new folder,
+- the debug console is shown at the bottom, and a new build can be started with **Run a build...**
 
 Use `-p` or `RDSERIAL_PORT` if the serial port is not `/dev/ttyUSB0`.
 

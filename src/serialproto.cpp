@@ -353,6 +353,51 @@ void SerialProto::putBegin(uint64_t size, const std::string &path) {
     putU32(Ok);
 }
 
+void SerialProto::putCopy(uint64_t offset, uint32_t size, const std::string &path) {
+    if (putPath.empty() || offset != putPos || size == 0 || size > MaxCopy || size > putSize - putPos
+        || (path.size() == putPath.size() && startsWithNoCase(path, putPath))) {
+        putAbort();
+        putU32(BadRequest);
+        return;
+    }
+
+    int error = 0;
+    if (path != filePath) {
+        filePath.clear();
+        error = fs.openFile(path);
+        if (error == 0) {
+            filePath = path;
+        }
+    }
+    // the response buffer is free until the end
+    while (error == 0 && size > 0) {
+        size_t count = 0;
+        size_t len = size < BlockSize ? size : BlockSize;
+        error = fs.readFile(putPos, rsp, len, &count);
+        if (error == 0 && count != len) {
+            error = EIO;
+        }
+        if (error == 0) {
+            error = fs.writeFile(rsp, len);
+        }
+        if (error == 0) {
+            putCrc = crc32(putCrc, rsp, len);
+            putPos += len;
+            size -= len;
+        }
+    }
+    if (error != 0) {
+        putAbort();
+        setError(error);
+        return;
+    }
+
+    action = "COPYING";
+    progress = (float) putPos / (float) putSize;
+    putU32(Ok);
+    putU32(putCrc);
+}
+
 void SerialProto::putEnd(uint32_t crc) {
     if (putPath.empty() || putPos != putSize || crc != putCrc) {
         putAbort();
@@ -494,9 +539,9 @@ void SerialProto::execBegin(uint32_t size, uint32_t crc) {
 
 void SerialProto::handle(uint8_t type, const uint8_t *payload, size_t size) {
     // numbers before the path
-    size_t start = type == List ? 4 : type == Read ? 12 : type == PutBegin ? 8 : 0;
+    size_t start = type == List ? 4 : type == Read || type == PutCopy ? 12 : type == PutBegin ? 8 : 0;
     if ((type >= List && type <= Space && type != Close)
-        || type == PutBegin || type == MakeDir || type == Remove) {
+        || type == PutBegin || type == PutCopy || type == MakeDir || type == Remove) {
         // always an absolute path
         if (size <= start || size - start > MaxPath || payload[start] != '/') {
             putU32(BadRequest);
@@ -585,6 +630,9 @@ void SerialProto::handle(uint8_t type, const uint8_t *payload, size_t size) {
             putU32(Ok);
             break;
         }
+        case PutCopy:
+            putCopy(getU32(payload) | ((uint64_t) getU32(payload + 4) << 32), getU32(payload + 8), currentPath);
+            break;
         case PutEnd:
             if (size != 4) {
                 putU32(BadRequest);

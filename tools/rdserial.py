@@ -11,11 +11,13 @@
   rdserial.py get path [local]     download a file or a folder
   rdserial.py put local [path]     upload a file or a folder
   rdserial.py mkdir path           create a folder
+  rdserial.py cp path new_path     copy a file or a folder on the console
   rdserial.py mv path new_path     move or rename a file or a folder
   rdserial.py rm [-r] path         delete a file (or a folder with -r)
   rdserial.py df [path]            show free space
   rdserial.py shell                type several commands (ls, get, put... and cd)
   rdserial.py reboot               reboot the console
+  rdserial.py ui                   graphical interface (needs tkinter: python3-tk package)
 
 Paths which don't start with "/" are relative to "/ide" ("ls RD" lists "/ide/RD").
 All commands except "run" and "console" need the serial server. Debug builds start it by themselves,
@@ -68,6 +70,8 @@ CMD_MKDIR = 0x24
 CMD_REMOVE = 0x25
 CMD_RENAME = 0x26
 CMD_REBOOT = 0x27
+CMD_PUT_COPY = 0x28
+COPY_SIZE = 256 * 1024
 CMD_EXEC_BEGIN = 0x30
 CMD_EXEC_DATA = 0x31
 CMD_EXEC_RUN = 0x32
@@ -234,6 +238,8 @@ class Client:
         # not the sequence of a previous client, or the server would send its last response again
         self.seq = random.randrange(0x10000)
         self.retries = 0
+        # called with the debug console output received while waiting for a response
+        self.on_log = None
 
     def request(self, cmd, payload=b"", timeout=1.0, tries=6):
         """send a request, return the response payload (without status)"""
@@ -268,6 +274,8 @@ class Client:
                 if kind == cmd | RESPONSE and seq == self.seq and len(payload) >= 4:
                     return payload
                 nak = nak or kind == PKT_NAK
+                if self.on_log and kind in (None, PKT_LOG):
+                    self.on_log(payload)
             if nak:
                 return None
 
@@ -298,11 +306,25 @@ def parse_entry(data, pos):
     return Entry(data[pos:pos + length].decode(NAME_ENCODING), bool(is_dir), size, mtime), pos + length
 
 
+class Reporter:
+    """show what is done, replaced by the graphical interface"""
+
+    def progress(self, name, size):
+        return Progress(name, size)
+
+    def message(self, text):
+        print(text, flush=True)
+
+    def warning(self, text):
+        print(text, file=sys.stderr, flush=True)
+
+
 class Files:
     """remote files commands"""
 
-    def __init__(self, client):
+    def __init__(self, client, reporter=None):
         self.client = client
+        self.reporter = reporter or Reporter()
         self.skipped = 0
         client.hello()
 
@@ -342,11 +364,81 @@ class Files:
 
     def move(self, path, new_path):
         self.check_new_path(new_path)
-        if (new_path.lower() + "/").startswith(path.lower() + "/") and new_path.lower() != path.lower():
+        if is_inside(new_path, path) and new_path.lower() != path.lower():
             raise SerialError("%s: can't move a folder into itself" % path)
         name = self.encode(path)
         self.write_request(CMD_RENAME, "%s -> %s" % (path, new_path),
                            struct.pack("<H", len(name)) + name + self.encode(new_path))
+
+    def copy(self, path, new_path):
+        """copy without sending the data to the computer"""
+        self.check_new_path(new_path)
+        if is_inside(new_path, path):
+            raise SerialError("%s: can't copy it into itself" % path)
+        self.copy_entry(path, new_path, self.stat(path))
+
+    def copy_entry(self, path, new_path, entry):
+        if entry.is_dir:
+            # before creating the new folder
+            children = self.list(path)
+            self.make_folder(new_path)
+            for child in children:
+                if self.is_readable(path, child):
+                    self.copy_entry(posixpath.join(path, child.name), posixpath.join(new_path, child.name), child)
+            return
+        self.write_request(CMD_PUT_BEGIN, new_path, struct.pack("<Q", entry.size) + self.encode(new_path))
+        progress = self.reporter.progress(new_path, entry.size)
+        try:
+            done = crc = 0
+            while done < entry.size:
+                count = min(COPY_SIZE, entry.size - done)
+                crc = struct.unpack("<I", self.write_request(
+                    CMD_PUT_COPY, path, struct.pack("<QI", done, count) + self.encode(path)))[0]
+                done += count
+                progress.update(done)
+            self.write_request(CMD_PUT_END, new_path, struct.pack("<I", crc))
+        except BaseException:
+            progress.abort()
+            self.abort_put()
+            raise
+        finally:
+            self.close_file()
+        progress.finish()
+
+    def abort_put(self):
+        """delete the incomplete file"""
+        try:
+            self.client.request(CMD_PUT_ABORT, timeout=WRITE_TIMEOUT, tries=1)
+        except SerialError:
+            pass
+
+    def close_file(self):
+        """don't keep the last read file opened on the console"""
+        try:
+            self.client.request(CMD_CLOSE)
+        except SerialError:
+            pass
+
+    def make_folder(self, path):
+        """create a folder if needed"""
+        try:
+            self.mkdir(path)
+        except SerialError as e:
+            if e.status != STATUS_EXISTS or not self.is_dir(path):
+                raise
+
+    def is_readable(self, path, child):
+        """tell if a listed file can be used, and warn if it can't"""
+        # don't let a corrupted file system write somewhere else
+        if child.name in ("", ".", "..") or "/" in child.name or "\0" in child.name:
+            self.reporter.warning("skipping invalid name: %r" % child.name)
+        elif "?" in child.name:
+            # not allowed in fat names: used for characters the console can't read, it can't open the file
+            self.reporter.warning("skipping %s: the console can't read this name" % posixpath.join(path, child.name))
+        else:
+            return True
+        self.skipped += 1
+        return False
 
     def remove(self, path, recursive):
         entry = self.stat(path)
@@ -361,14 +453,14 @@ class Files:
                     raise SerialError("%s: the console can't delete this name" % posixpath.join(path, child.name))
                 self.remove_entry(posixpath.join(path, child.name), child)
         self.write_request(CMD_REMOVE, path, self.encode(path))
-        print("deleted %s" % path, flush=True)
+        self.reporter.message("deleted %s" % path)
 
     def put_file(self, local, path):
         self.check_new_path(path)
         with open(local, "rb") as f:
             size = os.fstat(f.fileno()).st_size
             self.write_request(CMD_PUT_BEGIN, path, struct.pack("<Q", size) + self.encode(path))
-            progress = Progress(path, size)
+            progress = self.reporter.progress(path, size)
             try:
                 done = crc = 0
                 while done < size:
@@ -382,11 +474,7 @@ class Files:
                 self.write_request(CMD_PUT_END, path, struct.pack("<I", crc))
             except BaseException:
                 progress.abort()
-                # delete the incomplete file
-                try:
-                    self.client.request(CMD_PUT_ABORT, timeout=WRITE_TIMEOUT, tries=1)
-                except SerialError:
-                    pass
+                self.abort_put()
                 raise
         progress.finish()
 
@@ -411,20 +499,16 @@ class Files:
             self.put_file(local, path)
             return
         if not os.path.isdir(local):
-            print("skipping %s: not a file or a folder" % local, file=sys.stderr)
+            self.reporter.warning("skipping %s: not a file or a folder" % local)
             self.skipped += 1
             return
-        try:
-            self.mkdir(path)
-        except SerialError as e:
-            if e.status != STATUS_EXISTS or not self.is_dir(path):
-                raise
+        self.make_folder(path)
         for name in sorted(os.listdir(local)):
             child = posixpath.join(path, name)
             try:
                 self.check_new_path(child)
             except SerialError as e:
-                print("skipping %s" % e, file=sys.stderr)
+                self.reporter.warning("skipping %s" % e)
                 self.skipped += 1
                 continue
             self.put_entry(os.path.join(local, name), child)
@@ -450,7 +534,7 @@ class Files:
 
     def get_file(self, path, local, size):
         part = local + ".part"
-        progress = Progress(path, size)
+        progress = self.reporter.progress(path, size)
         try:
             with open(part, "wb") as f:
                 done = 0
@@ -469,11 +553,7 @@ class Files:
                 os.unlink(part)
             raise
         finally:
-            # don't keep the file opened on the console
-            try:
-                self.client.request(CMD_CLOSE)
-            except SerialError:
-                pass
+            self.close_file()
         progress.finish()
 
     def get(self, path, local):
@@ -488,17 +568,8 @@ class Files:
             return
         os.makedirs(local, exist_ok=True)
         for child in self.list(path):
-            # don't let a corrupted file system write somewhere else
-            if child.name in ("", ".", "..") or "/" in child.name or "\0" in child.name:
-                print("skipping invalid name: %r" % child.name, file=sys.stderr)
-                self.skipped += 1
-                continue
-            if "?" in child.name:
-                # not allowed in fat names: used for characters the console can't read, it can't open the file
-                print("skipping %s: the console can't read this name" % posixpath.join(path, child.name), file=sys.stderr)
-                self.skipped += 1
-                continue
-            self.get_entry(posixpath.join(path, child.name), os.path.join(local, child.name), child)
+            if self.is_readable(path, child):
+                self.get_entry(posixpath.join(path, child.name), os.path.join(local, child.name), child)
 
 
 class Progress:
@@ -534,6 +605,11 @@ def format_size(size):
             return ("%d %s" if unit == "B" else "%.1f %s") % (size, unit)
         size /= 1024
     return "%.2f GB" % size
+
+
+def is_inside(path, folder):
+    """tell if path is folder, or something in it (names are not case sensitive on the console)"""
+    return (path.lower() + "/").startswith(folder.lower() + "/")
 
 
 # changed by the shell "cd" command
@@ -593,6 +669,14 @@ def cmd_mv(files, args):
     files.move(path, new_path)
 
 
+def cmd_cp(files, args):
+    path, new_path = remote_path(args.path), remote_path(args.new_path)
+    if files.is_dir(new_path):
+        new_path = posixpath.join(new_path, posixpath.basename(path))
+    files.copy(path, new_path)
+    check_skipped(files)
+
+
 def cmd_rm(files, args):
     files.remove(remote_path(args.path), args.recursive)
 
@@ -604,7 +688,7 @@ def cmd_df(files, args):
 
 
 FILE_COMMANDS = {"ls": cmd_ls, "stat": cmd_stat, "get": cmd_get, "put": cmd_put, "mkdir": cmd_mkdir,
-                 "mv": cmd_mv, "rm": cmd_rm, "df": cmd_df}
+                 "cp": cmd_cp, "mv": cmd_mv, "rm": cmd_rm, "df": cmd_df}
 
 
 def add_file_commands(commands):
@@ -620,6 +704,9 @@ def add_file_commands(commands):
     p.add_argument("path", nargs="?", default="", help="remote file or folder (default: /ide)")
     p = commands.add_parser("mkdir", help="create a folder")
     p.add_argument("path")
+    p = commands.add_parser("cp", help="copy a file or a folder on the console, existing files are replaced")
+    p.add_argument("path")
+    p.add_argument("new_path")
     p = commands.add_parser("mv", help="move or rename a file or a folder")
     p.add_argument("path")
     p.add_argument("new_path")
@@ -772,10 +859,10 @@ def load_binary(path):
     return bytes(image)
 
 
-def send_binary(client, path):
+def send_binary(client, path, reporter):
     image = load_binary(path)
     client.request(CMD_EXEC_BEGIN, struct.pack("<II", len(image), zlib.crc32(image)))
-    progress = Progress(path, len(image))
+    progress = reporter.progress(path, len(image))
     for pos in range(0, len(image), client.block):
         block = image[pos:pos + client.block]
         client.request(CMD_EXEC_DATA, struct.pack("<I", pos) + block)
@@ -785,7 +872,7 @@ def send_binary(client, path):
         # only once: the new binary must not receive this
         client.request(CMD_EXEC_RUN, timeout=3.0, tries=1)
     except NoResponse:
-        print("warning: no confirmation from the console, run it again if nothing happens", file=sys.stderr)
+        reporter.warning("warning: no confirmation from the console, run it again if nothing happens")
 
 
 def run(port, args):
@@ -800,7 +887,7 @@ def run(port, args):
             # dcload may have answered something, dc-tool must not read it
             termios.tcflush(port.fd, termios.TCIFLUSH)
         else:
-            send_binary(client, args.file)
+            send_binary(client, args.file, Reporter())
             console(port)
             return
     # the port stays open (but is not read) while dc-tool runs. dc-tool restores the settings it
@@ -830,10 +917,19 @@ def main():
     add_file_commands(commands)
     commands.add_parser("shell", help="type several commands")
     commands.add_parser("reboot", help="reboot the console")
+    commands.add_parser("ui", help="graphical interface")
     args = parser.parse_args()
     # names which are not valid utf-8
     sys.stdout.reconfigure(errors="replace")
     sys.stderr.reconfigure(errors="replace")
+
+    if args.command == "ui":
+        try:
+            import rdserial_ui
+        except ImportError as e:
+            print("error: %s (tkinter is in the python3-tk package on debian/ubuntu)" % e, file=sys.stderr)
+            return 1
+        return rdserial_ui.main(args.port, args.baud)
 
     port = None
     try:
