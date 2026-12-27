@@ -6,7 +6,6 @@
 #define RETRODREAM_MAIN_H
 
 #include "flash/romflash.h"
-#include "colors.h"
 #include "cfg.h"
 #include "filer.h"
 #include "header.h"
@@ -23,6 +22,7 @@
 #include "credits.h"
 #include "progressbox.h"
 #include "gdplay.h"
+#include "neonscene.h"
 
 void retroDebug(const char *fmt, ...);
 
@@ -31,6 +31,8 @@ class RetroDream : public SkinRect {
 public:
 
     explicit RetroDream(c2d::Renderer *renderer, Skin::CustomShape *shape);
+
+    ~RetroDream() override;
 
     c2d::Renderer *getRender() {
         return render;
@@ -117,8 +119,12 @@ private:
 
     void onUpdate() override;
 
+    void onDraw(c2d::Transform &transform, bool draw = true) override;
+
     c2d::Renderer *render = nullptr;
     c2d::C2DClock timer;
+    NeonScene *scene = nullptr;
+    c2d::C2DClock sceneClock;
     Filer *filer = nullptr;
     Header *header = nullptr;
     Preview *preview = nullptr;

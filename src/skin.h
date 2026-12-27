@@ -14,14 +14,13 @@
 // points per rounded corner: enough for small corners, vertices are expensive on dreamcast
 #define CORNER_POINTS 5
 
-#define SKIN_DEFAULT "default"
 #define SKIN_NEON "neon"
 
 ///
 /// A skin is a configuration file (RD/skins/<name>.cfg) describing the ui layout (shapes),
-/// colors, texts and effects. Built-in skins ("default", "neon") provide default values,
+/// colors, texts and effects. The built-in skin ("neon") provides default values,
 /// which are overridden by the skin configuration file if it exists (allowing users to tweak them).
-/// Any other "RD/skins/<name>.cfg" file is a user skin (based on "default" values).
+/// Any other "RD/skins/<name>.cfg" file is a user skin (based on "neon" values).
 /// Skin images are searched in "RD/skins/<name>/", then in romfs "skin/" directory.
 ///
 class Skin : public c2d::config::Config {
@@ -106,7 +105,7 @@ public:
 
     Skin(RetroIo *retroIo, const std::string &name);
 
-    /// available skins names (built-in skins first, then user skins found in "RD/skins/")
+    /// available skins names (built-in skin first, then user skins found in "RD/skins/")
     static std::vector<std::string> getList(RetroIo *retroIo);
 
     /// "my_skin" > "MY SKIN"
@@ -138,14 +137,7 @@ private:
     c2d::config::Group addText(const std::string &name, int id,
                                const c2d::Color &color, int size);
 
-    void setShape(int id, const c2d::FloatRect &rect, int corners_radius,
-                  const c2d::Color &color, const c2d::Color &outlineColor, int outlineSize);
-
-    void setText(int id, const c2d::Color &color);
-
-    void setColor(int groupId, int optionId, const c2d::Color &color);
-
-    void applyNeon();
+    void updateOldConfig();
 
     RetroIo *io = nullptr;
     std::string m_name;

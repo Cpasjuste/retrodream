@@ -26,9 +26,6 @@ public:
     // skins directory ("RD/skins/")
     std::string getSkinsPath();
 
-    // pre-skins skin configuration file ("RD/skin.cfg")
-    std::string getLegacySkinPath();
-
     std::string getScreenshotPath();
 
     bool hasMoreThanOneFile(const std::string &path);

@@ -34,7 +34,7 @@ Think of it as a friendly front-end for your Dreamcast library, and a cool alter
 - 🚀 Launch your games with the DreamShell ISO loaders (CDI, GDI, ISO...)
 - 🖼️ Box art and ROQ video previews
 - ⚙️ Per-game options, **100% compatible** with DreamShell presets
-- 🎨 Skins: the synthwave **NEON** skin (default) and the classic **DEFAULT** skin, or make your own
+- 🎨 The synthwave **NEON** skin, with an animated 3D background, or make your own
 - 💾 VMU emulation, screenshots, region, fast boot and more, per game
 
 ---
@@ -93,13 +93,12 @@ Press **Y** on a game to change how it boots: boot mode, memory, DMA, CDDA, IRQ,
 
 ## 🎨 Skins
 
-Press **START**, highlight **SKIN**, choose a skin with **LEFT** / **RIGHT** and press **A**.
+RetroDream comes with the **NEON** skin. Want your own look? 🖌️
 
-Want your own look? 🖌️
-
-1. Copy a skin file to a new name, for example `RD/skins/my_skin.cfg`: it appears as **MY SKIN** in the menu.
-2. Edit it: layout, colors and effects are all in there.
+1. Copy `RD/skins/neon.cfg` to a new name, for example `RD/skins/my_skin.cfg`.
+2. Edit it: layout, colors and effects are all in there. Set a background `image` to replace the 3D scene, or `scene = 0` for a plain color.
 3. Put your own images (background, logo, buttons) in `RD/skins/my_skin/`. Missing images fall back to the built-in ones.
+4. Press **START**, highlight **SKIN**, choose **MY SKIN** with **LEFT** / **RIGHT** and press **A**.
 
 ---
 

@@ -7,7 +7,6 @@
 #include "cross2d/c2d.h"
 #include "cross2d/skeleton/sfml/Utf.hpp"
 #include "main.h"
-#include "colors.h"
 #include "filer.h"
 #include "utility.h"
 #include "isoloader.h"

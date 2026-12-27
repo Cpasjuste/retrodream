@@ -28,7 +28,10 @@ OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shap
     for (const auto &skin: skins) {
         skinNames.push_back(Skin::getDisplayName(skin));
     }
-    config.addOption({"SKIN", skinNames, 0, SkinSelect});
+    // only one skin: nothing to select
+    if (skins.size() > 1) {
+        config.addOption({"SKIN", skinNames, 0, SkinSelect});
+    }
     config.addOption({"SERIAL SERVER", "GO", SerialFiles});
     config.addOption({"REBOOT", "GO", Reboot});
     config.addOption({"CREDITS", "GO", Credits});
@@ -37,10 +40,15 @@ OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shap
 }
 
 void OptionMenu::updateSkinOption() {
+    config::Option *option = config.getOption(SkinSelect);
+    if (!option) {
+        return;
+    }
+
     std::string current = RetroDream::getSkin()->getName();
     for (size_t i = 0; i < skins.size(); i++) {
         if (skins[i] == current) {
-            config.getOption(SkinSelect)->setArrayIndex((int) i);
+            option->setArrayIndex((int) i);
             break;
         }
     }

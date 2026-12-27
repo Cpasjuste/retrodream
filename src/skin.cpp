@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include "cross2d/c2d.h"
-#include "colors.h"
 #include "skin.h"
 
 using namespace c2d;
@@ -16,62 +15,71 @@ static std::string getSkinConfigPath(RetroIo *io, const std::string &name) {
 
 Skin::Skin(RetroIo *retroIo, const std::string &name)
         : Config("SkinConfig", getSkinConfigPath(retroIo, name)), io(retroIo), m_name(name) {
+    const Color panel = {18, 8, 38, 176};
+    const Color panelPreview = {18, 8, 38, 215};
+    const Color panelSolid = {22, 10, 44, 240};
+    const Color highlight = {255, 46, 170, 190};
+    const Color highlightOutline = {255, 160, 230};
+    const Color cyan = {0, 232, 255};
+    const Color magenta = {255, 46, 170};
+    const Color yellow = {255, 214, 64};
+    const Color green = {57, 255, 140};
+    const Color lavender = {226, 214, 255};
+    const Color violet = {150, 100, 255};
+
     ///
-    /// default skin values
+    /// default values ("NEON": synthwave on dark translucent panels)
     ///
 
-    // background
+    // background: dark navy with a magenta neon frame
     Group background = addShape("background", BackgroundShape,
                                 FloatRect{6, 6, 628, 468},
-                                8, Origin::TopLeft,
-                                Color{97, 190, 236},
-                                Color{49, 121, 159},
-                                12, 0);
+                                10, Origin::TopLeft,
+                                Color{10, 3, 26}, magenta,
+                                6, 0);
     // optional background image, drawn inside the background shape (0: linear filtering, 1: point filtering)
     background.addOption({"image", ""});
     background.addOption({"image_filter", 0});
+    // animated 3d scene, if there's no background image (0: disabled)
+    background.addOption({"scene", 1});
     addGroup(background);
 
-    // logo
+    // logo (over the sun)
     Group logo = addShape("logo", LogoShape,
                           FloatRect{388, 42, 230, 230},
                           0, Origin::TopLeft,
-                          Color{255, 255, 255},
-                          Color{255, 255, 255},
+                          Color::White, Color::White,
                           0, 0);
-    logo.addOption({"image", "splash.png"});
+    logo.addOption({"image", "neon_logo.png"});
     addGroup(logo);
 
     /// filer
     Group filer = addShape("filer", FilerShape,
                            FloatRect{9, 46, 370, 415},
-                           8, Origin::TopLeft,
-                           Color{204, 228, 240},
-                           Color{49, 121, 159},
-                           3, 0);
+                           10, Origin::TopLeft,
+                           panel, cyan,
+                           2, 0);
     // items text
     filer.addOption({"text_spacing", 8, FilerTextSpacing});
     filer.addGroup(addText("text_file", FilerFileText,
-                           Color{97, 190, 236}, FONT_SIZE));
+                           Color{148, 232, 255}, FONT_SIZE));
     filer.addGroup(addText("text_dir", FilerDirText,
-                           Color{49, 121, 159}, FONT_SIZE));
+                           yellow, FONT_SIZE));
     // highlight
     Group filerHighlight = addShape("highlight", FilerHighlightShape,
                                     FloatRect{1, 0, 368, 26},
-                                    8, Origin::TopLeft,
-                                    Color{240, 226, 107},
-                                    Color{49, 121, 159},
+                                    6, Origin::TopLeft,
+                                    highlight, highlightOutline,
                                     2, 0);
     filer.addGroup(filerHighlight);
     // filer_path
     Group filer_path = addShape("filer_path", FilerPathShape,
                                 FloatRect{8, 8, 610, 30},
-                                8, Origin::TopLeft,
-                                Color{49, 121, 159},
-                                Color{255, 255, 255},
+                                10, Origin::TopLeft,
+                                Color{34, 12, 66, 235}, magenta,
                                 2, 0);
     filer_path.addGroup(addText("text", FilerBarText,
-                                Color{240, 226, 107}, FONT_SIZE));
+                                yellow, FONT_SIZE));
     filer.addGroup(filer_path);
     //
     addGroup(filer);
@@ -80,179 +88,111 @@ Skin::Skin(RetroIo *retroIo, const std::string &name)
     // preview image
     Group preview_image = addShape("preview_image", PreviewImageShape,
                                    FloatRect{505, 161, 228, 228},
-                                   8, Origin::Center,
-                                   Color{204, 228, 240},
-                                   Color{49, 121, 159},
-                                   4, 1);
+                                   10, Origin::Center,
+                                   panelPreview, magenta,
+                                   3, 1);
     addGroup(preview_image);
 
     // preview video
     Group preview_video = addShape("preview_video", PreviewVideoShape,
                                    FloatRect{505, 375, 228, 171},
-                                   8, Origin::Center,
-                                   Color{204, 228, 240},
-                                   Color{49, 121, 159},
-                                   4, 1);
+                                   10, Origin::Center,
+                                   panelPreview, magenta,
+                                   3, 1);
     addGroup(preview_video);
 
     // help box
     Group help = addShape("help", HelpShape,
                           FloatRect{508, 288, 233, 172},
-                          8, Origin::Top,
-                          Color{178, 226, 249},
-                          Color{49, 121, 159},
-                          3, 0);
+                          10, Origin::Top,
+                          panel, cyan,
+                          2, 0);
     help.addOption({"buttons", "buttons.png"});
     addGroup(help);
 
     // menus
     Group menu = addShape("menu", MenuShape,
                           FloatRect{334, 46, 314, 282},
-                          8, Origin::TopLeft,
-                          Color{204, 228, 240},
-                          Color{49, 121, 159},
+                          10, Origin::TopLeft,
+                          panelSolid, magenta,
                           3, 0);
     menu.addGroup(addText("text_left", MenuLeftText,
-                          Color{49, 121, 159}, FONT_SIZE));
+                          cyan, FONT_SIZE));
     menu.addGroup(addText("text_right", MenuRightText,
-                          Color{255, 255, 255}, FONT_SIZE));
+                          lavender, FONT_SIZE));
     // highlight
     Group menuHighlight = addShape("highlight", MenuHighlightShape,
                                    FloatRect{1, 0, 312, 26},
-                                   8, Origin::TopLeft,
-                                   Color{240, 226, 107},
-                                   Color{49, 121, 159},
+                                   6, Origin::TopLeft,
+                                   highlight, highlightOutline,
                                    2, 0);
     menu.addGroup(menuHighlight);
     addGroup(menu);
 
     // colors (titles, dialogs, status, game types...)
     Group colors("colors", Colors);
-    colors.addOption({"title", COL_YELLOW, ColorTitle});
-    colors.addOption({"title_outline", COL_BLUE_DARK, ColorTitleOutline});
-    colors.addOption({"text_outline", Color::Black, ColorTextOutline});
-    colors.addOption({"help_text", Color::White, ColorHelpText});
-    colors.addOption({"debug_text", COL_BLUE_DARK, ColorDebugText});
-    colors.addOption({"blur", Color::Gray, ColorBlur});
-    colors.addOption({"success", COL_GREEN, ColorSuccess});
-    colors.addOption({"error", COL_RED, ColorError});
-    colors.addOption({"type_cdi", COL_YELLOW, ColorTypeCdi});
-    colors.addOption({"type_gdi", COL_GREEN, ColorTypeGdi});
-    colors.addOption({"type_opt", COL_GREEN_DARK, ColorTypeOpt});
-    colors.addOption({"type_iso", COL_ORANGE, ColorTypeIso});
-    colors.addOption({"type_dir", COL_BLUE_DARK, ColorTypeDir});
-    colors.addOption({"dialog", COL_BLUE_LIGHT, ColorDialog});
-    colors.addOption({"dialog_outline", COL_BLUE_DARK, ColorDialogOutline});
-    colors.addOption({"dialog_text", COL_BLUE_DARK, ColorDialogText});
-    colors.addOption({"dialog_title", COL_RED, ColorDialogTitle});
-    colors.addOption({"button", COL_BLUE_DARK, ColorButton});
-    colors.addOption({"button_outline", Color::White, ColorButtonOutline});
-    colors.addOption({"button_selected_outline", COL_RED, ColorButtonSelectedOutline});
-    colors.addOption({"credits", COL_BLUE_GRAY, ColorCredits});
-    colors.addOption({"credits_outline", COL_BLUE_DARK, ColorCreditsOutline});
-    colors.addOption({"credits_text", COL_BLUE_DARK, ColorCreditsText});
-    colors.addOption({"credits_accent", COL_YELLOW, ColorCreditsAccent});
+    colors.addOption({"title", yellow, ColorTitle});
+    colors.addOption({"title_outline", Color{170, 20, 120}, ColorTitleOutline});
+    colors.addOption({"text_outline", Color{12, 2, 24}, ColorTextOutline});
+    colors.addOption({"help_text", lavender, ColorHelpText});
+    colors.addOption({"debug_text", cyan, ColorDebugText});
+    colors.addOption({"blur", Color{6, 2, 16}, ColorBlur});
+    colors.addOption({"success", green, ColorSuccess});
+    colors.addOption({"error", Color{255, 60, 100}, ColorError});
+    colors.addOption({"type_cdi", yellow, ColorTypeCdi});
+    colors.addOption({"type_gdi", green, ColorTypeGdi});
+    colors.addOption({"type_opt", Color{0, 200, 170}, ColorTypeOpt});
+    colors.addOption({"type_iso", Color{255, 140, 40}, ColorTypeIso});
+    colors.addOption({"type_dir", violet, ColorTypeDir});
+    colors.addOption({"dialog", panelSolid, ColorDialog});
+    colors.addOption({"dialog_outline", magenta, ColorDialogOutline});
+    colors.addOption({"dialog_text", lavender, ColorDialogText});
+    colors.addOption({"dialog_title", yellow, ColorDialogTitle});
+    colors.addOption({"button", Color{44, 18, 86}, ColorButton});
+    colors.addOption({"button_outline", violet, ColorButtonOutline});
+    colors.addOption({"button_selected_outline", cyan, ColorButtonSelectedOutline});
+    colors.addOption({"credits", panelSolid, ColorCredits});
+    colors.addOption({"credits_outline", cyan, ColorCreditsOutline});
+    colors.addOption({"credits_text", lavender, ColorCreditsText});
+    colors.addOption({"credits_accent", magenta, ColorCreditsAccent});
     addGroup(colors);
 
     // effects
     Group effects("effects", Effects);
     // pulsing overlay on highlights (transparent: disabled)
-    effects.addOption({"glow_color", Color::Transparent, EffectGlowColor});
+    effects.addOption({"glow_color", Color{255, 255, 255, 70}, EffectGlowColor});
     effects.addOption({"glow_duration", 900, EffectGlowDuration});
     addGroup(effects);
-
-    ///
-    /// built-in skins defaults
-    ///
-    if (m_name == SKIN_NEON) {
-        applyNeon();
-    }
 
     ///
     /// load the configuration from file, overwriting default values
     ///
     io->create(io->getSkinsPath());
-    if (!load() && m_name == SKIN_DEFAULT && io->exist(io->getLegacySkinPath())) {
-        // migrate pre-skins "RD/skin.cfg" (may have been customized by the user)
-        printf("Skin: migrating %s to %s\n", io->getLegacySkinPath().c_str(), getPath().c_str());
-        load(io->getLegacySkinPath());
-    }
+    load();
+    updateOldConfig();
     save();
 }
 
-///
-/// "NEON": synthwave on dark translucent panels
-///
-void Skin::applyNeon() {
-    const Color panel = {18, 8, 38, 215};
-    const Color panelSolid = {22, 10, 44, 240};
-    const Color cyan = {0, 232, 255};
-    const Color magenta = {255, 46, 170};
-    const Color yellow = {255, 214, 64};
-    const Color lavender = {226, 214, 255};
-    const Color violet = {150, 100, 255};
+// all values are saved in the configuration file: update the ones saved before the background was a 3d scene,
+// if they were not customized
+void Skin::updateOldConfig() {
+    Option *image = getGroup(BackgroundShape)->getOption("image");
+    if (image->getString() != "neon_bg.png" || io->exist(io->getSkinsPath() + m_name + "/neon_bg.png")) {
+        return;
+    }
 
-    // background: dark navy with a magenta neon frame, synthwave pixel art scene inside
-    setShape(BackgroundShape, {6, 6, 628, 468}, 10, {10, 3, 26}, magenta, 6);
-    getGroup(BackgroundShape)->getOption("image")->setString("neon_bg.png");
-    getGroup(BackgroundShape)->getOption("image_filter")->setInteger(1);
-    // logo: neon recolored logo (over the sun)
-    setShape(LogoShape, {388, 42, 230, 230}, 0, Color::White, Color::White, 0);
-    getGroup(LogoShape)->getOption("image")->setString("neon_logo.png");
-
-    // filer
-    setShape(FilerShape, {9, 46, 370, 415}, 10, panel, cyan, 2);
-    setText(FilerFileText, {148, 232, 255});
-    setText(FilerDirText, yellow);
-    setShape(FilerHighlightShape, {1, 0, 368, 26}, 6, {255, 46, 170, 190}, {255, 160, 230}, 2);
-    setShape(FilerPathShape, {8, 8, 610, 30}, 10, {34, 12, 66, 235}, magenta, 2);
-    setText(FilerBarText, yellow);
-
-    // previews
-    setShape(PreviewImageShape, {505, 161, 228, 228}, 10, panel, magenta, 3);
-    setShape(PreviewVideoShape, {505, 375, 228, 171}, 10, panel, magenta, 3);
-
-    // help
-    setShape(HelpShape, {508, 288, 233, 172}, 10, panel, cyan, 2);
-
-    // menus
-    setShape(MenuShape, {334, 46, 314, 282}, 10, panelSolid, magenta, 3);
-    setText(MenuLeftText, cyan);
-    setText(MenuRightText, lavender);
-    setShape(MenuHighlightShape, {1, 0, 312, 26}, 6, {255, 46, 170, 190}, {255, 160, 230}, 2);
-
-    // colors
-    setColor(Colors, ColorTitle, yellow);
-    setColor(Colors, ColorTitleOutline, {170, 20, 120});
-    setColor(Colors, ColorTextOutline, {12, 2, 24});
-    setColor(Colors, ColorHelpText, lavender);
-    setColor(Colors, ColorDebugText, cyan);
-    setColor(Colors, ColorBlur, {6, 2, 16});
-    setColor(Colors, ColorSuccess, {57, 255, 140});
-    setColor(Colors, ColorError, {255, 60, 100});
-    setColor(Colors, ColorTypeCdi, yellow);
-    setColor(Colors, ColorTypeGdi, {57, 255, 140});
-    setColor(Colors, ColorTypeOpt, {0, 200, 170});
-    setColor(Colors, ColorTypeIso, {255, 140, 40});
-    setColor(Colors, ColorTypeDir, violet);
-    setColor(Colors, ColorDialog, panelSolid);
-    setColor(Colors, ColorDialogOutline, magenta);
-    setColor(Colors, ColorDialogText, lavender);
-    setColor(Colors, ColorDialogTitle, yellow);
-    setColor(Colors, ColorButton, {44, 18, 86});
-    setColor(Colors, ColorButtonOutline, violet);
-    setColor(Colors, ColorButtonSelectedOutline, cyan);
-    setColor(Colors, ColorCredits, panelSolid);
-    setColor(Colors, ColorCreditsOutline, cyan);
-    setColor(Colors, ColorCreditsText, lavender);
-    setColor(Colors, ColorCreditsAccent, magenta);
-
-    // effects: white shimmer on highlights
-    setColor(Effects, EffectGlowColor, {255, 255, 255, 70});
+    image->setString("");
+    // more translucent panels
+    for (int id: {FilerShape, HelpShape}) {
+        Option *color = getGroup(id)->getOption("color");
+        if (color->getColor() == Color(18, 8, 38, 215)) {
+            color->setColor({18, 8, 38, 176});
+        }
+    }
 }
 
 std::vector<std::string> Skin::getList(RetroIo *retroIo) {
-    std::vector<std::string> list = {SKIN_DEFAULT, SKIN_NEON};
+    std::vector<std::string> list = {SKIN_NEON};
 
     std::vector<Io::File> files = retroIo->getDirList(retroIo->getSkinsPath(), true, false);
     for (const auto &file: files) {
@@ -260,7 +200,8 @@ std::vector<std::string> Skin::getList(RetroIo *retroIo) {
             continue;
         }
         std::string name = file.name.substr(0, file.name.size() - 4);
-        if (!name.empty() && std::find(list.begin(), list.end(), name) == list.end()) {
+        // "default": old built-in skin, its file may still be there
+        if (!name.empty() && name != "default" && std::find(list.begin(), list.end(), name) == list.end()) {
             list.push_back(name);
         }
     }
@@ -293,17 +234,6 @@ config::Group Skin::addShape(const std::string &name, int id,
     return group;
 }
 
-void Skin::setShape(int id, const FloatRect &rect, int corners_radius,
-                    const Color &color, const Color &outlineColor, int outlineSize) {
-    Group *group = getGroup(id);
-    if (!group) return;
-    group->getOption("rect")->setFloatRect(rect);
-    group->getOption("corners_radius")->setInteger(corners_radius);
-    group->getOption("color")->setColor(color);
-    group->getOption("outline_color")->setColor(outlineColor);
-    group->getOption("outline_size")->setInteger(outlineSize);
-}
-
 Skin::CustomShape Skin::getShape(int groupId) {
     CustomShape shape;
 
@@ -331,12 +261,6 @@ config::Group Skin::addText(const std::string &name, int id, const Color &color,
     return group;
 }
 
-void Skin::setText(int id, const Color &color) {
-    Group *group = getGroup(id);
-    if (!group) return;
-    group->getOption("color")->setColor(color);
-}
-
 Skin::CustomText Skin::getText(int groupId) {
     CustomText customText;
 
@@ -350,11 +274,6 @@ Skin::CustomText Skin::getText(int groupId) {
     customText.size = group->getOption("size")->getInteger();
 
     return customText;
-}
-
-void Skin::setColor(int groupId, int optionId, const Color &color) {
-    Option *option = getOption(groupId, optionId);
-    if (option) option->setColor(color);
 }
 
 Color Skin::getColor(ColorId id) {

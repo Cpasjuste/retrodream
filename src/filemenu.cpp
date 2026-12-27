@@ -5,7 +5,6 @@
 #include "cross2d/c2d.h"
 #include "main.h"
 #include "filemenu.h"
-#include "colors.h"
 
 using namespace c2d;
 

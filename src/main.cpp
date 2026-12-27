@@ -3,9 +3,9 @@
 //
 
 #include <algorithm>
+#include <cmath>
 #include "cross2d/c2d.h"
 #include "main.h"
-#include "colors.h"
 #include "utility.h"
 #include "isoloader.h"
 #include "retroio.h"
@@ -71,6 +71,9 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_
             printf("RetroDream: could not load background image (%s)\n", bgPath.c_str());
             delete (bgTex);
         }
+    } else if (skin->getInt(Skin::Id::BackgroundShape, "scene") == 1) {
+        /// 3d background (drawn before us, see onDraw)
+        scene = new NeonScene(render->getSize(), render->getIo()->getRomFsPath() + "skin/neon_grid.png");
     }
 
     /// header text
@@ -259,6 +262,26 @@ void RetroDream::onUpdate() {
         }
     }
 
+    // nothing can be seen behind the previews
+    if (!preview->isVisible() || !previewVideo->isVisible()) {
+        sceneClock.restart();
+    }
+    if (scene) {
+        // wait for the end of the previews animation
+        FloatRect hidden;
+        if (sceneClock.getElapsedTime().asSeconds() > 2) {
+            const FloatRect image = preview->getGlobalBounds(), video = previewVideo->getGlobalBounds();
+            const float left = std::max(image.left, video.left), top = std::min(image.top, video.top);
+            const float right = std::min(image.left + image.width, video.left + video.width);
+            const float bottom = std::max(image.top + image.height, video.top + video.height);
+            // one above the other (there's a small gap between them)
+            if (right > left && std::fabs(video.top - image.top - image.height) < 32) {
+                hidden = {left, top, right - left, bottom - top};
+            }
+        }
+        scene->setHiddenArea(hidden);
+    }
+
     // gd play
     if (gdCheckClock.getElapsedTime().asSeconds() > 5) {
         bool loaded = GDPlay::isLoaded();
@@ -277,6 +300,18 @@ void RetroDream::onUpdate() {
     }
 
     RectangleShape::onUpdate();
+}
+
+void RetroDream::onDraw(c2d::Transform &transform, bool draw) {
+    if (draw && scene) {
+        scene->draw();
+    }
+
+    SkinRect::onDraw(transform, draw);
+}
+
+RetroDream::~RetroDream() {
+    delete (scene);
 }
 
 RetroConfig *RetroDream::getConfig() {
