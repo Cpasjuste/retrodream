@@ -83,6 +83,9 @@ public:
 
     bool getDir(const std::string &path);
 
+    // reload the current directory, keep the selected file if it's still there
+    void refresh();
+
     RetroFile getSelection();
 
     RetroFile *getSelectionPtr();

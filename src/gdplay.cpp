@@ -40,10 +40,22 @@ bool GDPlay::check(RetroDream *rd) {
         return false;
     }
 
-    if (status == CD_STATUS_OPEN || status == CD_STATUS_NO_DISC) {
-        loaded = false;
-        game = false;
-        return false;
+    switch (status) {
+        case CD_STATUS_PAUSED:
+        case CD_STATUS_STANDBY:
+        case CD_STATUS_PLAYING:
+            break;
+        case CD_STATUS_BUSY:
+        case CD_STATUS_SEEKING:
+        case CD_STATUS_SCANNING:
+        case CD_STATUS_RETRY:
+            // not ready yet, check again later
+            return isGame();
+        default:
+            // tray opened, no disc, or error (no drive...)
+            loaded = false;
+            game = false;
+            return false;
     }
 
     if (!loaded) {

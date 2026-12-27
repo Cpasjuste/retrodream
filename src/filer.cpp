@@ -2,6 +2,7 @@
 // Created by cpasjuste on 15/01/2020.
 //
 
+#include <algorithm>
 #include "cross2d/c2d.h"
 #include "main.h"
 #include "colors.h"
@@ -179,6 +180,14 @@ bool Filer::getDir(const std::string &p) {
 
     // get directory listing
     std::vector<Io::File> dirList = io->getDirList(path, true, false);
+#ifdef __DREAMCAST__
+    if (path == "/") {
+        // kos always registers these devices: hide "dev", and "cd" if there is no disc
+        dirList.erase(std::remove_if(dirList.begin(), dirList.end(), [](const Io::File &file) {
+            return file.name == "dev" || (file.name == "cd" && !GDPlay::isLoaded());
+        }), dirList.end());
+    }
+#endif
     if (p != "/" && (dirList.empty() || dirList.at(0).name != "..")) {
         Io::File file("..", "..", Io::Type::Directory, 0);
         dirList.insert(dirList.begin(), file);
@@ -276,6 +285,18 @@ bool Filer::getDir(const std::string &p) {
     previewClock.restart();
 
     return true;
+}
+
+void Filer::refresh() {
+
+    std::string name = getSelection().data.name;
+    getDir(path);
+    for (size_t i = 0; i < files.size(); i++) {
+        if (files[i].data.name == name) {
+            setSelection((int) i);
+            break;
+        }
+    }
 }
 
 void Filer::updateLines() {

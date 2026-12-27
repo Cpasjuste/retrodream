@@ -251,7 +251,12 @@ void RetroDream::onUpdate() {
 
     // gd play
     if (gdCheckClock.getElapsedTime().asSeconds() > 5) {
+        bool loaded = GDPlay::isLoaded();
         GDPlay::check(this);
+        // show or hide "cd"
+        if (loaded != GDPlay::isLoaded() && filer->getPath() == "/") {
+            filer->refresh();
+        }
         gdCheckClock.restart();
     }
 
