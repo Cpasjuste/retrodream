@@ -5,19 +5,94 @@
 
 #include <kos.h>
 #include <kos/md5.h>
+#include <dc/g1ata.h>
 
 #endif
 
 #include <cstring>
 #include "romflash.h"
 #include "partition.h"
+#include "debugstats.h"
+
+#define FLASH_ADDRESS 0xa0200000
+#define FLASH_SIZE (128 * 1024)
+
+// the flash rom is on the same bus as the hard drive and the gd-rom: never access it during a transfer
+class FlashLock {
+public:
+#ifdef __DREAMCAST__
+    FlashLock() { g1_ata_mutex_lock(); }
+
+    ~FlashLock() { g1_ata_mutex_unlock(); }
+#else
+    FlashLock() {}
+#endif
+};
+
+// the partitions are always at the same place, and the chip can be read like any memory: don't use the bios for this.
+// with a custom bios (dreamboot), retrodream crashed some time after opening "system options" or "region changer"
+static int flash_info(int partition, int *start, int *size) {
+#ifdef __DREAMCAST__
+    static const int partitions[][2] = {{0x1a000, 0x2000}, {0x18000, 0x2000}, {0x1c000, 0x4000},
+                                        {0x10000, 0x8000}, {0x00000, 0x10000}};
+    if (partition < 0 || partition > 4) {
+        return -1;
+    }
+    *start = partitions[partition][0];
+    *size = partitions[partition][1];
+    return 0;
+#else
+    return flashrom_info(partition, start, size);
+#endif
+}
+
+static int flash_read(int start, void *data, int size) {
+    return RomFlash::readChip(start, data, size) ? size : -1;
+}
+
+static int flash_delete(int start) {
+    FlashLock lock;
+    TRACE_START("flash delete %05x", start);
+    const int ret = flashrom_delete(start);
+    TRACE_END();
+    return ret;
+}
+
+static int flash_write(int start, void *data, int size) {
+    FlashLock lock;
+    TRACE_START("flash write %05x %i", start, size);
+    const int ret = flashrom_write(start, data, size);
+    TRACE_END();
+    return ret;
+}
+
+bool RomFlash::readChip(int start, void *data, int size) {
+#ifdef __DREAMCAST__
+    if (start < 0 || size < 0 || start + size > FLASH_SIZE) {
+        return false;
+    }
+    TRACE_START("flash read %05x %i", start, size);
+    {
+        FlashLock lock;
+        // 8 bits chip, not cached
+        auto src = (const volatile uint8 *) (FLASH_ADDRESS + start);
+        for (int i = 0; i < size; i++) {
+            ((uint8 *) data)[i] = src[i];
+        }
+    }
+    TRACE_END();
+    return true;
+#else
+    return flashrom_read(start, data, size) >= 0;
+#endif
+}
 
 uint8 *RomFlash::read(int *error, int partition) {
 
     int start = 0, size = 0;
     uint8 *data = nullptr;
 
-    if (flashrom_info(partition, &start, &size) != 0) {
+    if (flash_info(partition, &start, &size) != 0) {
         if (error != nullptr) {
             *error = FLASHROM_ERR_NO_PARTITION;
         }
@@ -38,7 +113,7 @@ uint8 *RomFlash::read(int *error, int partition) {
         return nullptr;
     }
 
-    if (flashrom_read(start, data, size) < 0) {
+    if (flash_read(start, data, size) < 0) {
         free(data);
         if (error != nullptr) {
             *error = FLASHROM_ERR_READ_PART;
@@ -54,7 +129,7 @@ int RomFlash::write(int partition, uint8 *data) {
 
     int start = 0, size = 0;
 
-    if (flashrom_info(partition, &start, &size) != 0) {
+    if (flash_info(partition, &start, &size) != 0) {
         printf("FlashRom::write: FLASHROM_ERR_NO_PARTITION\n");
         return FLASHROM_ERR_NO_PARTITION;
     }
@@ -63,12 +138,12 @@ int RomFlash::write(int partition, uint8 *data) {
     printf("FlashRom::write(%i): start = 0x%08X, size = 0x%08X\n", partition, start, size);
 #endif
 
-    if (flashrom_delete(start) != 0) {
+    if (flash_delete(start) != 0) {
         printf("FlashRom::write: FLASHROM_ERR_DELETE_PART\n");
         return FLASHROM_ERR_DELETE_PART;
     }
 
-    if (flashrom_write(start, data, size) < 0) {
+    if (flash_write(start, data, size) < 0) {
         printf("FlashRom::write: FLASHROM_ERR_WRITE_PART\n");
         return FLASHROM_ERR_WRITE_PART;
     }
@@ -86,13 +161,13 @@ int RomFlash::findBlockAddress(int partid, int blockid) {
     int i;
 
     /* First, figure out where the partition is located. */
-    if (flashrom_info(partid, &start, &size) != 0) {
+    if (flash_info(partid, &start, &size) != 0) {
         printf("FlashRom::findBlockAddress: FLASHROM_ERR_NO_PARTITION\n");
         return FLASHROM_ERR_NO_PARTITION;
     }
 
     /* Verify the partition */
-    if (flashrom_read(start, magic, 18) < 0) {
+    if (flash_read(start, magic, 18) < 0) {
         printf("FlashRom::findBlockAddress: can't read part %d magic\n", partid);
         return FLASHROM_ERR_READ_PART;
     }
@@ -126,7 +201,7 @@ int RomFlash::findBlockAddress(int partid, int blockid) {
         return FLASHROM_ERR_NOMEM;
     }
 
-    if (flashrom_read(start + size - bmcnt, bitmap, bmcnt) < 0) {
+    if (flash_read(start + size - bmcnt, bitmap, bmcnt) < 0) {
         printf("FlashRom::findBlockAddress: can't read part %d bitmap\n", partid);
         free(bitmap);
         return FLASHROM_ERR_READ_BITMAP;
@@ -160,7 +235,7 @@ int RomFlash::findBlockAddress(int partid, int blockid) {
     for (; i > 0; i--) {
         /* Read the block; +1 because bitmap block zero is actually
            _user_ block zero, which is physical block 1. */
-        if (flashrom_read(start + (i + 1) * 64, buffer, 64) < 0) {
+        if (flash_read(start + (i + 1) * 64, buffer, 64) < 0) {
             printf("FlashRom::findBlockAddress: can't read part %d phys block %d\n", partid, i + 1);
             return FLASHROM_ERR_READ_BLOCK;
         }

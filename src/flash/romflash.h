@@ -13,6 +13,9 @@ class RomFlash {
 
 public:
 
+    // read the chip directly (without the bios)
+    static bool readChip(int start, void *data, int size);
+
     static uint8 *read(int *error, int partition);
 
     static int write(int partition, uint8 *data);

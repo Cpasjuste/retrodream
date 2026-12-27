@@ -17,4 +17,14 @@ namespace DebugStats {
     void videoStopped();
 }
 
+// written directly to the serial port: the last line shows what was running if the console freezes
+#if defined(__DREAMCAST__) && !defined(NDEBUG)
+#include <kos/dbgio.h>
+#define TRACE_START(fmt, ...) dbgio_printf("trace: " fmt "...", ##__VA_ARGS__)
+#define TRACE_END() dbgio_printf(" ok\n")
+#else
+#define TRACE_START(...)
+#define TRACE_END()
+#endif
+
 #endif //RETRODREAM_DEBUGSTATS_H
