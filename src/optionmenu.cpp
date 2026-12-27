@@ -126,7 +126,7 @@ bool OptionMenu::onInput(c2d::Input::Player *players) {
         auto option = configBox->getSelection();
         if (option != nullptr) {
             if (option->getId() == LaunchDs) {
-                RetroDream::getConfig()->set(RetroConfig::FilerPath, retroDream->getFiler()->getPath());
+                retroDream->getFiler()->savePosition();
                 setVisibility(Visibility::Hidden, true);
                 retroDream->warp();
                 RetroUtility::exec(retroDream->getIo()->getDsBinPath());
@@ -149,7 +149,7 @@ bool OptionMenu::onInput(c2d::Input::Player *players) {
                 SerialServer::run(retroDream);
             } else if (option->getId() == Reboot) {
 #ifdef __DREAMCAST__
-                retroDream->getConfig()->set(RetroConfig::FilerPath, retroDream->getFiler()->getPath());
+                retroDream->getFiler()->savePosition();
                 arch_reboot();
 #endif
             } else if (option->getId() == SkinSelect) {

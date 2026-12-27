@@ -164,11 +164,9 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape, NeonScene *n
 
     /// filers
     retroDebug("LOADING GAMES...");
-    std::string filerPath = retroConfig->get(RetroConfig::FilerPath);
     shape = skin->getShape(Skin::Id::FilerShape);
-    filer = new Filer(this, &shape, retroConfig->get(RetroConfig::FilerPath));
-    filer->getDir(filerPath);
-    filer->setSelection(retroConfig->getInt(RetroConfig::FilerItem));
+    filer = new Filer(this, &shape);
+    filer->restorePosition();
     Shape::add(filer);
 
     retroDebug("LOADING GAME MENU...");
@@ -430,7 +428,8 @@ void RetroDream::playSound(unsigned int keys) {
         UiSound::play(UiSound::Confirm);
     } else if (keys & Input::Button::B) {
         UiSound::play(UiSound::Back);
-    } else if (keys & (Input::Button::Up | Input::Button::Down | Input::Button::Left | Input::Button::Right)) {
+    } else if (keys & (Input::Button::Up | Input::Button::Down | Input::Button::Left | Input::Button::Right
+                       | Input::Button::LT | Input::Button::RT)) {
         // not for each line when scrolling quickly
         if (moveSoundClock.getElapsedTime().asMilliseconds() > 70) {
             moveSoundClock.restart();
@@ -468,8 +467,11 @@ bool RetroDream::onInput(c2d::Input::Player *players) {
         return C2DObject::onInput(players);
     }
 
-    if ((keys & Input::Button::Y) && (keys & Input::Button::LB) && (keys & Input::Button::RB)) {
+    if ((keys & Input::Button::Y) && (keys & Input::Button::LT) && (keys & Input::Button::RT)) {
         RetroUtility::screenshot(this, getIo()->getScreenshotPath());
+        // only one, even if the buttons are held
+        ignoreInput = true;
+        return true;
     } else if (keys & Input::Button::X && !optionMenu->isVisible()) {
         preview->unload();
         previewVideo->unload();
@@ -678,8 +680,7 @@ static void changeSkin(RetroIo *retroIo, const std::string &name) {
     printf("changeSkin: %s\n", name.c_str());
 
     // restore filer position after rebuild
-    retroConfig->set(RetroConfig::FilerPath, retroDream->getFiler()->getPath(), false);
-    retroConfig->setInt(RetroConfig::FilerItem, retroDream->getFiler()->getIndex(), false);
+    retroDream->getFiler()->savePosition(false);
     retroConfig->set(RetroConfig::SkinName, name);
 
     delete (retroDream);

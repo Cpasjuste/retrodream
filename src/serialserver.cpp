@@ -34,7 +34,7 @@ void SerialServer::autoStart(RetroDream *rd) {
 static void restart(RetroDream *rd, SerialPort *port, const uint8_t *exec, size_t size) {
     rd->getProgressBox()->setMessage(exec ? "\nSTARTING NEW BINARY..." : "\nREBOOTING...");
     rd->getRender()->flip(true, false);
-    RetroDream::getConfig()->set(RetroConfig::FilerPath, rd->getFiler()->getPath());
+    rd->getFiler()->savePosition();
     printf("SerialServer: %s (%u bytes)\n", exec ? "starting new binary" : "rebooting", (unsigned int) size);
     // waits for the end of the transmission
     port->stop();
@@ -134,7 +134,7 @@ void SerialServer::run(RetroDream *rd, bool autoStop) {
         // show the changes
         Filer *filer = rd->getFiler();
         int index = filer->getIndex();
-        if (!rd->getIo()->exist(filer->getPath())) {
+        if (filer->getList() == Filer::None && !rd->getIo()->exist(filer->getPath())) {
             index = 0;
             filer->getDir("/");
         } else {

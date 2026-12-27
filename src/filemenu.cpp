@@ -18,16 +18,33 @@ void FileMenu::setVisibility(c2d::Visibility visibility, bool tweenPlay) {
     if (visibility == Visibility::Visible) {
         config.getOptions()->clear();
         Filer::RetroFile f = retroDream->getFiler()->getSelection();
-        if (f.data.type == Io::Type::Directory) {
+        const Filer::List list = retroDream->getFiler()->getList();
+        if (f.isGame) {
+            config.addOption({"FAVORITE", f.isFavorite ? "REMOVE" : "ADD", Favorite});
+            if (list == Filer::Recent) {
+                config.addOption({"RECENT", "REMOVE", RemoveRecent});
+            }
+        }
+        if (f.data.type == Io::Type::Directory && f.list == Filer::None) {
             if (f.isGame) {
                 config.addOption({"BROWSE", "GO", Browse});
             } else if (RetroUtility::getVmuDevice(f.data.path) != nullptr) {
                 config.addOption({"BACKUP VMU", "GO", VmuBackup});
             }
         }
-        config.addOption({"COPY", "GO", Copy});
-        config.addOption({"PASTE", "GO", Paste});
-        config.addOption({"DELETE", "GO", Delete});
+        if (f.list == Filer::None && (list == Filer::None || f.isGame)) {
+            config.addOption({"COPY", "GO", Copy});
+        }
+        // the lists are not real directories
+        if (list == Filer::None) {
+            config.addOption({"PASTE", "GO", Paste});
+            if (f.list == Filer::None) {
+                config.addOption({"DELETE", "GO", Delete});
+            }
+        }
+        if (config.getOptions()->empty()) {
+            return;
+        }
         configBox->load(&config);
     }
 
@@ -44,6 +61,12 @@ bool FileMenu::onInput(c2d::Input::Player *players) {
             if (option->getId() == Browse) {
                 retroDream->getFiler()->getDir(retroDream->getFiler()->getSelection().data.path);
                 setVisibility(Visibility::Hidden, true);
+            } else if (option->getId() == Favorite) {
+                setVisibility(Visibility::Hidden, true);
+                retroDream->getFiler()->toggleFavorite();
+            } else if (option->getId() == RemoveRecent) {
+                setVisibility(Visibility::Hidden, true);
+                retroDream->getFiler()->removeRecent();
             } else if (option->getId() == VmuBackup) {
                 retroDream->getProgressBox()->setTitle("VMU BACKUP IN PROGRESS");
                 retroDream->getProgressBox()->setMessage("\nDOING RAW VMU BACKUP...");
@@ -123,6 +146,7 @@ bool FileMenu::onInput(c2d::Input::Player *players) {
                             res = (int) retroDream->getRender()->getIo()->removeFile(file.data.path);
                         }
                         if (res == 1) {
+                            retroDream->getFiler()->onDeleted(file.data.path);
                             setVisibility(Visibility::Hidden, true);
                             retroDream->getFiler()->getDir(retroDream->getFiler()->getPath());
                         } else {

@@ -35,6 +35,7 @@ Think of it as a friendly front-end for your Dreamcast library, and a cool alter
 - 🖼️ Box art and ROQ video previews
 - ⚙️ Per-game options, **100% compatible** with DreamShell presets
 - 🎨 The synthwave **NEON** skin, with an animated 3D background, or make your own
+- ⭐ Favorites and recently played games, at the top of the list
 - 🚀 Warp speed game launch, animated startup, and a sky following the console clock (dawn, sunset or night)
 - 🌃 Attract mode: when nobody is playing, your box arts fly through the valley
 - 🔊 Interface sounds, and the selected game on the VMU screen
@@ -73,7 +74,8 @@ A bootable disc image (`retrodream-x.x.x.cdi`) is also available on the releases
 |:---:|---|
 | **A** | Run game / enter directory |
 | **B** | Back |
-| **X** | File options (copy, paste, delete) |
+| **L** / **R** | Previous / next letter |
+| **X** | File options (favorites, copy, paste, delete) |
 | **Y** | Game options |
 | **START** | RetroDream options (screen size, time of day, attract mode, sounds, skins, DreamShell, region changer, reboot...) |
 | **Y** + **L** + **R** | Take a screenshot |

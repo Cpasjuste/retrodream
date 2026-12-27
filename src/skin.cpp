@@ -144,6 +144,7 @@ Skin::Skin(RetroIo *retroIo, const std::string &name)
     colors.addOption({"type_opt", Color{0, 200, 170}, ColorTypeOpt});
     colors.addOption({"type_iso", Color{255, 140, 40}, ColorTypeIso});
     colors.addOption({"type_dir", violet, ColorTypeDir});
+    colors.addOption({"favorite", green, ColorFavorite});
     colors.addOption({"dialog", panelSolid, ColorDialog});
     colors.addOption({"dialog_outline", magenta, ColorDialogOutline});
     colors.addOption({"dialog_text", lavender, ColorDialogText});

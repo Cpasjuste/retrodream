@@ -29,7 +29,8 @@ public:
         ScreenY,
         Sounds,
         AttractDelay,
-        TimeOfDay
+        TimeOfDay,
+        FilerList
     };
 
     explicit RetroConfig(RetroIo *io);

@@ -77,7 +77,8 @@ public:
         ColorCredits,
         ColorCreditsOutline,
         ColorCreditsText,
-        ColorCreditsAccent
+        ColorCreditsAccent,
+        ColorFavorite
     };
 
     // "effects" group options

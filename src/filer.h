@@ -8,8 +8,11 @@
 #include "cross2d/skeleton/sfml/Text.hpp"
 #include "skinrect.h"
 #include "retroio.h"
+#include "gamelist.h"
 
 class RetroDream;
+
+class LetterBox;
 
 // text which can be scrolled horizontally, clipped to a width
 class ScrollText : public c2d::Text {
@@ -91,6 +94,13 @@ public:
         std::vector<DirData> m_dirList;
     };
 
+    // lists of games, shown as directories
+    enum List {
+        None = 0,
+        Favorites,
+        Recent
+    };
+
     class RetroFile {
     public:
         RetroFile() = default;
@@ -104,6 +114,9 @@ public:
         std::string upperName;
         bool isGame = false;
         bool isVmu = false;
+        bool isFavorite = false;
+        // not a file: opens a list
+        List list = None;
     };
 
     enum FilerMode {
@@ -111,12 +124,36 @@ public:
         Game
     };
 
-    Filer(RetroDream *retroDream, Skin::CustomShape *shape, const std::string &path);
+    Filer(RetroDream *retroDream, Skin::CustomShape *shape);
 
+    ~Filer() override;
+
+    // directory, or list (see getPath)
     bool getDir(const std::string &path);
 
     // reload the current directory, keep the selected file if it's still there
     void refresh();
+
+    // current directory and selection, in the configuration
+    void savePosition(bool save = true);
+
+    void restorePosition();
+
+    // opened list, or None for a directory
+    List getList() const {
+        return list;
+    }
+
+    // add or remove the selected game
+    void toggleFavorite();
+
+    void removeRecent();
+
+    // to call when a file or directory was deleted
+    void onDeleted(const std::string &path);
+
+    // first game of the next (1) or previous (-1) letter
+    void jump(int direction);
 
     RetroFile getSelection();
 
@@ -134,7 +171,7 @@ public:
 
     void down();
 
-    void enter(int index);
+    void enter();
 
     void exit();
 
@@ -146,6 +183,7 @@ public:
 
     int getIndex() const;
 
+    // can be given to getDir, but it's not a real path if a list is opened
     std::string getPath() const;
 
     c2d::RectangleShape *getBlur() {
@@ -155,6 +193,18 @@ public:
 private:
 
     void updateLines();
+
+    void loadList();
+
+    // set the image and videos of a game
+    void setGame(RetroFile *file, const std::string &isoPath, const std::string &isoType);
+
+    // add the entries of the lists in the current directory
+    void addLists();
+
+    bool select(const std::string &filePath);
+
+    char getLetter(int index) const;
 
     void resetScroll();
 
@@ -173,7 +223,15 @@ private:
     std::string path;
     std::vector<RetroFile> files;
     std::vector<Line *> lines;
-    std::vector<int> item_index_prev;
+    GameList *favorites = nullptr;
+    GameList *recent = nullptr;
+    List list = None;
+    // directory from which the list was opened
+    std::string listParent;
+    // entries of the lists in the current directory
+    int listsIndex = 0;
+    int listsCount = 0;
+    LetterBox *letterBox = nullptr;
     Skin::CustomText skinFileText;
     Skin::CustomText skinDirText;
     RetroDream *retroDream = nullptr;

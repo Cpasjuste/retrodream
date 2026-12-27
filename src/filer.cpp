@@ -7,6 +7,7 @@
 #include "cross2d/c2d.h"
 #include "cross2d/skeleton/sfml/Utf.hpp"
 #include "main.h"
+#include "letterbox.h"
 #include "filer.h"
 #include "utility.h"
 #include "isoloader.h"
@@ -23,6 +24,11 @@ using namespace c2d;
 #define SCROLL_SPEED 60
 // layer drawn over the ui when a menu is opened: keep the list and the background visible
 #define BLUR_ALPHA 120
+// "paths" of the lists
+#define PATH_FAVORITES "FAVORITES:"
+#define PATH_RECENT "RECENT:"
+// max number of recently played games
+#define RECENT_MAX 20
 // horizontal margin of the lines text
 #define LINE_MARGIN 6
 
@@ -261,7 +267,7 @@ void Filer::DirCache::addData(const std::string &pathName, const std::string &ga
     m_dirList.push_back({pathName, gameName, gameType});
 }
 
-Filer::Filer(RetroDream *rd, Skin::CustomShape *shape, const std::string &path)
+Filer::Filer(RetroDream *rd, Skin::CustomShape *shape)
         : SkinRect(shape) {
 
     retroDream = rd;
@@ -309,9 +315,81 @@ Filer::Filer(RetroDream *rd, Skin::CustomShape *shape, const std::string &path)
     blurLayer->setVisibility(Visibility::Hidden);
     SkinRect::add(blurLayer);
 
+    // over the lines, below the "hide main rect" layer
+    letterBox = new LetterBox({shape->rect.width / 2, shape->rect.height / 2}, 132,
+                              retroDream->getRender()->getFont());
+    letterBox->setLayer(2);
+    SkinRect::add(letterBox);
+
+    favorites = new GameList(io, io->getDataPath() + "favorites.txt");
+    recent = new GameList(io, io->getDataPath() + "recent.txt", RECENT_MAX);
+
     // previews timer delay
     previewImageDelay = RetroDream::getConfig()->getInt(RetroConfig::PreviewImageDelay);
     previewVideoDelay = RetroDream::getConfig()->getInt(RetroConfig::PreviewVideoDelay);
+}
+
+Filer::~Filer() {
+    delete (favorites);
+    delete (recent);
+}
+
+void Filer::setGame(RetroFile *file, const std::string &isoPath, const std::string &isoType) {
+    file->isGame = true;
+    file->isoPath = isoPath;
+    file->isoType = isoType;
+    file->isFavorite = favorites->contains(isoPath);
+    // set medias path
+    const std::string mediaPath = io->getDataPath() + "medias/";
+    const std::string name = Utility::removeExt(isoPath.substr(isoPath.find_last_of('/') + 1));
+    file->preview = mediaPath + RetroDream::getConfig()->get(RetroConfig::PreviewImagePath) + "/" + name + ".png";
+    file->preview_video = mediaPath + RetroDream::getConfig()->get(RetroConfig::PreviewVideoPath) + "/" + name + ".roq";
+}
+
+void Filer::loadList() {
+    RetroFile parent;
+    parent.data = Io::File("..", "..", Io::Type::Directory, 0);
+    parent.upperName = "..";
+    files.push_back(parent);
+
+    for (const auto &game: (list == Favorites ? favorites : recent)->getGames()) {
+        // keep it in the list: it may be on a drive which is not connected
+        if (!io->exist(game.isoPath)) {
+            continue;
+        }
+        RetroFile file;
+        file.data = Io::File(game.path.substr(game.path.find_last_of('/') + 1), game.path,
+                             game.path == game.isoPath ? Io::Type::File : Io::Type::Directory, 0);
+        file.upperName = Utility::toUpper(file.data.name);
+        setGame(&file, game.isoPath, game.type);
+        files.push_back(file);
+    }
+
+    if (list == Favorites) {
+        std::sort(files.begin() + 1, files.end(), [](const RetroFile &a, const RetroFile &b) {
+            return a.upperName < b.upperName;
+        });
+    }
+}
+
+void Filer::addLists() {
+    // only where they are useful: at root, and with the games
+    if (path != "/" && std::none_of(files.begin(), files.end(), [](const RetroFile &f) { return f.isGame; })) {
+        return;
+    }
+
+    listsIndex = !files.empty() && files[0].data.name == ".." ? 1 : 0;
+    for (List id: {Favorites, Recent}) {
+        if ((id == Favorites ? favorites : recent)->getGames().empty()) {
+            continue;
+        }
+        RetroFile file;
+        file.list = id;
+        file.upperName = id == Favorites ? "FAVORITES" : "RECENT";
+        file.data = Io::File(file.upperName, id == Favorites ? PATH_FAVORITES : PATH_RECENT, Io::Type::Directory, 0);
+        files.insert(files.begin() + listsIndex + listsCount, file);
+        listsCount++;
+    }
 }
 
 bool Filer::getDir(const std::string &p) {
@@ -322,7 +400,24 @@ bool Filer::getDir(const std::string &p) {
 
     //printf("getDir(%s):\n", p.c_str());
 
+    letterBox->hide();
     files.clear();
+    listsIndex = listsCount = 0;
+
+    if (p == PATH_FAVORITES || p == PATH_RECENT) {
+        if (list == None) {
+            listParent = path;
+        }
+        list = p == PATH_FAVORITES ? Favorites : Recent;
+        path = p;
+        loadList();
+        // on the first game
+        setSelection(files.size() > 1 ? 1 : 0);
+        previewClock.restart();
+        return true;
+    }
+
+    list = None;
     path = p;
     if (path.size() > 1 && Utility::endsWith(path, "/")) {
         path = Utility::removeLastSlash(path);
@@ -346,34 +441,23 @@ bool Filer::getDir(const std::string &p) {
     // get cached information about directories (for faster directory listing with lot of games)
     DirCache dirCache = DirCache(retroDream->getIo(), path, &dirList);
 
-    std::string mediaPath = retroDream->getIo()->getDataPath() + "medias/";
-    std::string imagePath = RetroDream::getConfig()->get(RetroConfig::PreviewImagePath);
-    std::string videoPath = RetroDream::getConfig()->get(RetroConfig::PreviewVideoPath);
-
     for (auto const &fileData : dirList) {
         RetroFile file;
         file.data = fileData;
         file.upperName = Utility::toUpper(file.data.name);
         if (fileData.type == Io::Type::File) {
             if (RetroUtility::isGame(file.data.name)) {
-                file.isGame = true;
-                file.isoPath = file.data.path;
-                if (Utility::endsWith(file.isoPath, ".iso")) {
-                    file.isoType = "ISO";
-                } else if (Utility::endsWith(file.isoPath, ".cdi")) {
-                    file.isoType = "CDI";
-                } else if (Utility::endsWith(file.isoPath, ".gdi")) {
-                    file.isoType = "GDI";
+                std::string type;
+                if (Utility::endsWith(file.data.path, ".iso")) {
+                    type = "ISO";
+                } else if (Utility::endsWith(file.data.path, ".cdi")) {
+                    type = "CDI";
+                } else if (Utility::endsWith(file.data.path, ".gdi")) {
+                    type = "GDI";
                 }
-                // set medias path
-                std::string noExt = Utility::removeExt(file.data.name);
-                file.preview = mediaPath + imagePath + "/";
-                file.preview += noExt + ".png";
-                file.preview_video = mediaPath + videoPath + "/";
-                file.preview_video += noExt + ".roq";
+                setGame(&file, file.data.path, type);
             }
         } else if (fileData.type == Io::Type::Directory) {
-            std::string fileNameNoExt;
             DirData *dirData = dirCache.getData(fileData.name);
             if (dirData) {
                 // dir cache found...
@@ -381,7 +465,6 @@ bool Filer::getDir(const std::string &p) {
                 file.isGame = !dirData->gameType.empty();
                 file.isoPath = file.isGame ? fileData.path + "/" + dirData->gameName : "";
                 file.isoType = dirData->gameType;
-                fileNameNoExt = Utility::removeExt(dirData->gameName);
             } else {
                 // dir cache not found...
                 //printf("getDirList: not cached: %s\n", fileData.name.c_str());
@@ -411,7 +494,6 @@ bool Filer::getDir(const std::string &p) {
                     }
                     if (file.isGame) {
                         file.isoPath = gameFile.path;
-                        fileNameNoExt = Utility::removeExt(gameFile.name);
                     }
                 }
 
@@ -419,11 +501,7 @@ bool Filer::getDir(const std::string &p) {
             }
 
             if (file.isGame) {
-                // set medias path
-                file.preview = mediaPath + imagePath + "/";
-                file.preview += fileNameNoExt + ".png";
-                file.preview_video = mediaPath + videoPath + "/";
-                file.preview_video += fileNameNoExt + ".roq";
+                setGame(&file, file.isoPath, file.isoType);
             }
         }
 
@@ -431,6 +509,7 @@ bool Filer::getDir(const std::string &p) {
     }
 
     dirCache.save();
+    addLists();
     setSelection(0);
     previewClock.restart();
 
@@ -439,13 +518,137 @@ bool Filer::getDir(const std::string &p) {
 
 void Filer::refresh() {
 
-    std::string name = getSelection().data.name;
+    const std::string selected = getSelection().data.path;
+    const int index = getIndex();
     getDir(path);
+    if (!select(selected)) {
+        setSelection(std::min(index, (int) files.size() - 1));
+    }
+}
+
+bool Filer::select(const std::string &filePath) {
     for (size_t i = 0; i < files.size(); i++) {
-        if (files[i].data.name == name) {
+        if (files[i].data.path == filePath) {
             setSelection((int) i);
-            break;
+            return true;
         }
+    }
+    return false;
+}
+
+void Filer::savePosition(bool save) {
+    // the lists may be added or removed until the next start: don't count them
+    std::string directory = path;
+    int index = getIndex();
+    if (list != None) {
+        directory = listParent;
+    } else if (index >= listsIndex + listsCount) {
+        index -= listsCount;
+    } else if (index > listsIndex) {
+        index = listsIndex;
+    }
+
+    RetroConfig *config = RetroDream::getConfig();
+    config->set(RetroConfig::FilerPath, directory, false);
+    config->setInt(RetroConfig::FilerList, list, false);
+    config->setInt(RetroConfig::FilerItem, index, save);
+}
+
+void Filer::restorePosition() {
+    RetroConfig *config = RetroDream::getConfig();
+    const int index = config->getInt(RetroConfig::FilerItem);
+    const int id = config->getInt(RetroConfig::FilerList);
+
+    getDir(config->get(RetroConfig::FilerPath));
+    if (id == Favorites || id == Recent) {
+        getDir(id == Favorites ? PATH_FAVORITES : PATH_RECENT);
+        setSelection(index);
+    } else {
+        setSelection(index >= listsIndex ? index + listsCount : index);
+    }
+}
+
+void Filer::toggleFavorite() {
+    RetroFile *file = getSelectionPtr();
+    if (!file || !file->isGame) {
+        return;
+    }
+
+    const bool wasEmpty = favorites->getGames().empty();
+    const std::string name = file->upperName;
+    const bool add = !file->isFavorite;
+    const bool saved = add ? favorites->add({file->isoType, file->data.path, file->isoPath})
+                           : favorites->remove(file->isoPath);
+    file->isFavorite = add;
+    if (list == Favorites || (list == None && wasEmpty != favorites->getGames().empty())) {
+        // the content of the list changed
+        refresh();
+    } else {
+        updateLines();
+    }
+
+    if (saved) {
+        retroDream->showSuccess(add ? "ADDED TO FAVORITES" : "REMOVED FROM FAVORITES", name);
+    } else {
+        retroDream->showStatus("FAVORITES", "COULD NOT SAVE THE FAVORITES");
+    }
+}
+
+void Filer::removeRecent() {
+    RetroFile *file = getSelectionPtr();
+    if (list == Recent && file && file->isGame) {
+        recent->remove(file->isoPath);
+        refresh();
+    }
+}
+
+void Filer::onDeleted(const std::string &p) {
+    favorites->removePath(p);
+    recent->removePath(p);
+}
+
+char Filer::getLetter(int index) const {
+    const RetroFile &file = files.at(index);
+    if (file.list != None || file.data.name == ".." || file.upperName.empty()) {
+        return 0;
+    }
+    const char c = file.upperName[0];
+    return c >= 'A' && c <= 'Z' ? c : '#';
+}
+
+void Filer::jump(int direction) {
+    const int count = (int) files.size();
+    int index = getIndex();
+    if (index < 0 || index >= count) {
+        return;
+    }
+
+    if (direction > 0) {
+        const char letter = getLetter(index);
+        while (index < count && getLetter(index) == letter) {
+            index++;
+        }
+        if (index >= count) {
+            // back to the first letter
+            index = 0;
+        }
+        while (index < count - 1 && !getLetter(index)) {
+            index++;
+        }
+    } else {
+        // start of this letter, or of the previous one if we are already there
+        index--;
+        if (index < 0 || !getLetter(index)) {
+            index = count - 1;
+        }
+        while (index > 0 && getLetter(index) && getLetter(index - 1) == getLetter(index)) {
+            index--;
+        }
+    }
+
+    if (getLetter(index)) {
+        setSelection(index);
+        letterBox->show(getLetter(index));
     }
 }
 
@@ -467,11 +670,15 @@ void Filer::updateLines() {
             lines[i]->setVisibility(Visibility::Hidden);
         } else {
             // set file
-            Filer::RetroFile file = files[file_index + i];
+            const Filer::RetroFile &file = files[file_index + i];
             lines[i]->setVisibility(Visibility::Visible);
             lines[i]->setString(file.upperName);
-            lines[i]->getText()->setFillColor(file.data.type == Io::Type::File ?
-                                              skinFileText.color : skinDirText.color);
+            if (file.isFavorite || file.list != None) {
+                lines[i]->getText()->setFillColor(RetroDream::getSkin()->getColor(Skin::ColorFavorite));
+            } else {
+                lines[i]->getText()->setFillColor(file.data.type == Io::Type::File ?
+                                                  skinFileText.color : skinDirText.color);
+            }
             // set highlight position and color
             if ((int) i == highlight_index) {
                 // handle highlight
@@ -497,11 +704,13 @@ void Filer::updateLines() {
                     retroDream->getHelpBox()->setString(HelpBox::HelpButton::A, "RUN GAME");
                     retroDream->getHelpBox()->setString(HelpBox::HelpButton::Y, "GAME OPTIONS");
                 } else {
-                    retroDream->getHeader()->setStringLeft(Utility::toUpper(file.data.path));
+                    retroDream->getHeader()->setStringLeft(file.list != None ? file.upperName
+                                                                             : Utility::toUpper(file.data.path));
                     retroDream->getHeader()->setStringRight(file.data.type == Io::Type::File ? "FIL" : "DIR");
                     retroDream->getHeader()->setStringRightColor(RetroDream::getSkin()->getColor(Skin::ColorTypeDir));
                     // help buttons
-                    retroDream->getHelpBox()->setString(HelpBox::HelpButton::A, "ENTER DIRECTORY");
+                    retroDream->getHelpBox()->setString(HelpBox::HelpButton::A,
+                                                         file.list != None ? "OPEN LIST" : "ENTER DIRECTORY");
                     retroDream->getHelpBox()->setString(HelpBox::HelpButton::Y, "UNUSED");
                 }
             }
@@ -515,52 +724,43 @@ void Filer::updateLines() {
     }
 }
 
-void Filer::enter(int index) {
+void Filer::enter() {
 
-    RetroFile file = getSelection();
-    bool success;
+    const RetroFile file = getSelection();
 
     if (file.data.name == "..") {
         exit();
-        return;
-    }
-
-    if (path == "/") {
-        success = getDir(path + file.data.name);
+    } else if (file.list != None) {
+        getDir(file.data.path);
+    } else if (path == "/") {
+        getDir(path + file.data.name);
     } else {
-        success = getDir(path + "/" + file.data.name);
-    }
-    if (success) {
-        item_index_prev.push_back(index);
-        setSelection(file_index);
+        getDir(path + "/" + file.data.name);
     }
 }
 
 void Filer::exit() {
 
-    std::string p = path;
-
-    if (p == "/" || p.find('/') == std::string::npos) {
+    const std::string previous = path;
+    if (list != None) {
+        getDir(listParent);
+        select(previous);
         return;
     }
 
-    while (p.back() != '/') {
-        p.erase(p.size() - 1);
+    const size_t slash = path.find_last_of('/');
+    if (path == "/" || slash == std::string::npos) {
+        return;
     }
 
-    if (p.size() > 1 && Utility::endsWith(p, "/")) {
-        p.erase(p.size() - 1);
-    }
-
-    if (getDir(p)) {
-        if (!item_index_prev.empty()) {
-            int last = (int) item_index_prev.size() - 1;
-            if (item_index_prev[last] < (int) files.size()) {
-                file_index = item_index_prev[last];
-            }
-            item_index_prev.erase(item_index_prev.end() - 1);
+    // back on the directory we come from
+    getDir(slash == 0 ? "/" : path.substr(0, slash));
+    const std::string name = previous.substr(slash + 1);
+    for (size_t i = 0; i < files.size(); i++) {
+        if (files[i].list == None && files[i].data.name == name) {
+            setSelection((int) i);
+            break;
         }
-        setSelection(file_index);
     }
 }
 
@@ -787,13 +987,23 @@ bool Filer::onInput(c2d::Input::Player *players) {
         setSelection(getIndex() + getMaxLines());
     } else if (keys & Input::Button::Left) {
         setSelection(getIndex() - getMaxLines());
+    } else if ((keys & Input::Button::LT) && (keys & Input::Button::RT)) {
+        // screenshot shortcut, see RetroDream::onInput
+    } else if (keys & Input::Button::LT) {
+        jump(-1);
+    } else if (keys & Input::Button::RT) {
+        jump(1);
     } else if (keys & Input::Button::A) {
         RetroFile file = getSelection();
         Io::Type type = file.data.type;
         if (file.isGame) {
+            recent->add({file.isoType, file.data.path, file.isoPath});
+            if (list == Recent) {
+                // it's now the first one
+                refresh();
+            }
             // save last path
-            RetroDream::getConfig()->set(RetroConfig::FilerPath, path, false);
-            RetroDream::getConfig()->setInt(RetroConfig::FilerItem, getIndex(), true);
+            savePosition();
             IsoLoader::run(retroDream, file.isoPath);
         } else if (type == Io::Type::Directory) {
             if (file.data.path == "/cd" && GDPlay::isGame()) {
@@ -801,14 +1011,14 @@ bool Filer::onInput(c2d::Input::Player *players) {
                                                             "DO YOU WANT TO RUN THIS GDROM OR BROWSE IT ?",
                                                             "RUN", "BROWSE");
                 if (ret == MessageBox::RIGHT) {
-                    enter(getIndex());
+                    enter();
                 } else {
                     retroDream->warp();
                     GDPlay::run(retroDream);
                     retroDream->unwarp();
                 }
             } else {
-                enter(getIndex());
+                enter();
             }
         } else if (RetroUtility::isElf(file.data.name)) {
             retroDream->warp();

@@ -14,7 +14,9 @@ public:
         Copy,
         Paste,
         Delete,
-        VmuBackup
+        VmuBackup,
+        Favorite,
+        RemoveRecent
     };
 
     explicit FileMenu(RetroDream *rd, Skin::CustomShape *shape);
