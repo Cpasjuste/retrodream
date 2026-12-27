@@ -21,6 +21,8 @@ using namespace c2d;
 #define SCROLL_DELAY 3000
 #define SCROLL_END_DELAY 2000
 #define SCROLL_SPEED 60
+// layer drawn over the ui when a menu is opened: keep the list and the background visible
+#define BLUR_ALPHA 120
 // horizontal margin of the lines text
 #define LINE_MARGIN 6
 
@@ -303,7 +305,7 @@ Filer::Filer(RetroDream *rd, Skin::CustomShape *shape, const std::string &path)
                                     retroDream->getRender()->getSize().y + 64});
     blurLayer->setFillColor(RetroDream::getSkin()->getColor(Skin::ColorBlur));
     blurLayer->setLayer(3);
-    blurLayer->add(new TweenAlpha(0, 230, 0.3));
+    blurLayer->add(new TweenAlpha(0, BLUR_ALPHA, 0.3f));
     blurLayer->setVisibility(Visibility::Hidden);
     SkinRect::add(blurLayer);
 
