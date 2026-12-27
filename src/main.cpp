@@ -16,6 +16,7 @@
 #include "backgroundtex.h"
 #include "debugstats.h"
 #include "vmu.h"
+#include "effects.h"
 #include "serialport.h"
 #include "serialserver.h"
 
@@ -37,18 +38,55 @@ static Renderer *render = nullptr;
 static RetroDream *retroDream = nullptr;
 static RetroConfig *retroConfig = nullptr;
 static Skin *skin = nullptr;
+// created once, persist across skin changes
 static c2d::Text *debugText = nullptr;
+static NeonScene *neonScene = nullptr;
 
-RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_shape) {
+// position of the sun when the ui is hidden
+#define CENTER_ALONE 320.0f
+// startup animation: when the ui appears (seconds)
+#define INTRO_UI_TIME 1.8f
+#define WARP_DURATION 1.25f
+
+// startup: the grid is lit line by line while loading
+class LoadingScreen : public Rectangle {
+
+public:
+
+    // number of "retroDebug" calls during the startup, more or less
+    static const int STEPS = 16;
+
+    LoadingScreen(NeonScene *s, const Vector2f &size) : Rectangle(size), scene(s) {}
+
+    void next() {
+        step++;
+    }
+
+    void onDraw(Transform &transform, bool draw) override {
+        progress += (fx::clamp01((float) step / STEPS) * 0.8f - progress) * 0.35f;
+        if (draw) {
+            scene->setCenter(CENTER_ALONE);
+            scene->setIntro(progress, 0, 0);
+            scene->draw();
+        }
+        Rectangle::onDraw(transform, draw);
+    }
+
+    float progress = 0;
+
+private:
+
+    NeonScene *scene;
+    int step = 0;
+};
+
+static LoadingScreen *loadingScreen = nullptr;
+
+RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape, NeonScene *neon, bool intro)
+        : SkinRect(_shape), whiteVertices(PrimitiveType::TriangleStrip) {
     render = r;
     Vector2f size = SkinRect::getSize();
 
-    // debug text (created once, persists across skin changes)
-    if (debugText == nullptr) {
-        debugText = new Text("LOADING...", FONT_SIZE);
-        debugText->setOrigin(Origin::BottomLeft);
-        render->add(debugText);
-    }
     debugText->setFillColor(skin->getColor(Skin::ColorDebugText));
     debugText->setPosition(16, size.y - 16);
     debugText->setVisibility(Visibility::Visible);
@@ -74,7 +112,9 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_
         }
     } else if (skin->getInt(Skin::Id::BackgroundShape, "scene") == 1) {
         /// 3d background (drawn before us, see onDraw)
-        scene = new NeonScene(render->getSize(), render->getIo()->getRomFsPath() + "skin/neon_grid.png");
+        scene = neon;
+        artCards = new ArtCards(scene, render->getIo(), getIo()->getDataPath() + "medias/"
+                                                        + retroConfig->get(RetroConfig::PreviewImagePath) + "/");
     }
 
     /// header text
@@ -88,8 +128,9 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_
     std::string logoPath = skin->getImagePath(Skin::Id::LogoShape, "image");
     if (logoPath == render->getIo()->getRomFsPath() + "skin/neon_logo.png") {
         // built-in logo: animated
-        logo = new NeonLogo(shape.rect, logoPath);
+        logo = neonLogo = new NeonLogo(shape.rect, logoPath);
         logo->setOrigin(shape.origin);
+        logoPosition = logo->getPosition();
         Shape::add(logo);
     } else {
         auto logoTex = new C2DTexture(logoPath.empty() ? render->getIo()->getRomFsPath() + "skin/splash.png" : logoPath);
@@ -116,6 +157,7 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_
 
     /// preview box (video)
     retroDebug("LOADING PREVIEW VIDEO BOX...");
+    UiSound::init();
     shape = skin->getShape(Skin::Id::PreviewVideoShape);
     previewVideo = new PreviewVideo(this, &shape);
     Shape::add(previewVideo);
@@ -152,7 +194,8 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_
     Shape::add(screenMenu);
 
     retroDebug("LOADING OPTIONS MENU...");
-    optionMenu = new OptionMenu(this, &shape);
+    Skin::CustomShape optionShape = OptionMenu::getShape(shape, render->getSize());
+    optionMenu = new OptionMenu(this, &optionShape);
     Shape::add(optionMenu);
 
     retroDebug("LOADING CREDITS...");
@@ -203,13 +246,222 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_
     render->getInput()->setRepeatDelay(inputDelay);
     timer.restart();
 
+    // the preview boxes are not needed there: they are hidden when the panels are moving
+    frameColor = getOutlineColor();
+    addPanel(header, nullptr, {0, -90});
+    addPanel(filer, filer, {-size.x * 0.75f, 0});
+    addPanel(helpBox, helpBox, {size.x * 0.5f, 60});
+    sceneCenter = scene ? CENTER_ALONE : NeonScene::SUN_CENTER_X;
+    applyOptions();
+    mode = intro && scene && neonLogo ? Mode::Intro : Mode::Ui;
+    updatePanels();
+
     retroDebug("ALMOST DONE...");
     // the debug text is drawn behind us, hide it so it doesn't show through translucent skins
     debugText->setVisibility(Visibility::Hidden);
 }
 
+void RetroDream::addPanel(C2DObject *rect, SkinRect *skinRect, const Vector2f &direction) {
+    Vector2f center;
+    if (skinRect) {
+        const Vector2f size = skinRect->getSize();
+        center = skinRect->getTransform().transformPoint(size.x / 2, size.y / 2);
+    }
+    panels.push_back({rect, skinRect, rect->getPosition(), center, direction});
+}
+
+// 3d rotation while they are flying, one after the other
+void RetroDream::updatePanels() {
+    const float delay = 0.18f, count = (float) panels.size();
+    // screen border
+    Color border = frameColor;
+    border.a = (uint8_t) ((float) frameColor.a * fx::smooth(panelsRatio));
+    setOutlineColor(border);
+    for (size_t i = 0; i < panels.size(); i++) {
+        const Panel &panel = panels[i];
+        const float away = 1 - fx::easeOut(panelsRatio * (1 + delay * (count - 1)) - delay * (float) i);
+        panel.rect->setPosition(panel.position.x + panel.direction.x * away,
+                                panel.position.y + panel.direction.y * away);
+        if (panel.skinRect) {
+            panel.skinRect->setRotation3d(away * (panel.direction.x < 0 ? 0.9f : -0.9f), panel.center);
+        }
+    }
+}
+
+bool RetroDream::isUiReady() const {
+    return mode == Mode::Ui && panelsRatio >= 1;
+}
+
+void RetroDream::applyOptions() {
+    UiSound::setEnabled(retroConfig->getInt(RetroConfig::Sounds) != 0);
+    attractDelay = retroConfig->getInt(RetroConfig::AttractDelay);
+    if (scene) {
+        const int time = retroConfig->getInt(RetroConfig::TimeOfDay);
+        scene->setTimeOfDay(time >= NeonScene::Auto && time <= NeonScene::Night ?
+                            (NeonScene::TimeOfDay) time : NeonScene::Auto);
+    }
+}
+
+void RetroDream::setMode(Mode value) {
+    mode = value;
+    modeTime = 0;
+    idleClock.restart();
+    if (mode == Mode::Attract || mode == Mode::Warp) {
+        preview->unload();
+        previewVideo->unload();
+    }
+    if (artCards) {
+        artCards->setActive(mode == Mode::Attract);
+    }
+    if (scene) {
+        scene->setAlone(mode == Mode::Attract);
+    }
+}
+
+void RetroDream::updateMode(unsigned int keys) {
+    const float delta = std::min(modeClock.restart().asSeconds(), 0.1f);
+    modeTime += delta;
+
+    if (keys == 0) {
+        ignoreInput = false;
+    } else if (keys != Input::Button::Delay) {
+        idleClock.restart();
+    }
+
+    // attract mode: only from the list
+    const bool dialog = progressBox->isVisible() || messageBox->isVisible();
+    if (dialog && mode == Mode::Attract) {
+        // opened without any input (serial client)
+        setMode(Mode::Ui);
+    }
+    if (dialog || optionMenu->isVisible() || presetMenu->isVisible() || fileMenu->isVisible()
+        || systemMenu->isVisible() || regionFreeMenu->isVisible() || screenMenu->isVisible()
+        || credits->isVisible() || !isUiReady()) {
+        idleClock.restart();
+    } else if (scene && attractDelay > 0 && idleClock.getElapsedTime().asSeconds() > (float) attractDelay) {
+        setMode(Mode::Attract);
+    }
+
+    float white = 0;
+    if (mode == Mode::Intro) {
+        // the first rows are already lit (see LoadingScreen)
+        scene->setIntro(0.8f + modeTime * 0.6f, fx::easeOut((modeTime - 0.1f) / 1.3f), fx::smooth(modeTime / 1.1f));
+        neonLogo->setReveal((modeTime - 0.65f) / 0.95f, (modeTime - 1.15f) / 0.75f);
+        if (modeTime > INTRO_UI_TIME) {
+            scene->setIntro(1, 1, 1);
+            neonLogo->setReveal(1, 1);
+            setMode(Mode::Ui);
+        }
+    } else if (mode == Mode::Warp) {
+        const float t = fx::clamp01(modeTime / (WARP_DURATION - 0.15f));
+        if (scene) {
+            scene->setWarp(t * t);
+        }
+        if (neonLogo) {
+            neonLogo->setZoom(1 + 5 * t * t * t, 1.35f - t * 1.6f);
+        }
+        white = fx::smooth((t - 0.55f) / 0.45f);
+    }
+    whiteRatio = white;
+
+    // panels
+    const float ratio = fx::approach(panelsRatio, mode == Mode::Ui ? 1 : 0, delta / (mode == Mode::Warp ? 0.5f : 0.75f));
+    if (ratio != panelsRatio) {
+        panelsRatio = ratio;
+        updatePanels();
+    }
+
+    // the sun goes to the middle of the screen, then from one side to the other
+    if (scene) {
+        const float target = mode == Mode::Ui ? NeonScene::SUN_CENTER_X :
+                             mode == Mode::Attract ? CENTER_ALONE + 70 * std::sin(modeTime * 0.13f) : CENTER_ALONE;
+        sceneCenter += (target - sceneCenter) * (1 - std::exp(-delta * 4));
+        if (std::fabs(target - sceneCenter) < 0.4f) {
+            sceneCenter = target;
+        }
+        scene->setCenter(sceneCenter);
+        if (neonLogo) {
+            logo->setPosition(logoPosition.x + sceneCenter - NeonScene::SUN_CENTER_X, logoPosition.y);
+        }
+        artCards->update(delta);
+
+        // follow the list
+        const int index = filer->getIndex();
+        if (filerPath != filer->getPath()) {
+            filerPath = filer->getPath();
+        } else if (index != filerIndex && isUiReady()) {
+            scene->push(index - filerIndex);
+        }
+        filerIndex = index;
+    }
+
+    // controller screen, not when the memory card may be in use
+    if (!dialog) {
+        Filer::RetroFile *file = isUiReady() ? filer->getSelectionPtr() : nullptr;
+        vmu_update(file && file->isGame ? file->data.name : "", previewVideo->isVisible());
+    }
+}
+
+void RetroDream::warp() {
+    setMode(Mode::Warp);
+    if (artCards) {
+        // nothing must be running when the game is started
+        artCards->stop();
+    }
+    UiSound::play(UiSound::Warp);
+    while (modeTime < WARP_DURATION) {
+        render->flip(true, false);
+    }
+}
+
+void RetroDream::unwarp() {
+    if (scene) {
+        scene->setWarp(0);
+    }
+    if (neonLogo) {
+        neonLogo->setZoom(1, 1);
+    }
+    setMode(Mode::Ui);
+    ignoreInput = true;
+}
+
+void RetroDream::playSound(unsigned int keys) {
+    if (keys & (Input::Button::A | Input::Button::X | Input::Button::Y | Input::Button::Start)) {
+        UiSound::play(UiSound::Confirm);
+    } else if (keys & Input::Button::B) {
+        UiSound::play(UiSound::Back);
+    } else if (keys & (Input::Button::Up | Input::Button::Down | Input::Button::Left | Input::Button::Right)) {
+        // not for each line when scrolling quickly
+        if (moveSoundClock.getElapsedTime().asMilliseconds() > 70) {
+            moveSoundClock.restart();
+            UiSound::play(UiSound::Move);
+        }
+    }
+}
+
 bool RetroDream::onInput(c2d::Input::Player *players) {
     unsigned int keys = players[0].buttons;
+
+    if (keys & Input::Button::Quit) {
+        quit = true;
+        return true;
+    }
+
+    // any button skips the startup, or leaves the attract mode
+    if (mode != Mode::Ui) {
+        if (mode == Mode::Intro) {
+            modeTime = INTRO_UI_TIME;
+        } else if (mode == Mode::Attract) {
+            setMode(Mode::Ui);
+        }
+        ignoreInput = true;
+        return true;
+    }
+    if (ignoreInput) {
+        return true;
+    }
+
+    playSound(keys);
 
     if (systemMenu->isVisible() || regionFreeMenu->isVisible() || screenMenu->isVisible() || credits->isVisible()
         || progressBox->isVisible() || messageBox->isVisible()) {
@@ -244,10 +496,6 @@ bool RetroDream::onInput(c2d::Input::Player *players) {
                                   Visibility::Hidden : Visibility::Visible, true);
     }
 
-    if (keys & Input::Button::Quit) {
-        quit = true;
-    }
-
     return C2DObject::onInput(players);
 }
 
@@ -274,6 +522,9 @@ void RetroDream::onUpdate() {
             timer.restart();
         }
     }
+
+    updateMode(keys);
+    preview->setLightLoop(!previewVideo->isVisible());
 
     // the logo is behind the preview image: don't draw it, once the preview animation is done
     if (!preview->isVisible()) {
@@ -310,7 +561,7 @@ void RetroDream::onUpdate() {
     }
 
     // gd play
-    if (gdCheckClock.getElapsedTime().asSeconds() > 5) {
+    if (isUiReady() && gdCheckClock.getElapsedTime().asSeconds() > 5) {
         bool loaded = GDPlay::isLoaded();
         GDPlay::check(this);
         // show or hide "cd"
@@ -332,13 +583,37 @@ void RetroDream::onUpdate() {
 void RetroDream::onDraw(c2d::Transform &transform, bool draw) {
     if (draw && scene) {
         scene->draw();
+        artCards->draw();
     }
 
-    SkinRect::onDraw(transform, draw);
+    if (draw && scene && neonLogo && panelsRatio <= 0) {
+        // the ui is out of the screen: only draw the logo
+        SkinRect::onDraw(transform, false);
+        Transform combined = transform * getTransform();
+        neonLogo->onDraw(combined, true);
+    } else {
+        SkinRect::onDraw(transform, draw);
+    }
+
+    if (draw && whiteRatio > 0) {
+        const Vector2f size = render->getSize();
+        const Color color = {255, 255, 255, (uint8_t) (255 * whiteRatio)};
+        whiteVertices.clear();
+        whiteVertices.append({{0, 0}, color});
+        whiteVertices.append({{size.x, 0}, color});
+        whiteVertices.append({{0, size.y}, color});
+        whiteVertices.append({{size.x, size.y}, color});
+        whiteVertices.update();
+        Transform identity = Transform::Identity;
+        c2d_renderer->draw(&whiteVertices, identity, nullptr);
+    }
 }
 
 RetroDream::~RetroDream() {
-    delete (scene);
+    // waits for its loading thread
+    delete (artCards);
+    // before the audio driver is stopped (see PreviewVideo)
+    UiSound::shutdown();
 }
 
 RetroConfig *RetroDream::getConfig() {
@@ -382,15 +657,19 @@ void retroDebug(const char *fmt, ...) {
         va_end(args);
 
         debugText->setString(Utility::toUpper(buffer));
+        if (loadingScreen) {
+            loadingScreen->next();
+            render->flip();
+        }
         render->flip();
     }
 }
 
-static void createRetroDream() {
+static void createRetroDream(bool intro) {
     Skin::CustomShape shape = skin->getShape(Skin::Id::BackgroundShape);
     // clear color is visible while (re)building the ui
     render->setClearColor(shape.color);
-    retroDream = new RetroDream(render, &shape);
+    retroDream = new RetroDream(render, &shape, neonScene, intro);
     render->add(retroDream);
 }
 
@@ -408,7 +687,7 @@ static void changeSkin(RetroIo *retroIo, const std::string &name) {
     delete (skin);
     skin = new Skin(retroIo, name);
 
-    createRetroDream();
+    createRetroDream(false);
     retroDream->getOptionMenu()->setVisibility(Visibility::Visible, true);
     ((OptionMenu *) retroDream->getOptionMenu())->selectSkin();
     retroDream->showSuccess("SKIN", Skin::getDisplayName(name) + " SKIN LOADED");
@@ -442,23 +721,25 @@ int main(int argc, char *argv[]) {
     /// vmu
     vmu_draw_version();
 
-    /// splash
-    auto splash = new C2DRectangle({0, 0, render->getSize().x, render->getSize().y});
-    splash->setFillColor(Color::White);
-    render->add(splash);
-    auto splashTex = new C2DTexture(render->getIo()->getRomFsPath() + "skin/splash.png");
-    auto splashSprite = new Sprite(splashTex, {0, 0, (int) splashTex->getSize().x, (int) splashTex->getSize().y});
-    splashSprite->setOrigin(Origin::Center);
-    splashSprite->setPosition((float) render->getSize().x / 2, (float) render->getSize().y / 2);
-    render->add(splashSprite);
+    /// startup screen
+    render->setClearColor({2, 1, 8});
+    neonScene = new NeonScene(render->getSize(), render->getIo()->getRomFsPath() + "skin/neon_grid.png");
+    loadingScreen = new LoadingScreen(neonScene, render->getSize());
+    render->add(loadingScreen);
     render->flip();
-    /// splash
 
     /// font (created once: renderer deletes the previous font on change, texts would keep a dangling pointer)
     auto font = new BMFont();
     font->loadFromFile(render->getIo()->getRomFsPath() + "skin/future.fnt");
     font->setOffset({0, 1});
     render->setFont(font);
+
+    /// loading text (color updated by the skin)
+    debugText = new Text("LOADING...", FONT_SIZE);
+    debugText->setOrigin(Origin::BottomLeft);
+    debugText->setPosition(16, render->getSize().y - 16);
+    debugText->setFillColor({70, 225, 255});
+    render->add(debugText);
 
 #ifdef __DREAMCAST__
     retroDebug("MOUNTING HDD...");
@@ -500,12 +781,12 @@ int main(int argc, char *argv[]) {
 #endif
 
     /// main rect
-    createRetroDream();
+    createRetroDream(true);
 
-    /// cleanup splash
-    delete (splashSprite);
-    delete (splashTex);
-    delete (splash);
+    /// cleanup startup screen
+    delete (loadingScreen);
+    loadingScreen = nullptr;
+    UiSound::play(UiSound::Start);
 
 #ifdef __DREAMCAST__
     cdrom_spin_down();
@@ -530,6 +811,7 @@ int main(int argc, char *argv[]) {
     // the renderer would delete it after its own cleanup (threads using a partially destroyed renderer)
     delete (retroDream);
     retroDream = nullptr;
+    delete (neonScene);
     delete (render);
 
 #ifdef __DREAMCAST__

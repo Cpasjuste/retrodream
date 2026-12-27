@@ -24,6 +24,8 @@
 #include "gdplay.h"
 #include "neonscene.h"
 #include "neonlogo.h"
+#include "artcards.h"
+#include "uisound.h"
 
 void retroDebug(const char *fmt, ...);
 
@@ -31,7 +33,8 @@ class RetroDream : public SkinRect {
 
 public:
 
-    explicit RetroDream(c2d::Renderer *renderer, Skin::CustomShape *shape);
+    // scene: only used if the skin needs it. intro: play the startup animation
+    explicit RetroDream(c2d::Renderer *renderer, Skin::CustomShape *shape, NeonScene *scene, bool intro);
 
     ~RetroDream() override;
 
@@ -116,9 +119,48 @@ public:
 
     std::string getSkinRequest() const;
 
+    // animation before starting a game or a program: returns when the screen is white
+    void warp();
+
+    // the game could not be started: back to the ui
+    void unwarp();
+
+    // false during the startup, the attract mode...
+    bool isUiReady() const;
+
+    // interface options changed
+    void applyOptions();
+
     bool quit = false;
 
 private:
+
+    enum class Mode {
+        Intro,
+        Ui,
+        Attract,
+        Warp
+    };
+
+    // flies in and out of the screen
+    struct Panel {
+        c2d::C2DObject *rect;
+        // same as rect, null if it can't be rotated
+        SkinRect *skinRect;
+        c2d::Vector2f position;
+        c2d::Vector2f center;
+        c2d::Vector2f direction;
+    };
+
+    void addPanel(c2d::C2DObject *rect, SkinRect *skinRect, const c2d::Vector2f &direction);
+
+    void setMode(Mode mode);
+
+    void updateMode(unsigned int keys);
+
+    void updatePanels();
+
+    void playSound(unsigned int keys);
 
     bool onInput(c2d::Input::Player *players) override;
 
@@ -132,6 +174,31 @@ private:
     c2d::C2DClock sceneClock;
     c2d::C2DObject *logo = nullptr;
     c2d::C2DClock logoClock;
+    // same as logo, null if the skin has its own image
+    NeonLogo *neonLogo = nullptr;
+    c2d::Vector2f logoPosition;
+    ArtCards *artCards = nullptr;
+    Mode mode = Mode::Ui;
+    // seconds since the last mode change
+    float modeTime = 0;
+    c2d::C2DClock modeClock;
+    std::vector<Panel> panels;
+    c2d::Color frameColor;
+    // 0: out of the screen, 1: in place
+    float panelsRatio = 0;
+    // position of the sun
+    float sceneCenter = 0;
+    // white screen, 0 to 1
+    float whiteRatio = 0;
+    c2d::VertexArray whiteVertices;
+    // seconds without input before the attract mode, 0 if disabled
+    int attractDelay = 0;
+    c2d::C2DClock idleClock;
+    // the button used to leave the attract mode is ignored until it's released
+    bool ignoreInput = false;
+    c2d::C2DClock moveSoundClock;
+    int filerIndex = -1;
+    std::string filerPath;
     Filer *filer = nullptr;
     Header *header = nullptr;
     Preview *preview = nullptr;

@@ -20,6 +20,12 @@ public:
 
     void onDraw(c2d::Transform &transform, bool draw) override;
 
+    // startup, from 0 to 1: the swirl draws itself, and the text flickers like a neon tube
+    void setReveal(float swirl, float text);
+
+    // from the center of the swirl
+    void setZoom(float zoom, float alpha);
+
 private:
 
     // the swirl is made of rings, so colors can turn around its center
@@ -36,7 +42,8 @@ private:
         float phase;
     };
 
-    void append(const c2d::Vertex &vertex, bool newStrip);
+    // alpha: 0 to 1
+    void append(c2d::Vertex vertex, bool newStrip, float alpha);
 
     void updateSwirl(float time);
 
@@ -46,6 +53,8 @@ private:
     c2d::VertexArray vertices;
     c2d::C2DClock clock;
     Point points[RINGS + 1][SEGMENTS + 1]{};
+    float swirlReveal = 1, textReveal = 1;
+    float logoZoom = 1, logoAlpha = 1;
 };
 
 #endif //RETRODREAM_NEONLOGO_H

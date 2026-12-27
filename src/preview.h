@@ -22,9 +22,20 @@ public:
 
     bool isLoaded() const;
 
+    // the light is only running on the image once when a video is playing
+    void setLightLoop(bool value) { lightLoop = value; }
+
+    void onDraw(c2d::Transform &transform, bool draw = true) override;
+
 private:
 
+    void drawLight(c2d::Transform &transform, float position);
+
     c2d::Texture *texture = nullptr;
+    c2d::VertexArray light;
+    // time since the image was loaded
+    c2d::C2DClock clock;
+    bool lightLoop = true;
     bool loaded = false;
 };
 

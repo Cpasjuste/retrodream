@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include "neonlogo.h"
+#include "effects.h"
 
 using namespace c2d;
 
@@ -20,18 +21,9 @@ using namespace c2d;
 #define TEXT_TOP 190.0f
 #define TEXT_BOTTOM 237.0f
 
-static const float PI = 3.14159265f;
-
-static float clamp01(float v) {
-    return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
-static Color mix(const Color &a, const Color &b, float t) {
-    t = clamp01(t);
-    return {(uint8_t) ((float) a.r + ((float) b.r - (float) a.r) * t),
-            (uint8_t) ((float) a.g + ((float) b.g - (float) a.g) * t),
-            (uint8_t) ((float) a.b + ((float) b.b - (float) a.b) * t)};
-}
+using fx::PI;
+using fx::clamp01;
+using fx::mix;
 
 // from blue to red, and back. one cycle: 0 to 1
 static Color getCycleColor(float phase) {
@@ -75,7 +67,23 @@ NeonLogo::~NeonLogo() {
     delete (texture);
 }
 
-void NeonLogo::append(const Vertex &vertex, bool newStrip) {
+void NeonLogo::setReveal(float swirl, float text) {
+    swirlReveal = clamp01(swirl);
+    textReveal = clamp01(text);
+}
+
+void NeonLogo::setZoom(float zoom, float alpha) {
+    logoZoom = zoom;
+    logoAlpha = clamp01(alpha);
+}
+
+void NeonLogo::append(Vertex vertex, bool newStrip, float alpha) {
+    vertex.color.a = (uint8_t) (255 * clamp01(alpha) * logoAlpha);
+    if (logoZoom != 1) {
+        const Vector2f center = {SWIRL_DRAW_X * getSize().x / IMAGE_SIZE, SWIRL_DRAW_Y * getSize().y / IMAGE_SIZE};
+        vertex.position = {center.x + (vertex.position.x - center.x) * logoZoom,
+                           center.y + (vertex.position.y - center.y) * logoZoom};
+    }
     if (newStrip && vertices.getVertexCount() > 0) {
         // link the strips: everything is sent at once
         vertices.append(vertices[vertices.getVertexCount() - 1]);
@@ -94,21 +102,26 @@ void NeonLogo::updateSwirl(float time) {
     const float light = 0.05f + 0.30f * beat * beat;
 
     Vertex ring[2][SEGMENTS + 1];
+    float alpha[2][SEGMENTS + 1];
     for (int r = 0; r <= RINGS; r++) {
         for (int s = 0; s <= SEGMENTS; s++) {
             const Point &point = points[r][s];
             const float x = point.position.x * cy, z = point.position.x * sy;
             const float y = point.position.y * cp - z * sp;
             const float zoom = 520.0f / (520.0f + z * cp + point.position.y * sp);
-            // brighter in the center
+            // startup: drawn from the center to the outside, while turning
+            const float edge = swirlReveal * 1.5f - ((float) r + (float) s / SEGMENTS) / (RINGS + 1);
+            alpha[r & 1][s] = clamp01(edge * 6);
+            // brighter in the center, and where it's being drawn
             const Color color = mix(getCycleColor(point.phase + time * 0.22f), Color::White,
-                                    light * (1.3f - (float) r / RINGS));
+                                    std::max(light * (1.3f - (float) r / RINGS),
+                                             swirlReveal < 1 ? 1 - std::fabs(edge - 0.15f) * 4 : 0));
             ring[r & 1][s] = {{(SWIRL_DRAW_X + x * zoom) * scale, (SWIRL_DRAW_Y + y * zoom) * scaleY}, color, point.texCoords};
         }
         if (r > 0) {
             for (int s = 0; s <= SEGMENTS; s++) {
-                append(ring[(r - 1) & 1][s], s == 0);
-                append(ring[r & 1][s], false);
+                append(ring[(r - 1) & 1][s], s == 0, alpha[(r - 1) & 1][s]);
+                append(ring[r & 1][s], false, alpha[r & 1][s]);
             }
         }
     }
@@ -119,26 +132,29 @@ void NeonLogo::updateText(float time) {
     const float scale = getSize().x / IMAGE_SIZE, scaleY = getSize().y / IMAGE_SIZE;
     // a light is running on the text, every 4 seconds
     const float position = (std::fmod(time, 4.0f) / 1.1f) * 1.6f - 0.3f;
+    // startup: more and more often lit
+    const float alpha = textReveal >= 1 ? 1 : textReveal <= 0 ? 0 :
+                        fx::hash((int) (textReveal * 13), 91) < textReveal * 0.9f + 0.1f ? 1 : 0.12f;
 
     for (int i = 0; i <= COLUMNS; i++) {
         const float u = (float) i / COLUMNS, x = u * getSize().x;
         // slanted
         const float lightTop = 1 - std::fabs(u - position - 0.05f) / 0.12f;
         const float lightBottom = 1 - std::fabs(u - position + 0.05f) / 0.12f;
-        append({{x, TEXT_TOP * scaleY}, mix(top, Color::White, lightTop), {u, TEXT_TOP / IMAGE_SIZE}}, i == 0);
+        append({{x, TEXT_TOP * scaleY}, mix(top, Color::White, lightTop), {u, TEXT_TOP / IMAGE_SIZE}}, i == 0, alpha);
         append({{x, TEXT_BOTTOM * scaleY}, mix(bottom, Color::White, lightBottom), {u, TEXT_BOTTOM / IMAGE_SIZE}},
-               false);
+               false, alpha);
     }
 
     // last line
     for (int i = 0; i < 4; i++) {
         const float x = (i & 1) ? IMAGE_SIZE : 140, y = (i & 2) ? IMAGE_SIZE : TEXT_BOTTOM;
-        append({{x * scale, y * scaleY}, cyan, {x / IMAGE_SIZE, y / IMAGE_SIZE}}, i == 0);
+        append({{x * scale, y * scaleY}, cyan, {x / IMAGE_SIZE, y / IMAGE_SIZE}}, i == 0, alpha);
     }
 }
 
 void NeonLogo::onDraw(Transform &transform, bool draw) {
-    if (draw && texture->available) {
+    if (draw && texture->available && logoAlpha > 0) {
         // the animations have different periods: only restart after a few hours (floats precision)
         float time = clock.getElapsedTime().asSeconds();
         if (time > 10000) {

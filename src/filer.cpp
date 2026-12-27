@@ -10,6 +10,8 @@
 #include "filer.h"
 #include "utility.h"
 #include "isoloader.h"
+#include "borderlight.h"
+#include "effects.h"
 #include "flash/biosflash.h"
 #include "flash/block1partition.h"
 
@@ -282,6 +284,8 @@ Filer::Filer(RetroDream *rd, Skin::CustomShape *shape, const std::string &path)
     highlight = new SkinRect(&shape2);
     RetroDream::getSkin()->addGlow(highlight, {shape2.rect.width, shape2.rect.height},
                                    (float) shape2.corners_radius);
+    highlight->add(new BorderLight({shape2.rect.width, shape2.rect.height}, (float) shape2.corners_radius,
+                                   {225, 250, 255}));
     SkinRect::add(highlight);
 
     // add lines
@@ -469,7 +473,11 @@ void Filer::updateLines() {
             // set highlight position and color
             if ((int) i == highlight_index) {
                 // handle highlight
-                highlight->setPosition({highlight->getPosition().x, lines[i]->getPosition().y});
+                highlightTarget = lines[i]->getPosition().y;
+                if (!highlightMoved) {
+                    highlightMoved = true;
+                    highlight->setPosition(highlight->getPosition().x, highlightTarget);
+                }
                 // handle header title
                 if (file.isGame) {
                     retroDream->getHeader()->setStringLeft(file.upperName);
@@ -683,7 +691,31 @@ std::string Filer::getPath() const {
     return path;
 }
 
+void Filer::updateHighlight() {
+    const float delta = std::min(highlightClock.restart().asSeconds(), 0.05f);
+    const Vector2f position = highlight->getPosition();
+    if (position.y == highlightTarget) {
+        return;
+    }
+
+    float y = position.y + (highlightTarget - position.y) * (1 - std::exp(-delta * 24));
+    if (std::fabs(highlightTarget - y) < 0.5f) {
+        y = highlightTarget;
+    }
+    highlight->setPosition(position.x, y);
+}
+
 void Filer::onUpdate() {
+
+    updateHighlight();
+
+    // startup, attract mode...
+    if (!retroDream->isUiReady()) {
+        resetScroll();
+        previewClock.restart();
+        RectangleShape::onUpdate();
+        return;
+    }
 
     if (!isVisible()
         || retroDream->getOptionMenu()->isVisible()
@@ -769,13 +801,17 @@ bool Filer::onInput(c2d::Input::Player *players) {
                 if (ret == MessageBox::RIGHT) {
                     enter(getIndex());
                 } else {
+                    retroDream->warp();
                     GDPlay::run(retroDream);
+                    retroDream->unwarp();
                 }
             } else {
                 enter(getIndex());
             }
         } else if (RetroUtility::isElf(file.data.name)) {
+            retroDream->warp();
             RetroUtility::exec(file.data.path);
+            retroDream->unwarp();
         } else if (Utility::endsWith(file.data.name, ".bios", false)) {
             blurLayer->setVisibility(Visibility::Visible, true);
             flashBios(file);

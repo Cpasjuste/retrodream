@@ -15,6 +15,8 @@ public:
 
     bool onInput(c2d::Input::Player *players) override;
 
+    void onUpdate() override;
+
 protected:
 
     RetroDream *retroDream = nullptr;
@@ -22,6 +24,21 @@ protected:
     c2d::ConfigBox *configBox = nullptr;
     c2d::config::Group config;
     bool dirty = false;
+
+private:
+
+    void updateLines(float time);
+
+    // opening animation
+    c2d::FloatRect openedRect;
+    c2d::C2DClock updateClock;
+    float opened = 0;
+    float linesTime = 0;
+    bool linesMoving = false;
+    float leftX = 0, rightX = 0;
+    uint8_t leftAlpha = 255, rightAlpha = 255;
+    // the selection moves smoothly
+    float highlightY = 0, highlightTarget = 0;
 };
 
 #endif //RETRODREAM_MENU_H

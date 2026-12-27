@@ -26,7 +26,10 @@ public:
         ScreenScaleX,
         ScreenScaleY,
         ScreenX,
-        ScreenY
+        ScreenY,
+        Sounds,
+        AttractDelay,
+        TimeOfDay
     };
 
     explicit RetroConfig(RetroIo *io);

@@ -158,6 +158,8 @@ private:
 
     void resetScroll();
 
+    void updateHighlight();
+
     void onUpdate() override;
 
     bool onInput(c2d::Input::Player *players) override;
@@ -177,6 +179,10 @@ private:
     RetroDream *retroDream = nullptr;
     RetroIo *io = nullptr;
     c2d::RectangleShape *highlight = nullptr;
+    // the selection moves smoothly
+    c2d::C2DClock highlightClock;
+    float highlightTarget = 0;
+    bool highlightMoved = false;
     c2d::RectangleShape *blurLayer = nullptr;
     c2d::C2DClock previewClock;
     // time since the last action, to scroll the selected title

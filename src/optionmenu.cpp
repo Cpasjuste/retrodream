@@ -9,6 +9,16 @@
 
 using namespace c2d;
 
+// seconds, 0 to disable (same order as the menu)
+static const int attractDelays[] = {0, 30, 60, 120, 300};
+
+Skin::CustomShape OptionMenu::getShape(const Skin::CustomShape &shape, const Vector2f &screenSize) {
+    Skin::CustomShape s = shape;
+    // 11 lines, and margins (see Menu)
+    s.rect.height = std::max(s.rect.height, std::min((FONT_SIZE + 10) * 11.0f + 32, screenSize.y - s.rect.top - 16));
+    return s;
+}
+
 OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shape) {
     retroDream = rd;
 
@@ -33,11 +43,39 @@ OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shap
     if (skins.size() > 1) {
         config.addOption({"SKIN", skinNames, 0, SkinSelect});
     }
+    config.addOption({"TIME OF DAY", std::vector<std::string>{"AUTO", "DAWN", "SUNSET", "NIGHT"}, 0, TimeOfDay});
+    config.addOption({"ATTRACT MODE", std::vector<std::string>{"OFF", "30 SEC", "1 MIN", "2 MIN", "5 MIN"}, 0,
+                      Attract});
+    config.addOption({"SOUNDS", std::vector<std::string>{"OFF", "ON"}, 0, Sounds});
     config.addOption({"SERIAL SERVER", "GO", SerialFiles});
     config.addOption({"REBOOT", "GO", Reboot});
     config.addOption({"CREDITS", "GO", Credits});
     updateSkinOption();
+    loadOptions();
     configBox->load(&config);
+}
+
+void OptionMenu::loadOptions() {
+    RetroConfig *cfg = RetroDream::getConfig();
+    config.getOption(TimeOfDay)->setArrayIndex(std::max(0, std::min(cfg->getInt(RetroConfig::TimeOfDay), 3)));
+    config.getOption(Sounds)->setArrayIndex(cfg->getInt(RetroConfig::Sounds) ? 1 : 0);
+    // the config file may have been edited by hand: use the closest delay
+    const int delay = cfg->getInt(RetroConfig::AttractDelay);
+    int index = 0;
+    for (int i = 1; i < 5 && delay > 0; i++) {
+        if (index == 0 || std::abs(attractDelays[i] - delay) < std::abs(attractDelays[index] - delay)) {
+            index = i;
+        }
+    }
+    config.getOption(Attract)->setArrayIndex(index);
+}
+
+void OptionMenu::storeOptions() {
+    RetroConfig *cfg = RetroDream::getConfig();
+    // written to the file when the menu is closed
+    cfg->setInt(RetroConfig::TimeOfDay, config.getOption(TimeOfDay)->getArrayIndex(), false);
+    cfg->setInt(RetroConfig::Sounds, config.getOption(Sounds)->getArrayIndex(), false);
+    cfg->setInt(RetroConfig::AttractDelay, attractDelays[config.getOption(Attract)->getArrayIndex()], false);
 }
 
 void OptionMenu::updateSkinOption() {
@@ -71,8 +109,13 @@ void OptionMenu::setVisibility(c2d::Visibility visibility, bool tweenPlay) {
     if (visibility == Visibility::Visible) {
         // discard a skin selected but not applied
         updateSkinOption();
+        loadOptions();
         configBox->load(&config);
         retroDream->getFiler()->setSelectionBack();
+        dirty = false;
+    } else if (dirty) {
+        dirty = false;
+        RetroDream::getConfig()->save();
     }
 }
 
@@ -84,7 +127,11 @@ bool OptionMenu::onInput(c2d::Input::Player *players) {
         if (option != nullptr) {
             if (option->getId() == LaunchDs) {
                 RetroDream::getConfig()->set(RetroConfig::FilerPath, retroDream->getFiler()->getPath());
+                setVisibility(Visibility::Hidden, true);
+                retroDream->warp();
                 RetroUtility::exec(retroDream->getIo()->getDsBinPath());
+                retroDream->unwarp();
+                return true;
             } else if (option->getId() == SystemConfig) {
                 setVisibility(Visibility::Hidden, true);
                 retroDream->getSystemMenu()->setVisibility(Visibility::Visible, true);
@@ -119,5 +166,17 @@ bool OptionMenu::onInput(c2d::Input::Player *players) {
         }
     }
 
-    return Menu::onInput(players);
+    Menu::onInput(players);
+
+    if (keys & (Input::Button::Left | Input::Button::Right)) {
+        auto option = configBox->getSelection();
+        if (option && (option->getId() == TimeOfDay || option->getId() == Attract || option->getId() == Sounds)) {
+            storeOptions();
+            retroDream->applyOptions();
+        } else {
+            dirty = false;
+        }
+    }
+
+    return true;
 }

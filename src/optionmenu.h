@@ -17,8 +17,14 @@ public:
         Credits,
         SkinSelect,
         SerialFiles,
-        ScreenConfig
+        ScreenConfig,
+        Sounds,
+        Attract,
+        TimeOfDay
     };
+
+    // higher than the other menus: more options
+    static Skin::CustomShape getShape(const Skin::CustomShape &shape, const c2d::Vector2f &screenSize);
 
     explicit OptionMenu(RetroDream *rd, Skin::CustomShape *shape);
 
@@ -32,6 +38,11 @@ public:
 private:
     // update skin option to current skin
     void updateSkinOption();
+
+    // interface options: from/to the configuration
+    void loadOptions();
+
+    void storeOptions();
 
     std::vector<std::string> skins;
 };

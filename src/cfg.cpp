@@ -28,6 +28,12 @@ RetroConfig::RetroConfig(RetroIo *retroIo) : Config("RetroDreamConfig", retroIo-
     main.addOption({"screen_scale_y", 100, OptionId::ScreenScaleY});
     main.addOption({"screen_x", 0, OptionId::ScreenX});
     main.addOption({"screen_y", 0, OptionId::ScreenY});
+    // interface sounds
+    main.addOption({"sounds", 1, OptionId::Sounds});
+    // seconds without input before the attract mode, 0 to disable
+    main.addOption({"attract_delay", 60, OptionId::AttractDelay});
+    // 0: from the console clock, 1: dawn, 2: sunset, 3: night (see NeonScene)
+    main.addOption({"time_of_day", 0, OptionId::TimeOfDay});
     addGroup(main);
 
     // load the configuration from file, overwriting default values

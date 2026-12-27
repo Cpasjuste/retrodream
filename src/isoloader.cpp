@@ -372,7 +372,9 @@ int IsoLoader::run(RetroDream *retroDream, const std::string &path) {
     printf("IsoLoader::run: loader: %s, address: 0x%08lx\n", fwPath.c_str(), (unsigned long) addr);
 
     // isoldr_exec only returns on error (before shutting down anything)
+    retroDream->warp();
     isoldr_exec(isoLdr, addr);
+    retroDream->unwarp();
 
     printf("IsoLoader::run: isoldr_exec failed\n");
     retroDream->showStatus("ISO LOADER", "COULD NOT START LOADER (CHECK DS/FIRMWARE/ISOLDR)");
@@ -383,7 +385,9 @@ int IsoLoader::run(RetroDream *retroDream, const std::string &path) {
     return -1;
 #endif
 #else
+    retroDream->warp();
     printf("run_iso(%s): not supported on linux\n", path.c_str());
+    retroDream->unwarp();
     return -1;
 #endif
 
