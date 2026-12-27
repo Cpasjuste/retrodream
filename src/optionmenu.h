@@ -16,7 +16,8 @@ public:
         Reboot,
         Credits,
         SkinSelect,
-        SerialFiles
+        SerialFiles,
+        ScreenConfig
     };
 
     explicit OptionMenu(RetroDream *rd, Skin::CustomShape *shape);

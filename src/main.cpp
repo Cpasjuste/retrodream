@@ -10,6 +10,7 @@
 #include "isoloader.h"
 #include "retroio.h"
 #include "systemmenu.h"
+#include "screenmenu.h"
 #include "skintex.h"
 #include "gdplay.h"
 #include "backgroundtex.h"
@@ -85,14 +86,22 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_
     /// logo texture
     shape = skin->getShape(Skin::Id::LogoShape);
     std::string logoPath = skin->getImagePath(Skin::Id::LogoShape, "image");
-    auto logoTex = new C2DTexture(logoPath.empty() ? render->getIo()->getRomFsPath() + "skin/splash.png" : logoPath);
-    logoTex->setOrigin(shape.origin);
-    logoTex->setPosition(shape.rect.left, shape.rect.top);
-    logoTex->setSize(shape.rect.width, shape.rect.height);
-    logoTex->setFillColor(shape.color);
-    logoTex->setOutlineColor(shape.outlineColor);
-    logoTex->setOutlineThickness(shape.outlineSize);
-    Shape::add(logoTex);
+    if (logoPath == render->getIo()->getRomFsPath() + "skin/neon_logo.png") {
+        // built-in logo: animated
+        logo = new NeonLogo(shape.rect, logoPath);
+        logo->setOrigin(shape.origin);
+        Shape::add(logo);
+    } else {
+        auto logoTex = new C2DTexture(logoPath.empty() ? render->getIo()->getRomFsPath() + "skin/splash.png" : logoPath);
+        logoTex->setOrigin(shape.origin);
+        logoTex->setPosition(shape.rect.left, shape.rect.top);
+        logoTex->setSize(shape.rect.width, shape.rect.height);
+        logoTex->setFillColor(shape.color);
+        logoTex->setOutlineColor(shape.outlineColor);
+        logoTex->setOutlineThickness(shape.outlineSize);
+        Shape::add(logoTex);
+        logo = logoTex;
+    }
 
     retroDebug("LOADING HELP BOX...");
     shape = skin->getShape(Skin::Id::HelpShape);
@@ -137,6 +146,10 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_
     retroDebug("LOADING REGION FREE MENU...");
     regionFreeMenu = new RegionFreeMenu(this, &shape);
     Shape::add(regionFreeMenu);
+
+    retroDebug("LOADING SCREEN MENU...");
+    screenMenu = new ScreenMenu(this, &shape);
+    Shape::add(screenMenu);
 
     retroDebug("LOADING OPTIONS MENU...");
     optionMenu = new OptionMenu(this, &shape);
@@ -198,7 +211,7 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_
 bool RetroDream::onInput(c2d::Input::Player *players) {
     unsigned int keys = players[0].buttons;
 
-    if (systemMenu->isVisible() || regionFreeMenu->isVisible() || credits->isVisible()
+    if (systemMenu->isVisible() || regionFreeMenu->isVisible() || screenMenu->isVisible() || credits->isVisible()
         || progressBox->isVisible() || messageBox->isVisible()) {
         return C2DObject::onInput(players);
     }
@@ -259,6 +272,20 @@ void RetroDream::onUpdate() {
         } else {
             render->getInput()->setRepeatDelay(inputDelay);
             timer.restart();
+        }
+    }
+
+    // the logo is behind the preview image: don't draw it, once the preview animation is done
+    if (!preview->isVisible()) {
+        logoClock.restart();
+        logo->setVisibility(Visibility::Visible);
+    } else if (logo->isVisible() && logoClock.getElapsedTime().asSeconds() > 1) {
+        const FloatRect image = preview->getGlobalBounds();
+        const Vector2f center = {logo->getPosition().x + logo->getSize().x / 2,
+                                 logo->getPosition().y + logo->getSize().y / 2};
+        if (logo->getOrigin() == Origin::TopLeft && image.contains(center)
+            && image.width > logo->getSize().x * 0.95f && image.height > logo->getSize().y * 0.95f) {
+            logo->setVisibility(Visibility::Hidden);
         }
     }
 
@@ -449,6 +476,7 @@ int main(int argc, char *argv[]) {
     auto retroIo = new RetroIo();
     retroConfig = new RetroConfig(retroIo);
     render->setIo(retroIo);
+    ScreenMenu::apply(render, retroConfig);
 
     /// skin
     std::string skinName = retroConfig->get(RetroConfig::SkinName);

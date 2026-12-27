@@ -35,6 +35,7 @@ Think of it as a friendly front-end for your Dreamcast library, and a cool alter
 - 🖼️ Box art and ROQ video previews
 - ⚙️ Per-game options, **100% compatible** with DreamShell presets
 - 🎨 The synthwave **NEON** skin, with an animated 3D background, or make your own
+- 📺 Screen size and position settings, to fit any CRT TV
 - 💾 VMU emulation, screenshots, region, fast boot and more, per game
 
 ---
@@ -71,7 +72,7 @@ A bootable disc image (`retrodream-x.x.x.cdi`) is also available on the releases
 | **B** | Back |
 | **X** | File options (copy, paste, delete) |
 | **Y** | Game options |
-| **START** | RetroDream options (skins, DreamShell, region changer, reboot...) |
+| **START** | RetroDream options (screen size, skins, DreamShell, region changer, reboot...) |
 | **Y** + **L** + **R** | Take a screenshot |
 
 ---

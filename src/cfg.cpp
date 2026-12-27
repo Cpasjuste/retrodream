@@ -23,6 +23,11 @@ RetroConfig::RetroConfig(RetroIo *retroIo) : Config("RetroDreamConfig", retroIo-
     main.addOption({"image_path", "box-2D", OptionId::PreviewImagePath});
     main.addOption({"video_path", "video-normalized", OptionId::PreviewVideoPath});
     main.addOption({"skin", SKIN_NEON, OptionId::SkinName});
+    // screen size (percents) and position (pixels), see ScreenMenu
+    main.addOption({"screen_scale_x", 100, OptionId::ScreenScaleX});
+    main.addOption({"screen_scale_y", 100, OptionId::ScreenScaleY});
+    main.addOption({"screen_x", 0, OptionId::ScreenX});
+    main.addOption({"screen_y", 0, OptionId::ScreenY});
     addGroup(main);
 
     // load the configuration from file, overwriting default values

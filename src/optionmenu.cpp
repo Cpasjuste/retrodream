@@ -22,6 +22,7 @@ OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shap
     config.addOption({"LAUNCH DS", "GO", LaunchDs});
     config.addOption({"SYSTEM OPTIONS", "GO", SystemConfig});
     config.addOption({"REGION CHANGER", "GO", RegionChanger});
+    config.addOption({"SCREEN", "GO", ScreenConfig});
     // skins (left/right to select, a to apply)
     skins = Skin::getList(rd->getIo());
     std::vector<std::string> skinNames;
@@ -91,6 +92,10 @@ bool OptionMenu::onInput(c2d::Input::Player *players) {
             } else if (option->getId() == RegionChanger) {
                 setVisibility(Visibility::Hidden, true);
                 retroDream->getRegionFreeMenu()->setVisibility(Visibility::Visible, true);
+                retroDream->getFiler()->getBlur()->setVisibility(Visibility::Visible, true);
+            } else if (option->getId() == ScreenConfig) {
+                setVisibility(Visibility::Hidden, true);
+                retroDream->getScreenMenu()->setVisibility(Visibility::Visible, true);
                 retroDream->getFiler()->getBlur()->setVisibility(Visibility::Visible, true);
             } else if (option->getId() == SerialFiles) {
                 setVisibility(Visibility::Hidden, true);

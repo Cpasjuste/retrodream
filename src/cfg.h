@@ -22,7 +22,11 @@ public:
         PreviewVideoDelay,
         PreviewImagePath,
         PreviewVideoPath,
-        SkinName
+        SkinName,
+        ScreenScaleX,
+        ScreenScaleY,
+        ScreenX,
+        ScreenY
     };
 
     explicit RetroConfig(RetroIo *io);

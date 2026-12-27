@@ -23,6 +23,7 @@
 #include "progressbox.h"
 #include "gdplay.h"
 #include "neonscene.h"
+#include "neonlogo.h"
 
 void retroDebug(const char *fmt, ...);
 
@@ -72,6 +73,10 @@ public:
 
     Menu *getRegionFreeMenu() {
         return regionFreeMenu;
+    }
+
+    Menu *getScreenMenu() {
+        return screenMenu;
     }
 
     Menu *getOptionMenu() {
@@ -125,6 +130,8 @@ private:
     c2d::C2DClock timer;
     NeonScene *scene = nullptr;
     c2d::C2DClock sceneClock;
+    c2d::C2DObject *logo = nullptr;
+    c2d::C2DClock logoClock;
     Filer *filer = nullptr;
     Header *header = nullptr;
     Preview *preview = nullptr;
@@ -134,6 +141,7 @@ private:
     Menu *fileMenu = nullptr;
     Menu *systemMenu = nullptr;
     Menu *regionFreeMenu = nullptr;
+    Menu *screenMenu = nullptr;
     HelpBox *helpBox = nullptr;
     Credits *credits = nullptr;
     ProgressBox *progressBox = nullptr;
