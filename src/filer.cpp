@@ -3,7 +3,9 @@
 //
 
 #include <algorithm>
+#include <cmath>
 #include "cross2d/c2d.h"
+#include "cross2d/skeleton/sfml/Utf.hpp"
 #include "main.h"
 #include "colors.h"
 #include "filer.h"
@@ -14,13 +16,140 @@
 
 using namespace c2d;
 
+// selected title scrolling: delay before scrolling, delay when the end is reached (ms), speed (pixels per second)
+#define SCROLL_DELAY 3000
+#define SCROLL_END_DELAY 2000
+#define SCROLL_SPEED 60
+// horizontal margin of the lines text
+#define LINE_MARGIN 6
+
+void ScrollText::setString(const std::string &string) {
+    Text::setString(string);
+    needBuild = true;
+    scroll = 0;
+}
+
+// same layout as "Text", but not cut
+void ScrollText::buildGlyphs() {
+    needBuild = false;
+    glyphs.clear();
+    fullWidth = 0;
+
+    Font *font = getFont();
+    unsigned int size = getCharacterSize();
+    Texture *texture = font ? font->getTexture(size) : nullptr;
+    if (!texture) {
+        return;
+    }
+
+    const float padding = 1;
+    const float scale = (float) size / (float) C2D_DEFAULT_CHAR_SIZE;
+    const auto texW = (float) texture->getTextureSize().x;
+    const auto texH = (float) texture->getTextureSize().y;
+    const float space = font->getGlyph(' ', size, false).advance;
+    const float y = (float) size + font->getOffset().y * scale;
+    float x = font->getOffset().x * scale;
+    uint32_t prev = 0;
+
+    const std::string &str = getString();
+    auto it = str.begin();
+    while (it < str.end()) {
+        uint32_t c = 0;
+        it = Utf<8>::decode(it, str.end(), c);
+        x += font->getKerning(prev, c, size, false);
+        prev = c;
+        if (c == ' ') {
+            x += space;
+            continue;
+        }
+
+        const Glyph glyph = font->getGlyph(c, size, false);
+        const float left = x + glyph.bounds.left - padding;
+        const float right = x + glyph.bounds.left + glyph.bounds.width + padding;
+        const float top = y + glyph.bounds.top - padding;
+        const float bottom = y + glyph.bounds.top + glyph.bounds.height + padding;
+        const float u1 = ((float) glyph.textureRect.left - padding) / texW;
+        const float u2 = ((float) (glyph.textureRect.left + glyph.textureRect.width) + padding) / texW;
+        const float v1 = ((float) glyph.textureRect.top - padding) / texH;
+        const float v2 = ((float) (glyph.textureRect.top + glyph.textureRect.height) + padding) / texH;
+        glyphs.push_back(Vertex({left, top}, Color::White, {u1, v1}));
+        glyphs.push_back(Vertex({right, bottom}, Color::White, {u2, v2}));
+        fullWidth = std::max(fullWidth, right);
+        x += glyph.advance;
+    }
+}
+
+float ScrollText::getFullWidth() {
+    if (needBuild) {
+        buildGlyphs();
+    }
+    return fullWidth;
+}
+
+void ScrollText::setScroll(int offset, float clipWidth) {
+    if (offset == scroll) {
+        return;
+    }
+
+    scroll = offset;
+    if (scroll <= 0) {
+        return;
+    }
+
+    if (needBuild) {
+        buildGlyphs();
+    }
+
+    visible.clear();
+    for (size_t i = 0; i + 1 < glyphs.size(); i += 2) {
+        Vector2f p1 = glyphs[i].position, p2 = glyphs[i + 1].position;
+        Vector2f t1 = glyphs[i].texCoords, t2 = glyphs[i + 1].texCoords;
+        p1.x -= (float) scroll;
+        p2.x -= (float) scroll;
+        if (p2.x <= 0 || p1.x >= clipWidth || p2.x <= p1.x) {
+            continue;
+        }
+        // cut the glyphs on the edges
+        const float ratio = (t2.x - t1.x) / (p2.x - p1.x);
+        if (p1.x < 0) {
+            t1.x -= p1.x * ratio;
+            p1.x = 0;
+        }
+        if (p2.x > clipWidth) {
+            t2.x -= (p2.x - clipWidth) * ratio;
+            p2.x = clipWidth;
+        }
+        const Color color = getFillColor();
+        visible.append(Vertex({p1.x, p1.y}, color, {t1.x, t1.y}));
+        visible.append(Vertex({p2.x, p1.y}, color, {t2.x, t1.y}));
+        visible.append(Vertex({p1.x, p2.y}, color, {t1.x, t2.y}));
+        visible.append(Vertex({p1.x, p2.y}, color, {t1.x, t2.y}));
+        visible.append(Vertex({p2.x, p1.y}, color, {t2.x, t1.y}));
+        visible.append(Vertex({p2.x, p2.y}, color, {t2.x, t2.y}));
+    }
+    visible.update();
+}
+
+void ScrollText::onDraw(Transform &transform, bool draw) {
+    if (scroll <= 0) {
+        Text::onDraw(transform, draw);
+        return;
+    }
+
+    Texture *texture = getFont() ? getFont()->getTexture(getCharacterSize()) : nullptr;
+    if (draw && texture) {
+        Transform combined = transform * getTransform();
+        c2d_renderer->draw(&visible, combined, texture);
+    }
+}
+
 Line::Line(const FloatRect &rect, const std::string &str, Font *font, unsigned int fontSize) : RectangleShape(rect) {
 
     RectangleShape::setFillColor(Color::Transparent);
 
-    text = new Text(str, fontSize, font);
+    text = new ScrollText(str, fontSize, font);
     text->setOrigin(Origin::Left);
-    text->setPosition(6, rect.height / 2);
+    text->setPosition(LINE_MARGIN, rect.height / 2);
     text->setSizeMax(rect.width - ((float) fontSize) - 4, 0);
     RectangleShape::add(text);
 }
@@ -44,6 +173,24 @@ void Line::setColor(const Color &color) {
 
 Text *Line::getText() {
     return text;
+}
+
+void Line::updateScroll(int time) {
+    const float width = getSize().x - LINE_MARGIN * 2;
+    const int distance = (int) std::ceil(text->getFullWidth() - width);
+    if (time < SCROLL_DELAY || distance <= 0) {
+        text->setScroll(0, width);
+        return;
+    }
+
+    // wait, scroll to the end, wait, then start again
+    const int duration = distance * 1000 / SCROLL_SPEED;
+    time = (time - SCROLL_DELAY) % (duration + SCROLL_END_DELAY + SCROLL_DELAY);
+    if (time < duration + SCROLL_END_DELAY) {
+        text->setScroll(std::min(time * SCROLL_SPEED / 1000, distance), width);
+    } else {
+        text->setScroll(0, width);
+    }
 }
 
 Filer::DirCache::DirCache(c2d::Io *io, const std::string &path, std::vector<c2d::Io::File> *files) {
@@ -299,7 +446,17 @@ void Filer::refresh() {
     }
 }
 
+void Filer::resetScroll() {
+    scrollClock.restart();
+    Line *line = getSelectionLine();
+    if (line) {
+        line->updateScroll(0);
+    }
+}
+
 void Filer::updateLines() {
+
+    scrollClock.restart();
 
     for (unsigned int i = 0; i < (unsigned int) max_lines; i++) {
 
@@ -539,7 +696,13 @@ void Filer::onUpdate() {
         || retroDream->getRegionFreeMenu()->isVisible()
         || retroDream->getCredits()->isVisible()
         || retroDream->getProgressBox()->isVisible()) {
+        resetScroll();
         return;
+    }
+
+    Line *line = getSelectionLine();
+    if (line) {
+        line->updateScroll(scrollClock.getElapsedTime().asMilliseconds());
     }
 
     unsigned int keys = retroDream->getRender()->getInput()->getButtons();
@@ -580,6 +743,7 @@ bool Filer::onInput(c2d::Input::Player *players) {
     retroDream->getPreviewImage()->unload();
     retroDream->getPreviewVideo()->unload();
     previewClock.restart();
+    resetScroll();
 
     unsigned int keys = players[0].buttons;
     if (keys & Input::Button::Up) {

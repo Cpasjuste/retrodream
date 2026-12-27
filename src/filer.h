@@ -11,6 +11,35 @@
 
 class RetroDream;
 
+// text which can be scrolled horizontally, clipped to a width
+class ScrollText : public c2d::Text {
+
+public:
+
+    ScrollText(const std::string &str, unsigned int fontSize, c2d::Font *font) : c2d::Text(str, fontSize, font) {}
+
+    void setString(const std::string &string) override;
+
+    // width of the whole text, even if it's cut by "setSizeMax"
+    float getFullWidth();
+
+    // offset in pixels, 0 to draw the text normally
+    void setScroll(int offset, float clipWidth);
+
+private:
+
+    void onDraw(c2d::Transform &transform, bool draw = true) override;
+
+    void buildGlyphs();
+
+    // whole text (4 corners for each glyph), and its visible part
+    std::vector<c2d::Vertex> glyphs;
+    c2d::VertexArray visible{c2d::Triangles};
+    float fullWidth = 0;
+    int scroll = 0;
+    bool needBuild = true;
+};
+
 class Line : public c2d::RectangleShape {
 
 public:
@@ -27,9 +56,12 @@ public:
 
     c2d::Text *getText();
 
+    // scroll the text if it's too long, "time" is the idle time in milliseconds
+    void updateScroll(int time);
+
 private:
 
-    c2d::Text *text = nullptr;
+    ScrollText *text = nullptr;
 };
 
 class Filer : public SkinRect {
@@ -124,6 +156,8 @@ private:
 
     void updateLines();
 
+    void resetScroll();
+
     void onUpdate() override;
 
     bool onInput(c2d::Input::Player *players) override;
@@ -145,6 +179,8 @@ private:
     c2d::RectangleShape *highlight = nullptr;
     c2d::RectangleShape *blurLayer = nullptr;
     c2d::C2DClock previewClock;
+    // time since the last action, to scroll the selected title
+    c2d::C2DClock scrollClock;
     float line_height;
     int max_lines;
     int file_index = 0;
