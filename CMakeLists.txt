@@ -70,6 +70,9 @@ if (PLATFORM_DREAMCAST)
         list(APPEND CFLAGS -DDS_FATFS_DEBUG)
     endif ()
     set_source_files_properties(${DS_FATFS_SOURCES} PROPERTIES COMPILE_OPTIONS "${DS_FATFS_OPTIONS}")
+    # ide dma: don't use kos blocking transfers, they can hang (see src/g1dma.c)
+    set_property(SOURCE ${DS_DIR}/lib/fatfs/fatfs/src/dc_bdev.c
+            APPEND PROPERTY COMPILE_OPTIONS "-Dg1_ata_blockdev_for_device=g1dma_blockdev_for_device")
     list(APPEND SOURCES ${DS_FATFS_SOURCES})
     # ds libcfg (isofs)
     list(APPEND SOURCES

@@ -12,12 +12,90 @@
 #include <arch/stack.h>
 #include <arch/timer.h>
 #include <dc/pvr.h>
+#include <kos/dbgio.h>
 #include <kos/thread.h>
 #include <GL/gl.h>
 #include <GL/glkos.h>
 
 // print interval
 #define STATS_INTERVAL_MS 2000
+// watchdog: report a stall after this time
+#define STALL_MS 5000
+
+// last time the ui and the video were running (0: not running)
+static volatile uint32_t uiTime = 0, videoTime = 0;
+
+static uint32_t aliveTime() {
+    const auto now = (uint32_t) timer_ms_gettime64();
+    return now ? now : 1;
+}
+
+// get the functions names with: sh-elf-addr2line -Cfe retrodream.elf <addresses>
+static int printThread(kthread_t *thread, void *) {
+    static const char *states[] = {"zombie", "running", "ready", "wait", "polling", "finished"};
+    const auto state = (unsigned int) thread->state;
+    dbgio_printf("watchdog: thread %i (%s): %s, waiting for: %s (%p), pc: %08lx, pr: %08lx\n",
+                 (int) thread->tid, thread->label, state < 6 ? states[state] : "?",
+                 thread->state == STATE_WAIT && thread->wait_msg ? thread->wait_msg : "-", thread->wait_obj,
+                 (unsigned long) thread->context.pc, (unsigned long) thread->context.pr);
+
+    // possible return addresses found in the stack
+    const uint32_t sp = CONTEXT_SP(thread->context);
+    if (thread != thd_get_current() && !(sp & 3) && arch_valid_address(sp)) {
+        dbgio_printf("watchdog:   stack:");
+        int found = 0;
+        for (uint32_t i = 0; i < 512 && found < 24 && arch_valid_address(sp + i * 4); i++) {
+            const uint32_t value = ((const uint32_t *) sp)[i];
+            if (!(value & 1) && arch_valid_text_address(value)) {
+                dbgio_printf(" %08lx", (unsigned long) value);
+                found++;
+            }
+        }
+        dbgio_printf("\n");
+    }
+    return 0;
+}
+
+static void *watchdogThread(void *) {
+    bool uiStalled = false, videoStalled = false;
+    while (true) {
+        thd_sleep(1000);
+        const uint32_t ui = uiTime, video = videoTime, now = aliveTime();
+        const bool uiStall = ui && (int32_t) (now - ui) > STALL_MS;
+        const bool videoStall = video && (int32_t) (now - video) > STALL_MS;
+        // only once per stall
+        if ((uiStall && !uiStalled) || (videoStall && !videoStalled)) {
+            dbgio_printf("watchdog: stalled: %s%s\n", uiStall ? "ui " : "", videoStall ? "video" : "");
+            thd_each(printThread, nullptr);
+            dbgio_printf("watchdog: end\n");
+        } else if ((uiStalled && !uiStall) || (videoStalled && !videoStall)) {
+            dbgio_printf("watchdog: running again\n");
+        }
+        uiStalled = uiStall;
+        videoStalled = videoStall;
+    }
+    return nullptr;
+}
+
+void DebugStats::uiAlive() {
+    if (!uiTime) {
+        // higher priority: must run even if another thread never waits
+        kthread_attr_t attr = {};
+        attr.create_detached = true;
+        attr.prio = PRIO_DEFAULT - 1;
+        attr.label = "watchdog";
+        thd_create_ex(&attr, watchdogThread, nullptr);
+    }
+    uiTime = aliveTime();
+}
+
+void DebugStats::videoAlive() {
+    videoTime = aliveTime();
+}
+
+void DebugStats::videoStopped() {
+    videoTime = 0;
+}
 
 void DebugStats::update() {
     static uint64_t lastTime = 0, lastCpu = 0, frameTime = 0;

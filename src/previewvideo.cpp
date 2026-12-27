@@ -7,6 +7,7 @@
 #include "cross2d/c2d.h"
 #include "main.h"
 #include "previewvideo.h"
+#include "debugstats.h"
 
 using namespace c2d;
 
@@ -49,6 +50,9 @@ int PreviewVideo::decodeThread(void *data) {
                 preview->stop();
             } else if (preview->status.compare_exchange_strong(expected, ROQ_PLAYING)) {
                 preview->play();
+#if defined(__DREAMCAST__) && !defined(NDEBUG)
+                DebugStats::videoStopped();
+#endif
             }
             preview->stream.close();
         }
@@ -84,6 +88,10 @@ void PreviewVideo::play() {
             stop();
             return;
         }
+
+#if defined(__DREAMCAST__) && !defined(NDEBUG)
+        DebugStats::videoAlive();
+#endif
 
         if (!started) {
             // fill audio buffers before starting, so audio and video are in sync

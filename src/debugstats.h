@@ -8,6 +8,13 @@
 namespace DebugStats {
     // call once per frame
     void update();
+
+    // watchdog: if the ui or the video stops for a few seconds, print where each thread is
+    void uiAlive();
+
+    void videoAlive();
+
+    void videoStopped();
 }
 
 #endif //RETRODREAM_DEBUGSTATS_H

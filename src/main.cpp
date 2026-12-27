@@ -236,6 +236,10 @@ bool RetroDream::onInput(c2d::Input::Player *players) {
 }
 
 void RetroDream::onUpdate() {
+#if defined(__DREAMCAST__) && !defined(NDEBUG)
+    DebugStats::uiAlive();
+#endif
+
     // handle key repeat delay
     unsigned int keys = render->getInput()->getButtons(0);
     if (keys != Input::Button::Delay) {
