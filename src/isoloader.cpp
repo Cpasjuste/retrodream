@@ -413,6 +413,21 @@ std::vector<std::string> IsoLoader::getLoaders(RetroDream *retroDream) {
         }
     }
 
+    // numbered loaders first, by value ("2" before "10")
+    auto isNumber = [](const std::string &name) {
+        return name.find_first_not_of("0123456789") == std::string::npos;
+    };
+    std::sort(loaders.begin(), loaders.end(), [&isNumber](const std::string &a, const std::string &b) {
+        const bool numberA = isNumber(a), numberB = isNumber(b);
+        if (numberA != numberB) {
+            return numberA;
+        }
+        if (numberA && std::stoi(a) != std::stoi(b)) {
+            return std::stoi(a) < std::stoi(b);
+        }
+        return a < b;
+    });
+
     return loaders;
 }
 
