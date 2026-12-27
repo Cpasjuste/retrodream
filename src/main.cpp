@@ -13,6 +13,8 @@
 #include "skintex.h"
 #include "gdplay.h"
 #include "vmu.h"
+#include "serialport.h"
+#include "serialserver.h"
 
 #ifdef __DREAMCAST__
 extern "C" {
@@ -20,6 +22,8 @@ extern "C" {
 #include "ds/include/isoldr.h"
 #ifndef NDEBUG
 #include <arch/gdb.h>
+#include <dc/fs_dcload.h>
+#include <dc/scif.h>
 #endif
 }
 #endif
@@ -340,6 +344,14 @@ int main(int argc, char *argv[]) {
 #if defined(__DREAMCAST__)
 #ifndef NDEBUG
     //gdb_init();
+    // started without the dcload console (dc-tool-ser -n): kos uses the serial port directly, at 115200 bauds.
+    // with the dcload console, the serial port belongs to dcload: don't touch it
+    if (dcload_type != DCLOAD_TYPE_SER) {
+        scif_flush();
+        scif_set_parameters(SERIAL_BAUD, 1);
+        scif_init();
+        printf("RetroDream: serial console at %i bauds\n", SERIAL_BAUD);
+    }
 #endif
 #if defined(DS_FATFS_DEBUG)
     // fatfs debug messages use DBG_DEBUG level
@@ -427,6 +439,10 @@ int main(int argc, char *argv[]) {
         if (!retroDream->getSkinRequest().empty()) {
             changeSkin(retroIo, retroDream->getSkinRequest());
         }
+#if defined(__DREAMCAST__) && !defined(NDEBUG)
+        // the port is only checked in debug builds, it can be used by the sd card in release builds
+        SerialServer::autoStart(retroDream);
+#endif
     }
 
     // delete retrodream first (stops its threads, like the preview video decoder thread),

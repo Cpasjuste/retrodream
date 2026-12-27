@@ -5,6 +5,7 @@
 #include "cross2d/c2d.h"
 #include "main.h"
 #include "optionmenu.h"
+#include "serialserver.h"
 
 using namespace c2d;
 
@@ -28,6 +29,7 @@ OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shap
         skinNames.push_back(Skin::getDisplayName(skin));
     }
     config.addOption({"SKIN", skinNames, 0, SkinSelect});
+    config.addOption({"SERIAL SERVER", "GO", SerialFiles});
     config.addOption({"REBOOT", "GO", Reboot});
     config.addOption({"CREDITS", "GO", Credits});
     updateSkinOption();
@@ -82,6 +84,9 @@ bool OptionMenu::onInput(c2d::Input::Player *players) {
                 setVisibility(Visibility::Hidden, true);
                 retroDream->getRegionFreeMenu()->setVisibility(Visibility::Visible, true);
                 retroDream->getFiler()->getBlur()->setVisibility(Visibility::Visible, true);
+            } else if (option->getId() == SerialFiles) {
+                setVisibility(Visibility::Hidden, true);
+                SerialServer::run(retroDream);
             } else if (option->getId() == Reboot) {
 #ifdef __DREAMCAST__
                 retroDream->getConfig()->set(RetroConfig::FilerPath, retroDream->getFiler()->getPath());

@@ -101,6 +101,30 @@ Want your own look? 🖌️
 
 ---
 
+## 🔌 Serial file manager
+
+With a serial (coder's) cable, you can manage the files of the hard drive from a Linux computer. It's slow (about 140 KB/s at 1500000 bauds), but handy for configs, skins, box art or new builds.
+
+1. Press **START** and select **SERIAL SERVER** (debug builds start it by themselves).
+2. Use the client, it only needs Python 3:
+
+```bash
+tools/rdserial.py ls RD                    # paths are relative to /ide
+tools/rdserial.py get RD/retrodream.cfg    # download a file or a folder
+tools/rdserial.py put my_skin.cfg RD/skins # upload a file or a folder, existing files are replaced
+tools/rdserial.py mv RD/a.cfg RD/b.cfg     # also: mkdir, rm, stat, df, reboot
+tools/rdserial.py shell                    # type several commands
+```
+
+Use `-p` or `RDSERIAL_PORT` if the serial port is not `/dev/ttyUSB0`.
+
+- The SD card adapter uses the same port: the server can't be used with an SD card.
+- File names are limited to ASCII and Cyrillic characters.
+
+**For developers**: `tools/rdserial.py run retrodream.elf` replaces a running RetroDream with a new build, then shows the debug console (`console` shows it without uploading). If RetroDream is not running, the file is sent to dcload with `dc-tool-ser -n`: the console and file server of dc-tool are not used, so `/pc` is not available.
+
+---
+
 ## 🛠️ Building
 
 RetroDream uses CMake and the [PacBrew](https://github.com/PacBrew/pacbrew-packages) Dreamcast toolchain (KallistiOS 2.3, GCC 15).

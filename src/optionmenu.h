@@ -15,7 +15,8 @@ public:
         RegionChanger,
         Reboot,
         Credits,
-        SkinSelect
+        SkinSelect,
+        SerialFiles
     };
 
     explicit OptionMenu(RetroDream *rd, Skin::CustomShape *shape);
