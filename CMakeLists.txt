@@ -181,9 +181,11 @@ if (PLATFORM_DREAMCAST)
             COMMAND ${CMAKE_COMMAND} -E copy_directory ${DS_DIR}/firmware/isoldr ${DS_GEN_DIR}/src/firmware/isoldr
             # loaders makefiles include "../../../include" (dreamshell include directory)
             COMMAND ${CMAKE_COMMAND} -E create_symlink ${DS_DIR}/include ${DS_GEN_DIR}/src/include
+            # syscalls is built without parallel jobs: its makefile "all: clean syscalls.bin" rule would run
+            # clean while compiling, and delete the new objects
             # loaders use their own minimal kos headers, newlib (sys/_pthreadtypes.h) also needs kos headers (lower priority)
             COMMAND ${CMAKE_COMMAND} -E env "CPATH=${KOS_BASE}/include:${KOS_BASE}/kernel/arch/dreamcast/include"
-            sh -c "make -C ${DS_GEN_DIR}/src/firmware/isoldr -j${DS_GEN_JOBS} > ${DS_GEN_DIR}/isoldr_build.log 2>&1 || { tail -30 ${DS_GEN_DIR}/isoldr_build.log; exit 1; }"
+            sh -c "{ make -C ${DS_GEN_DIR}/src/firmware/isoldr/syscalls -j1 && make -C ${DS_GEN_DIR}/src/firmware/isoldr/loader -j${DS_GEN_JOBS}; } > ${DS_GEN_DIR}/isoldr_build.log 2>&1 || { tail -30 ${DS_GEN_DIR}/isoldr_build.log; exit 1; }"
             COMMAND sh -c "make -C ${DS_GEN_DIR}/src/firmware/isoldr install > ${DS_GEN_DIR}/isoldr_install.log 2>&1"
             DEPENDS ${DS_ISOLDR_SOURCES}
             COMMENT "Building DreamShell iso loaders..."
