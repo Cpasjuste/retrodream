@@ -11,7 +11,8 @@
 
 #define FONT_SIZE 18
 #define CORNER_RADIUS 4
-#define CORNER_POINTS 8
+// points per rounded corner: enough for small corners, vertices are expensive on dreamcast
+#define CORNER_POINTS 5
 
 #define SKIN_DEFAULT "default"
 #define SKIN_NEON "neon"

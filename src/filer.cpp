@@ -120,12 +120,10 @@ void ScrollText::setScroll(int offset, float clipWidth) {
             p2.x = clipWidth;
         }
         const Color color = getFillColor();
-        visible.append(Vertex({p1.x, p1.y}, color, {t1.x, t1.y}));
-        visible.append(Vertex({p2.x, p1.y}, color, {t2.x, t1.y}));
-        visible.append(Vertex({p1.x, p2.y}, color, {t1.x, t2.y}));
-        visible.append(Vertex({p1.x, p2.y}, color, {t1.x, t2.y}));
-        visible.append(Vertex({p2.x, p1.y}, color, {t2.x, t1.y}));
-        visible.append(Vertex({p2.x, p2.y}, color, {t2.x, t2.y}));
+        appendTextQuad(visible, Vertex({p1.x, p1.y}, color, {t1.x, t1.y}),
+                       Vertex({p2.x, p1.y}, color, {t2.x, t1.y}),
+                       Vertex({p1.x, p2.y}, color, {t1.x, t2.y}),
+                       Vertex({p2.x, p2.y}, color, {t2.x, t2.y}));
     }
     visible.update();
 }

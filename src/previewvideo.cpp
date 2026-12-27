@@ -17,7 +17,7 @@ using namespace c2d;
 // printed every 5 seconds while playing
 static struct {
     int frames, late, dropped;
-    int64_t decode, decodeMax, read, readMax, upload, uploadMax, uploads;
+    int64_t decode, decodeMax, read, readMax, upload, uploadMax, uploadMin, uploads;
 } stats;
 #define STATS_START() int64_t stats_start = getTime()
 #define STATS_END(name) do { \
@@ -138,10 +138,10 @@ void PreviewVideo::play() {
 #ifndef NDEBUG
         if (++stats.frames == frameRate * 5) {
             auto uploads = stats.uploads ? stats.uploads : 1;
-            printf("PreviewVideo: decode: %i us (max %i), upload: %i us (max %i), slowest read: %i us, "
+            printf("PreviewVideo: decode: %i us (max %i), upload: %i us (min %i, max %i), slowest read: %i us, "
                    "late: %i, dropped: %i, buffered: %i KB, audio: %i\n",
                    (int) (stats.decode / stats.frames), (int) stats.decodeMax,
-                   (int) (stats.upload / uploads), (int) stats.uploadMax, (int) stats.readMax,
+                   (int) (stats.upload / uploads), (int) stats.uploadMin, (int) stats.uploadMax, (int) stats.readMax,
                    stats.late, stats.dropped, stream.getBuffered() / 1024, audio->getSampleBufferQueued());
             stats = {};
         }
@@ -374,11 +374,14 @@ void PreviewVideo::uploadFrame() {
 
 #ifdef __DREAMCAST__
     // glTexSubImage2D (texture->unlock) copies this format byte per byte (GLdc),
-    // but glTexImage2D uses the store queues, and keeps the same video memory if the size doesn't change
+    // but glTexImage2D uses the store queues, and keeps the same video memory if the size doesn't change.
+    // twiddling (enabled by default) must be disabled, or every pixel is converted (25 ms per frame)
+    glDisable(GL_TEXTURE_TWIDDLE_KOS);
     glBindTexture(GL_TEXTURE_2D, ((GLTexture *) tex)->m_texID);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, textureWidth, textureHeight, 0,
                  GL_RGB, GL_UNSIGNED_SHORT_5_6_5, videoFrame);
     glBindTexture(GL_TEXTURE_2D, 0);
+    glEnable(GL_TEXTURE_TWIDDLE_KOS);
 #else
     tex->unlock(videoFrame);
 #endif
@@ -400,6 +403,11 @@ void PreviewVideo::onUpdate() {
                 STATS_START();
                 uploadFrame();
                 STATS_END(upload);
+#ifndef NDEBUG
+                // fastest upload: not interrupted by another thread
+                const int64_t uploadTime = getTime() - stats_start;
+                if (!stats.uploadMin || uploadTime < stats.uploadMin) stats.uploadMin = uploadTime;
+#endif
                 STATS_ADD(uploads);
             }
             videoUpload = false;

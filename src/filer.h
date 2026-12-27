@@ -34,7 +34,7 @@ private:
 
     // whole text (4 corners for each glyph), and its visible part
     std::vector<c2d::Vertex> glyphs;
-    c2d::VertexArray visible{c2d::Triangles};
+    c2d::VertexArray visible{c2d::TextPrimitive};
     float fullWidth = 0;
     int scroll = 0;
     bool needBuild = true;

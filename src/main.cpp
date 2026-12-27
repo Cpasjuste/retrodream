@@ -12,6 +12,8 @@
 #include "systemmenu.h"
 #include "skintex.h"
 #include "gdplay.h"
+#include "backgroundtex.h"
+#include "debugstats.h"
 #include "vmu.h"
 #include "serialport.h"
 #include "serialserver.h"
@@ -50,10 +52,14 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape) : SkinRect(_
     debugText->setPosition(16, size.y - 16);
     debugText->setVisibility(Visibility::Visible);
 
+    // the renderer clear color is the background color (see createRetroDream):
+    // don't fill the whole screen a second time, only the outline is needed
+    SkinRect::setFillColor(Color::Transparent);
+
     /// background image (optional, drawn inside the background shape)
     std::string bgPath = skin->getImagePath(Skin::Id::BackgroundShape, "image");
     if (!bgPath.empty()) {
-        auto bgTex = new C2DTexture(bgPath);
+        auto bgTex = new BackgroundTex(bgPath);
         if (bgTex->available) {
             bgTex->setFilter(skin->getInt(Skin::Id::BackgroundShape, "image_filter") == 1 ?
                              Texture::Filter::Point : Texture::Filter::Linear);
@@ -441,6 +447,9 @@ int main(int argc, char *argv[]) {
     // let's go
     while (!retroDream->quit) {
         render->flip();
+#if defined(__DREAMCAST__) && !defined(NDEBUG)
+        DebugStats::update();
+#endif
         if (!retroDream->getSkinRequest().empty()) {
             changeSkin(retroIo, retroDream->getSkinRequest());
         }
