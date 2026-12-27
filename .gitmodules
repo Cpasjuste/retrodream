@@ -3,4 +3,4 @@
 	url = git@github.com:Cpasjuste/libcross2d.git
 [submodule "src/ds"]
 	path = src/ds
-	url = git@github.com:Cpasjuste/DreamShell.git
+	url = https://github.com/DC-SWAT/DreamShell.git
