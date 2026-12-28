@@ -39,7 +39,7 @@ Think of it as a friendly front-end for your Dreamcast library, and a cool alter
 - 🚀 Warp speed game launch, animated startup, and a sky following the console clock (dawn, sunset or night)
 - 🌃 Attract mode: when nobody is playing, your box arts fly through the valley
 - 🔊 Interface sounds, and the selected game on the VMU screen
-- 📺 Screen size and position settings, to fit any CRT TV
+- 📺 Screen size, position and refresh rate (50/60 Hz) settings, to fit any CRT TV
 - 💾 VMU emulation, screenshots, region, fast boot and more, per game
 
 ---
@@ -77,7 +77,7 @@ A bootable disc image (`retrodream-x.x.x.cdi`) is also available on the releases
 | **L** / **R** | Previous / next letter |
 | **X** | File options (favorites, copy, paste, delete) |
 | **Y** | Game options |
-| **START** | RetroDream options (screen size, time of day, attract mode, sounds, skins, DreamShell, region changer, bios backup, reboot...) |
+| **START** | RetroDream options (screen size, 50/60 Hz, time of day, attract mode, sounds, skins, DreamShell, region changer, bios backup, reboot...) |
 | **Y** + **L** + **R** | Take a screenshot |
 
 ---

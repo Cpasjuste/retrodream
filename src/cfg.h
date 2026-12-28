@@ -27,6 +27,7 @@ public:
         ScreenScaleY,
         ScreenX,
         ScreenY,
+        ScreenRefresh,
         Sounds,
         AttractDelay,
         TimeOfDay,

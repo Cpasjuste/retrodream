@@ -30,6 +30,8 @@ RetroConfig::RetroConfig(RetroIo *retroIo) : Config("RetroDreamConfig", retroIo-
     main.addOption({"screen_scale_y", 100, OptionId::ScreenScaleY});
     main.addOption({"screen_x", 0, OptionId::ScreenX});
     main.addOption({"screen_y", 0, OptionId::ScreenY});
+    // refresh rate (hz): 60 or 50, ignored with a vga cable
+    main.addOption({"screen_refresh", 60, OptionId::ScreenRefresh});
     // interface sounds
     main.addOption({"sounds", 1, OptionId::Sounds});
     // seconds without input before the attract mode, 0 to disable

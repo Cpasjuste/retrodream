@@ -8,6 +8,16 @@
 #include "main.h"
 #include "screenmenu.h"
 
+#ifdef __DREAMCAST__
+
+#include <dc/pvr.h>
+#include <dc/video.h>
+
+// kos private function: display the last rendered frame
+extern "C" void pvr_sync_view(void);
+
+#endif
+
 using namespace c2d;
 
 // percents
@@ -16,6 +26,14 @@ using namespace c2d;
 // pixels
 #define POSITION_MAX 32
 #define POSITION_STEP 2
+
+static bool isVga() {
+#ifdef __DREAMCAST__
+    return vid_check_cable() == CT_VGA;
+#else
+    return false;
+#endif
+}
 
 static int clampInt(int value, int min, int max) {
     return std::max(min, std::min(value, max));
@@ -36,6 +54,11 @@ ScreenMenu::ScreenMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shap
     config.addOption({"SCALE Y", scales, 0, ScaleY});
     config.addOption({"POSITION X", positions, 0, PositionX});
     config.addOption({"POSITION Y", positions, 0, PositionY});
+    std::vector<std::string> rates = {"60HZ"};
+    if (!isVga()) {
+        rates.emplace_back("50HZ");
+    }
+    config.addOption({"REFRESH", rates, 0, Refresh});
     config.addOption({"RESET", "GO", Reset});
 
     frame = new RectangleShape(FloatRect{0, 0, rd->getSize().x, rd->getSize().y});
@@ -61,6 +84,25 @@ void ScreenMenu::apply(Renderer *renderer, RetroConfig *cfg) {
     const float width = std::round(size.x * (float) scaleX / 100), height = std::round(size.y * (float) scaleY / 100);
     renderer->setScreenArea({std::floor((size.x - width) / 2) + (float) x,
                              std::floor((size.y - height) / 2) + (float) y, width, height});
+
+    setRefreshRate(cfg->getInt(RetroConfig::ScreenRefresh));
+}
+
+void ScreenMenu::setRefreshRate(int hz) {
+#ifdef __DREAMCAST__
+    const bool pal = hz == 50;
+    if (isVga() || pal == ((vid_mode->flags & VID_PAL) != 0)) {
+        return;
+    }
+
+    // same size and pixel format, only the video signal changes: the renderer doesn't need to be restarted
+    pvr_wait_render_done();
+    vid_set_mode(pal ? DM_640x480_PAL_IL : DM_640x480_NTSC_IL, vid_mode->pm);
+    // vid_set_mode displays the start of the video memory, which isn't a frame
+    pvr_sync_view();
+#else
+    printf("ScreenMenu::setRefreshRate: %i\n", hz);
+#endif
 }
 
 void ScreenMenu::loadOptions() {
@@ -73,6 +115,8 @@ void ScreenMenu::loadOptions() {
     config.getOption(ScaleY)->setArrayIndex(scaleY - SCALE_MIN);
     config.getOption(PositionX)->setArrayIndex((x + POSITION_MAX) / POSITION_STEP);
     config.getOption(PositionY)->setArrayIndex((y + POSITION_MAX) / POSITION_STEP);
+    config::Option *refresh = config.getOption(Refresh);
+    refresh->setArrayIndex(refresh->getArray().size() > 1 && cfg->getInt(RetroConfig::ScreenRefresh) == 50 ? 1 : 0);
     configBox->load(&config);
 }
 
@@ -85,6 +129,10 @@ void ScreenMenu::storeOptions() {
                 config.getOption(PositionX)->getArrayIndex() * POSITION_STEP - POSITION_MAX, false);
     cfg->setInt(RetroConfig::ScreenY,
                 config.getOption(PositionY)->getArrayIndex() * POSITION_STEP - POSITION_MAX, false);
+    // keep the setting used without a vga cable
+    if (config.getOption(Refresh)->getArray().size() > 1) {
+        cfg->setInt(RetroConfig::ScreenRefresh, config.getOption(Refresh)->getArrayIndex() ? 50 : 60, false);
+    }
 }
 
 void ScreenMenu::setVisibility(c2d::Visibility visibility, bool tweenPlay) {
@@ -122,6 +170,7 @@ bool ScreenMenu::onInput(c2d::Input::Player *players) {
             cfg->setInt(RetroConfig::ScreenScaleY, SCALE_MAX, false);
             cfg->setInt(RetroConfig::ScreenX, 0, false);
             cfg->setInt(RetroConfig::ScreenY, 0, false);
+            cfg->setInt(RetroConfig::ScreenRefresh, 60, false);
             loadOptions();
             configBox->reset();
             apply(retroDream->getRender(), cfg);

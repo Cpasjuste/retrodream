@@ -14,6 +14,7 @@ public:
         ScaleY,
         PositionX,
         PositionY,
+        Refresh,
         Reset
     };
 
@@ -25,6 +26,9 @@ public:
 
     // apply the screen settings from the config file
     static void apply(c2d::Renderer *renderer, RetroConfig *cfg);
+
+    // set the refresh rate (50 or 60 hz), does nothing if it's already set or with a vga cable (always 60 hz)
+    static void setRefreshRate(int hz);
 
 private:
 

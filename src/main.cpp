@@ -412,9 +412,12 @@ void RetroDream::warp() {
     while (modeTime < WARP_DURATION) {
         render->flip(true, false);
     }
+    // start games and programs in the console's default mode, they set their own after
+    ScreenMenu::setRefreshRate(60);
 }
 
 void RetroDream::unwarp() {
+    ScreenMenu::apply(render, retroConfig);
     if (scene) {
         scene->setWarp(0);
     }
