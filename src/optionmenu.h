@@ -21,7 +21,8 @@ public:
         Sounds,
         Attract,
         TimeOfDay,
-        BiosFiles
+        BiosFiles,
+        StockBios
     };
 
     // higher than the other menus: more options
@@ -48,10 +49,14 @@ private:
     // save the console bios and flash rom to the data directory
     void backupBios();
 
+    // start the selected stock bios
+    void startBios();
+
     // hide this menu, and select the same option again when coming back from the sub menu
     void enterSubMenu();
 
     std::vector<std::string> skins;
+    std::vector<std::string> bioses;
     int lastIndex = 0;
 };
 

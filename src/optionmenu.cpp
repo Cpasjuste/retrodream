@@ -7,11 +7,17 @@
 #include "optionmenu.h"
 #include "serialserver.h"
 #include "flash/biosbackup.h"
+#include "flash/biosboot.h"
 
 using namespace c2d;
 
 // seconds, 0 to disable (same order as the menu)
 static const int attractDelays[] = {0, 30, 60, 120, 300};
+
+// stock bios files, in the dreamshell directory
+static std::string getBiosPath(RetroDream *rd) {
+    return rd->getIo()->getDsPath() + "firmware/bios/sega/";
+}
 
 Skin::CustomShape OptionMenu::getShape(const Skin::CustomShape &shape, const Vector2f &screenSize) {
     Skin::CustomShape s = shape;
@@ -49,6 +55,19 @@ OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shap
                       Attract});
     config.addOption({"SOUNDS", std::vector<std::string>{"OFF", "ON"}, 0, Sounds});
     config.addOption({"BACKUP BIOS", "GO", BiosFiles});
+    // stock bios (left/right to select, a to start)
+    bioses = BiosBoot::getList(rd->getIo(), getBiosPath(rd));
+    if (!bioses.empty()) {
+        std::vector<std::string> names;
+        int index = 0;
+        for (const auto &bios: bioses) {
+            if (bios == RetroDream::getConfig()->get(RetroConfig::StockBios)) {
+                index = (int) names.size();
+            }
+            names.push_back(Utility::toUpper(bios.substr(0, bios.find_last_of('.'))));
+        }
+        config.addOption({"STOCK BIOS", names, index, StockBios});
+    }
     config.addOption({"SERIAL SERVER", "GO", SerialFiles});
     config.addOption({"REBOOT", "GO", Reboot});
     config.addOption({"CREDITS", "GO", Credits});
@@ -116,6 +135,29 @@ void OptionMenu::backupBios() {
     }
 
     rd->getFiler()->getBlur()->setVisibility(Visibility::Hidden, true);
+}
+
+void OptionMenu::startBios() {
+    const int index = config.getOption(StockBios)->getArrayIndex();
+    if (index < 0 || index >= (int) bioses.size()) {
+        return;
+    }
+
+    // the video player reads the hard drive
+    retroDream->getPreviewImage()->unload();
+    retroDream->getPreviewVideo()->unload();
+    uint8_t *bios = BiosBoot::load(getBiosPath(retroDream) + bioses[index]);
+    if (bios == nullptr) {
+        retroDream->getMessageBox()->show("STOCK BIOS - ERROR", "\nCOULD NOT LOAD THIS BIOS FILE !", "OK");
+        return;
+    }
+
+    RetroDream::getConfig()->set(RetroConfig::StockBios, bioses[index]);
+    retroDream->getFiler()->savePosition();
+    retroDream->warp();
+    BiosBoot::start(bios);
+    // only on other platforms
+    retroDream->unwarp();
 }
 
 void OptionMenu::updateSkinOption() {
@@ -198,6 +240,10 @@ bool OptionMenu::onInput(c2d::Input::Player *players) {
             } else if (option->getId() == BiosFiles) {
                 setVisibility(Visibility::Hidden, true);
                 backupBios();
+                return true;
+            } else if (option->getId() == StockBios) {
+                setVisibility(Visibility::Hidden, true);
+                startBios();
                 return true;
             } else if (option->getId() == Reboot) {
 #ifdef __DREAMCAST__

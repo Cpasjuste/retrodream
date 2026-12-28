@@ -38,6 +38,8 @@ RetroConfig::RetroConfig(RetroIo *retroIo) : Config("RetroDreamConfig", retroIo-
     main.addOption({"attract_delay", 60, OptionId::AttractDelay});
     // 0: from the console clock, 1: dawn, 2: sunset, 3: night (see NeonScene)
     main.addOption({"time_of_day", 0, OptionId::TimeOfDay});
+    // last started stock bios (see BiosBoot)
+    main.addOption({"stock_bios", "1_01d_01.bios", OptionId::StockBios});
     addGroup(main);
 
     // load the configuration from file, overwriting default values

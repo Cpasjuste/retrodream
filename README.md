@@ -41,6 +41,7 @@ Think of it as a friendly front-end for your Dreamcast library, and a cool alter
 - 🔊 Interface sounds, and the selected game on the VMU screen
 - 📺 Screen size, position and refresh rate (50/60 Hz) settings, to fit any CRT TV
 - 💾 VMU emulation, screenshots, region, fast boot and more, per game
+- 🌀 Start the original SEGA BIOS from the ram, without flashing anything: 2 MB dumps in `DS/firmware/bios/sega`, also works without a GD-ROM drive
 
 ---
 
@@ -77,7 +78,7 @@ A bootable disc image (`retrodream-x.x.x.cdi`) is also available on the releases
 | **L** / **R** | Previous / next letter |
 | **X** | File options (favorites, copy, paste, delete) |
 | **Y** | Game options |
-| **START** | RetroDream options (screen size, 50/60 Hz, time of day, attract mode, sounds, skins, DreamShell, region changer, bios backup, reboot...) |
+| **START** | RetroDream options (screen size, 50/60 Hz, time of day, attract mode, sounds, skins, DreamShell, region changer, bios backup, stock bios, reboot...) |
 | **Y** + **L** + **R** | Take a screenshot |
 
 ---

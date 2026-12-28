@@ -31,7 +31,8 @@ public:
         Sounds,
         AttractDelay,
         TimeOfDay,
-        FilerList
+        FilerList,
+        StockBios
     };
 
     explicit RetroConfig(RetroIo *io);
