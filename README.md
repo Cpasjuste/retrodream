@@ -122,6 +122,7 @@ tools/rdserial.py get RD/retrodream.cfg    # download a file or a folder
 tools/rdserial.py put my_skin.cfg RD/skins # upload a file or a folder, existing files are replaced
 tools/rdserial.py mv RD/a.cfg RD/b.cfg     # also: cp, mkdir, rm, stat, df, reboot
 tools/rdserial.py shell                    # type several commands
+tools/rdserial.py update retrodream.bin    # replace RD/retrodream.bin with a new version, then reboot
 ```
 
 Prefer a graphical interface? `tools/rdserial.py ui` shows your computer on the left and the Dreamcast on the right (it needs Tkinter, `python3-tk` on Debian/Ubuntu):

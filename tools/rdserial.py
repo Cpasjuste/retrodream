@@ -2,6 +2,7 @@
 """RetroDream serial client (Linux, python standard library only).
 
   rdserial.py run retrodream.elf   upload and run, then show the debug console
+  rdserial.py update retrodream.bin  replace retrodream on the console's drive, then reboot
   rdserial.py console              show the debug console
   rdserial.py hello                check that the serial server is running
   rdserial.py test                 measure speed and errors
@@ -23,6 +24,9 @@ Paths which don't start with "/" are relative to "/ide" ("ls RD" lists "/ide/RD"
 All commands except "run" and "console" need the serial server. Debug builds start it by themselves,
 otherwise use "SERIAL SERVER" in the retrodream options menu.
 
+"update" installs the file (elf or bin) as "/ide/RD/retrodream.bin", or another path if there is one, then
+shows the debug console if it's a debug build. "run" doesn't change the drive.
+
 "run" sends the file to retrodream if it's already running, or to dcload with dc-tool-ser.
 dc-tool-ser is used with "-n" (no console/fileserver): it frees the serial port once the
 upload is done, and retrodream then uses the port directly instead of going through dcload.
@@ -40,12 +44,18 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import termios
 import time
 import zlib
 
 DEFAULT_PORT = "/dev/ttyUSB0"
 DEFAULT_BAUD = 1500000
+RETRODREAM_PATH = "/ide/RD/retrodream.bin"
+# in all builds, see "src/cfg.cpp". with the end of the string: text files don't have it
+RETRODREAM_TEXT = b"RetroDreamConfig\0"
+# only in debug builds, see "src/main.cpp"
+DEBUG_BUILD_TEXT = b"RetroDream: serial console at"
 DC_TOOL = "dc-tool-ser"
 DC_TOOL_PACBREW = "/opt/pacbrew/dc/target/sh-elf/usr/bin/dc-tool-ser"
 
@@ -875,6 +885,28 @@ def send_binary(client, path, reporter):
         reporter.warning("warning: no confirmation from the console, run it again if nothing happens")
 
 
+def update(port, args):
+    if not os.path.isfile(args.file):
+        raise SerialError("%s: file not found" % args.file)
+    image = load_binary(args.file)
+    # the console may not start anymore with another file
+    if RETRODREAM_TEXT not in image:
+        raise SerialError("%s: not a retrodream binary" % args.file)
+    files = Files(Client(port))
+    path = remote_path(args.path)
+    if files.is_dir(path):
+        path = posixpath.join(path, posixpath.basename(RETRODREAM_PATH))
+    with tempfile.TemporaryDirectory() as folder:
+        local = os.path.join(folder, posixpath.basename(path))
+        with open(local, "wb") as f:
+            f.write(image)
+        files.put_file(local, path)
+    print("rebooting...", flush=True)
+    reboot(port)
+    if DEBUG_BUILD_TEXT in image:
+        console(port)
+
+
 def run(port, args):
     if not os.path.isfile(args.file):
         raise SerialError("%s: file not found" % args.file)
@@ -911,6 +943,9 @@ def main():
     p = commands.add_parser("run", help="upload and run an elf/bin, then show the debug console")
     p.add_argument("file")
     p.add_argument("--dc-tool", help="path to dc-tool-ser, always use it instead of trying retrodream first")
+    p = commands.add_parser("update", help="replace retrodream on the console's drive with an elf/bin, then reboot")
+    p.add_argument("file")
+    p.add_argument("path", nargs="?", default=RETRODREAM_PATH, help="remote file or folder (default: %(default)s)")
     commands.add_parser("hello", help="check that the serial server is running")
     p = commands.add_parser("test", help="measure speed and errors")
     p.add_argument("-s", "--size", type=int, default=1024, help="KB to send (default: %(default)s)")
@@ -936,6 +971,8 @@ def main():
         port = SerialPort(args.port, args.baud)
         if args.command == "run":
             run(port, args)
+        elif args.command == "update":
+            update(port, args)
         elif args.command == "hello":
             print("retrodream %(version)s, serial server ready" % Client(port).hello())
         elif args.command == "test":
