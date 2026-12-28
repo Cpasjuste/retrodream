@@ -13,6 +13,7 @@
 #include "screenmenu.h"
 #include "skintex.h"
 #include "gdplay.h"
+#include "flash/bioscalls.h"
 #include "backgroundtex.h"
 #include "debugstats.h"
 #include "vmu.h"
@@ -725,6 +726,9 @@ int main(int argc, char *argv[]) {
     dbglog_set_level(DBG_DEBUG);
 #endif
 #endif
+
+    // after a game: remove the iso loader
+    BiosCalls::restore();
 
     /// render
     render = new C2DRenderer({640, 480});
