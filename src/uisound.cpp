@@ -12,6 +12,9 @@
 #include <dc/sound/sound.h>
 #include <dc/sound/stream.h>
 #include <dc/sound/sfxmgr.h>
+#include <dc/g2bus.h>
+
+#define AICA_REG(x) (0xa0700000 + (x))
 
 static sfxhnd_t effects[UiSound::Count] = {SFXHND_INVALID, SFXHND_INVALID, SFXHND_INVALID,
                                            SFXHND_INVALID, SFXHND_INVALID};
@@ -97,6 +100,28 @@ std::vector<int16_t> UiSound::generate(Id id) {
         samples[i] = (int16_t) (std::max(-1.0f, std::min(out[i], 1.0f)) * 32000);
     }
     return samples;
+}
+
+// kos doesn't reset the aica effects processor (dsp). when a game is exited (A + B + X + Y + START), retrodream is
+// started without a console reset: the game's effects program (reverb, echo...) is still running and plays noise
+void UiSound::resetDsp() {
+#ifdef __DREAMCAST__
+    auto clear = [](uint32_t start, uint32_t end) {
+        for (uint32_t reg = start; reg < end; reg += 4) {
+            if (!(reg & 0x1f)) {
+                g2_fifo_wait();
+            }
+            g2_write_32(AICA_REG(reg), 0);
+        }
+    };
+    // effects output level and pan
+    clear(0x2000, 0x2040);
+    // program (128 steps), then its coefficients and memory addresses
+    clear(0x3400, 0x3c00);
+    clear(0x3000, 0x3300);
+    // work memory address and size
+    clear(0x2804, 0x2808);
+#endif
 }
 
 void UiSound::init() {

@@ -703,6 +703,9 @@ int main(int argc, char *argv[]) {
 
     (void) argv[argc - 1];
 
+    // after a game: stop its sound effects now, they're noisy
+    UiSound::resetDsp();
+
 #if defined(__DREAMCAST__)
 #ifndef NDEBUG
     //gdb_init();

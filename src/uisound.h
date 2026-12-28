@@ -23,6 +23,9 @@ public:
 
     static const int RATE = 22050;
 
+    // stop the sound effects (reverb...) left by a game, must be called as soon as possible
+    static void resetDsp();
+
     // must be called before the creation of the audio stream (PreviewVideo)...
     static void init();
 
