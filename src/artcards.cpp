@@ -129,17 +129,7 @@ void ArtCards::upload(Card *card) {
         return;
     }
 
-#ifdef __DREAMCAST__
-    // same as PreviewVideo::uploadFrame: fast copy
-    glDisable(GL_TEXTURE_TWIDDLE_KOS);
-    glBindTexture(GL_TEXTURE_2D, card->texture->m_texID);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, TEXTURE_SIZE, TEXTURE_SIZE, 0,
-                 GL_RGB, GL_UNSIGNED_SHORT_5_6_5, pixels.data());
-    glBindTexture(GL_TEXTURE_2D, 0);
-    glEnable(GL_TEXTURE_TWIDDLE_KOS);
-#else
     card->texture->unlock((const uint8_t *) pixels.data());
-#endif
 
     // left, right, and further on the left
     static const float positions[] = {-1.35f, 1.35f, -2.5f, 1.25f, -1.25f, 2.4f};

@@ -581,14 +581,12 @@ void NeonScene::updateCar() {
 void NeonScene::drawOpaque(VertexArray *vertices, Texture *texture) {
     vertices->update();
 #ifdef __DREAMCAST__
-    glDisable(GL_BLEND);
-    glDepthMask(GL_TRUE);
+    c2d_renderer->setBlending(false);
 #endif
     Transform transform = Transform::Identity;
     c2d_renderer->draw(vertices, transform, texture);
 #ifdef __DREAMCAST__
-    glDepthMask(GL_FALSE);
-    glEnable(GL_BLEND);
+    c2d_renderer->setBlending(true);
 #endif
 }
 

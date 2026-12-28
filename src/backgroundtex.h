@@ -31,11 +31,9 @@ private:
         // full screen blending is slow on the pvr: use the opaque list.
         // the opaque list is always drawn first, so this is only valid for the bottom layer
         if (draw && opaque && getFillColor().a == 255) {
-            glDisable(GL_BLEND);
-            glDepthMask(GL_TRUE);
+            c2d_renderer->setBlending(false);
             c2d::C2DTexture::onDraw(transform, draw);
-            glDepthMask(GL_FALSE);
-            glEnable(GL_BLEND);
+            c2d_renderer->setBlending(true);
             return;
         }
 #endif

@@ -380,25 +380,13 @@ void PreviewVideo::uploadFrame() {
     tex->setSize(getSize());
     textureIndex ^= 1;
 
-#ifdef __DREAMCAST__
-    // glTexSubImage2D (texture->unlock) copies this format byte per byte (GLdc),
-    // but glTexImage2D uses the store queues, and keeps the same video memory if the size doesn't change.
-    // twiddling (enabled by default) must be disabled, or every pixel is converted (25 ms per frame)
-    glDisable(GL_TEXTURE_TWIDDLE_KOS);
-    glBindTexture(GL_TEXTURE_2D, ((GLTexture *) tex)->m_texID);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, textureWidth, textureHeight, 0,
-                 GL_RGB, GL_UNSIGNED_SHORT_5_6_5, videoFrame);
-    glBindTexture(GL_TEXTURE_2D, 0);
-    glEnable(GL_TEXTURE_TWIDDLE_KOS);
-#else
     tex->unlock(videoFrame);
-#endif
 }
 
 void PreviewVideo::onUpdate() {
     if (isVisible() && status == ROQ_PLAYING) {
-#ifdef __DREAMCAST__
-        // no need to draw faster than the video: wait for the next frame, this leaves more time for decoding
+#if defined(__DREAMCAST__) && !defined(__PVR__)
+        // GLdc: no need to draw faster than the video: wait for the next frame, this leaves more time for decoding
         while (!videoUpload && status == ROQ_PLAYING
                && frameClock.getElapsedTime().asMilliseconds() < 40) {
             retroDream->getRender()->delay(1);

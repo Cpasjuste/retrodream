@@ -132,8 +132,12 @@ void DebugStats::update() {
     const struct mallinfo mi = mallinfo();
     const int ram = (int) (_arch_mem_top - THD_KERNEL_STACK_SIZE - (uint32_t) sbrk(0)) + mi.fordblks;
 
+#ifdef __PVR__
+    const int vram = (int) pvr_mem_available();
+#else
     GLint vram = 0;
     glGetIntegerv(GL_FREE_TEXTURE_MEMORY_KOS, &vram);
+#endif
 
     const unsigned int fps = (unsigned int) (frames * 10000ULL / elapsed);
     printf("stats: %u.%u fps, slowest frame: %u ms, cpu: %u.%u ms, gpu: %u.%u ms, free ram: %i KB, free vram: %i KB\n",
