@@ -41,7 +41,7 @@ Think of it as a friendly front-end for your Dreamcast library, and a cool alter
 - 🔊 Interface sounds, and the selected game on the VMU screen
 - 📺 Screen size, position and refresh rate (50/60 Hz) settings, to fit any CRT TV
 - 💾 VMU emulation, screenshots, region, fast boot and more, per game
-- 🌀 Start the original SEGA BIOS from the ram, without flashing anything: 2 MB dumps in `DS/firmware/bios/sega`, also works without a GD-ROM drive
+- 🌀 Start the original SEGA BIOS from the ram, without flashing anything: 2 MB dumps in `DS/firmware/bios/sega`, also works without a GD-ROM drive. Press **A+B+X+Y+START** to come back to RetroDream (needs `RD/retrodream.bin`)
 
 ---
 

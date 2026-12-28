@@ -146,7 +146,9 @@ void OptionMenu::startBios() {
     // the video player reads the hard drive
     retroDream->getPreviewImage()->unload();
     retroDream->getPreviewVideo()->unload();
-    uint8_t *bios = BiosBoot::load(getBiosPath(retroDream) + bioses[index]);
+    size_t returnSize = 0;
+    uint8_t *bios = BiosBoot::load(getBiosPath(retroDream) + bioses[index],
+                                   retroDream->getIo()->getDataPath() + "retrodream.bin", &returnSize);
     if (bios == nullptr) {
         retroDream->getMessageBox()->show("STOCK BIOS - ERROR", "\nCOULD NOT LOAD THIS BIOS FILE !", "OK");
         return;
@@ -155,7 +157,7 @@ void OptionMenu::startBios() {
     RetroDream::getConfig()->set(RetroConfig::StockBios, bioses[index]);
     retroDream->getFiler()->savePosition();
     retroDream->warp();
-    BiosBoot::start(bios);
+    BiosBoot::start(bios, returnSize);
     // only on other platforms
     retroDream->unwarp();
 }
