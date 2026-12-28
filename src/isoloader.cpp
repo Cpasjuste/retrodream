@@ -61,6 +61,63 @@ std::string IsoLoader::getVmuPath(const Preset &preset) {
 
 #ifdef __DREAMCAST__
 
+// isoldr_apply_preset copies the title in a 32 bytes buffer without checking its size: a longer
+// one overwrites the other settings
+#define PRESET_TITLE_MAX 31
+#define PRESET_TMP_PATH "/ram/rdpreset.cfg"
+
+static std::string getPresetTitle(const std::string &title) {
+    return Utility::trim(title.substr(0, PRESET_TITLE_MAX));
+}
+
+// presets saved by old retrodream versions (3.0.0) have a long title, with garbage at the end.
+// return the preset path if its title is fine, a fixed copy (in ram) if not, or an empty string on error
+static std::string getSafePreset(const std::string &path) {
+    file_t fd = fs_open(path.c_str(), O_RDONLY);
+    if (fd == FILEHND_INVALID) {
+        return "";
+    }
+    std::string data(fs_total(fd), '\0');
+    const bool ok = fs_read(fd, &data[0], data.size()) == (ssize_t) data.size();
+    fs_close(fd);
+    if (!ok) {
+        return "";
+    }
+
+    bool fixed = false;
+    for (size_t start = 0; start < data.size();) {
+        const size_t end = std::min(data.find('\n', start), data.size());
+        const std::string line = data.substr(start, end - start);
+        const size_t pos = line.find('=');
+        std::string newLine = line;
+        if (pos != std::string::npos && Utility::toLower(Utility::trim(line.substr(0, pos))) == "title") {
+            const std::string title = Utility::trim(line.substr(pos + 1));
+            if (title.size() > PRESET_TITLE_MAX) {
+                newLine = "title = " + getPresetTitle(title);
+                data.replace(start, line.size(), newLine);
+                fixed = true;
+            }
+        }
+        start += newLine.size() + 1;
+    }
+    if (!fixed) {
+        return path;
+    }
+
+    printf("IsoLoader: preset title is too long, using a fixed copy\n");
+    fd = fs_open(PRESET_TMP_PATH, O_WRONLY | O_CREAT | O_TRUNC);
+    if (fd == FILEHND_INVALID) {
+        return "";
+    }
+    const bool written = fs_write(fd, data.c_str(), data.size()) == (ssize_t) data.size();
+    fs_close(fd);
+    if (!written) {
+        fs_unlink(PRESET_TMP_PATH);
+        return "";
+    }
+    return PRESET_TMP_PATH;
+}
+
 static std::string getImageTitle(const std::string &isoPath) {
     std::string title;
     uint8_t boot_sector[2048];
@@ -73,7 +130,7 @@ static std::string getImageTitle(const std::string &isoPath) {
     if (fd != FILEHND_INVALID) {
         if (fs_ioctl(fd, ISOFS_IOCTL_GET_BOOT_SECTOR_DATA, (int) boot_sector) >= 0) {
             ipbin_meta_t *meta = (ipbin_meta_t *) boot_sector;
-            title = Utility::trim(std::string(meta->title, strnlen(meta->title, sizeof(meta->title))));
+            title = getPresetTitle(std::string(meta->title, strnlen(meta->title, sizeof(meta->title))));
         }
         fs_close(fd);
     }
@@ -106,7 +163,19 @@ static isoldr_info_t *getIsoldrInfo(const std::string &isoPath, uintptr_t *addr,
 
     char *file = isoldr_find_preset(isoPath.c_str(), md5, 0);
     printf("IsoLoader: preset: %s\n", file ? file : "none (defaults)");
-    *addr = isoldr_apply_preset(info, file);
+    std::string safeFile;
+    if (file) {
+        safeFile = getSafePreset(file);
+        if (safeFile.empty()) {
+            printf("IsoLoader: could not read preset\n");
+            free(info);
+            return nullptr;
+        }
+    }
+    *addr = isoldr_apply_preset(info, file ? safeFile.c_str() : nullptr);
+    if (safeFile == PRESET_TMP_PATH) {
+        fs_unlink(PRESET_TMP_PATH);
+    }
     if (*addr == (uintptr_t) -1) {
         printf("IsoLoader: isoldr_apply_preset failed\n");
         free(info);
