@@ -3,7 +3,9 @@
 //
 
 #include "cross2d/c2d.h"
+#include "cross2d/skeleton/stb_image.h"
 #include "main.h"
+#include "utility.h"
 #include "effects.h"
 
 using namespace c2d;
@@ -13,49 +15,164 @@ using namespace c2d;
 #define LIGHT_DURATION 0.7f
 #define LIGHT_PERIOD 6.0f
 #define LIGHT_SIZE 46.0f
+// largest texture on dreamcast
+#define IMAGE_SIZE_MAX 1024
 
-Preview::Preview(Skin::CustomShape *shape) : SkinRect(shape), light(TextPrimitive) {
+Preview::Preview(Skin::CustomShape *shape, Io *i) : SkinRect(shape), io(i), light(TextPrimitive) {
     RectangleShape::setFillColor(Color::Transparent);
     RectangleShape::setVisibility(Visibility::Hidden);
 }
 
-bool Preview::load(const std::string &path) {
+Preview::~Preview() {
+    stop();
+}
 
-    printf("Preview::load: %s\n", path.c_str());
-
+void Preview::load(const std::string &p) {
     unload();
-
-    if (texture != nullptr) {
-        delete (texture);
-        texture = nullptr;
-    }
-
-    texture = new C2DTexture(path);
-    if (!texture->available) {
-        delete (texture);
-        texture = nullptr;
-    } else {
-        texture->setCornerPointCount(CORNER_POINTS);
-        texture->setCornersRadius(getCornersRadius());
-        texture->setOrigin(Origin::Center);
-        texture->setPosition(Vector2f(getSize().x / 2, getSize().y / 2));
-        texture->setSize(getSize());
-        add(texture);
-        clock.restart();
-        setVisibility(Visibility::Visible, true);
-    }
-
-    loaded = true;
-    return true;
+    printf("Preview::load: %s\n", p.c_str());
+    // the thread is started by onUpdate, the previous one may still be running
+    path = p;
+    pending = loaded = true;
 }
 
 void Preview::unload() {
-    loaded = false;
+    pending = loaded = false;
+    // the image being loaded (if any) is not wanted anymore: don't wait for the thread
+    cancel = true;
     setVisibility(Visibility::Hidden, true);
+}
+
+void Preview::stop() {
+    unload();
+    if (thread) {
+        thread->join();
+        delete (thread);
+        thread = nullptr;
+    }
+    image = {};
 }
 
 bool Preview::isLoaded() const {
     return loaded;
+}
+
+int Preview::loadThread(void *data) {
+    auto preview = (Preview *) data;
+#ifdef __DREAMCAST__
+    // only use the time left by the ui
+    thd_set_prio(thd_get_current(), PRIO_DEFAULT + 1);
+#endif
+    preview->loadImage();
+    preview->loading = false;
+    return 0;
+}
+
+void Preview::loadImage() {
+#ifndef NDEBUG
+    C2DClock time;
+#endif
+    size_t fileSize = 0;
+    char *file = RetroUtility::readFile(io, threadPath, &fileSize);
+    if (!file || fileSize == 0 || cancel) {
+        free(file);
+        return;
+    }
+#ifndef NDEBUG
+    const int readTime = time.getElapsedTime().asMilliseconds();
+#endif
+
+    int width = 0, height = 0, channels = 0;
+    unsigned char *pixels = nullptr;
+    if (stbi_info_from_memory((unsigned char *) file, (int) fileSize, &width, &height, &channels)
+        && width <= IMAGE_SIZE_MAX && height <= IMAGE_SIZE_MAX) {
+        pixels = stbi_load_from_memory((unsigned char *) file, (int) fileSize, &width, &height, &channels, 4);
+    }
+    free(file);
+    if (!pixels) {
+        printf("Preview: could not load %s\n", threadPath.c_str());
+        return;
+    }
+
+    image.size = image.textureSize = {width, height};
+    image.format = Texture::Format::RGBA8;
+#ifdef __DREAMCAST__
+    // everything is prepared here, so the texture only has to be copied to the video memory
+    image.textureSize = {Utility::pow2(width), Utility::pow2(height)};
+    bool opaque = true;
+    for (int i = 0; opaque && i < width * height; i++) {
+        opaque = pixels[i * 4 + 3] == 255;
+    }
+    if (opaque) {
+        image.format = Texture::Format::RGB565;
+    }
+#endif
+    const int bpp = image.format == Texture::Format::RGB565 ? 2 : 4;
+    image.pixels.assign(image.textureSize.x * image.textureSize.y * bpp, 0);
+    for (int y = 0; y < height; y++) {
+        const unsigned char *src = pixels + y * width * 4;
+        uint8_t *dst = image.pixels.data() + y * image.textureSize.x * bpp;
+        if (bpp == 4) {
+            memcpy(dst, src, width * 4);
+            continue;
+        }
+        for (int x = 0; x < width; x++, src += 4) {
+            ((uint16_t *) dst)[x] = (uint16_t) (((src[0] >> 3) << 11) | ((src[1] >> 2) << 5) | (src[2] >> 3));
+        }
+    }
+    stbi_image_free(pixels);
+
+#ifndef NDEBUG
+    printf("Preview: %ix%i, read: %i ms, total: %i ms\n",
+           width, height, readTime, (int) time.getElapsedTime().asMilliseconds());
+#endif
+}
+
+void Preview::show() {
+#ifndef NDEBUG
+    C2DClock time;
+#endif
+    // hidden: it can be replaced
+    delete (texture);
+    texture = new C2DTexture(image.textureSize, image.format);
+    if (!texture->available) {
+        delete (texture);
+        texture = nullptr;
+        return;
+    }
+
+    texture->unlock(image.pixels.data());
+    texture->setTextureRect({0, 0, image.size.x, image.size.y});
+    texture->setCornerPointCount(CORNER_POINTS);
+    texture->setCornersRadius(getCornersRadius());
+    texture->setOrigin(Origin::Center);
+    texture->setPosition(Vector2f(getSize().x / 2, getSize().y / 2));
+    texture->setSize(getSize());
+    add(texture);
+    clock.restart();
+    setVisibility(Visibility::Visible, true);
+#ifndef NDEBUG
+    printf("Preview: shown in %i us\n", (int) time.getElapsedTime().asMicroseconds());
+#endif
+}
+
+void Preview::onUpdate() {
+    if (thread && !loading) {
+        thread->join();
+        delete (thread);
+        thread = nullptr;
+        if (!cancel && !image.pixels.empty()) {
+            show();
+        }
+        image = {};
+    }
+    if (!thread && pending) {
+        pending = cancel = false;
+        loading = true;
+        threadPath = path;
+        thread = new C2DThread(loadThread, this);
+    }
+
+    SkinRect::onUpdate();
 }
 
 // a slanted band of light, cut on the edges of the image

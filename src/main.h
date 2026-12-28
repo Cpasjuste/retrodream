@@ -122,6 +122,9 @@ public:
     // animation before starting a game or a program: returns when the screen is white
     void warp();
 
+    // stop the previews, and wait for the threads reading the disk
+    void stopLoading();
+
     // the game could not be started: back to the ui
     void unwarp();
 

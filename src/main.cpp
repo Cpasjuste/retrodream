@@ -153,7 +153,7 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape, NeonScene *n
     /// preview box
     retroDebug("LOADING PREVIEW IMAGE BOX...");
     shape = skin->getShape(Skin::Id::PreviewImageShape);
-    preview = new Preview(&shape);
+    preview = new Preview(&shape, getIo());
     Shape::add(preview);
 
     /// preview box (video)
@@ -403,12 +403,18 @@ void RetroDream::updateMode(unsigned int keys) {
     }
 }
 
-void RetroDream::warp() {
-    setMode(Mode::Warp);
+void RetroDream::stopLoading() {
+    preview->stop();
+    previewVideo->unload();
     if (artCards) {
-        // nothing must be running when the game is started
         artCards->stop();
     }
+}
+
+void RetroDream::warp() {
+    setMode(Mode::Warp);
+    // nothing must be running when the game is started
+    stopLoading();
     UiSound::play(UiSound::Warp);
     while (modeTime < WARP_DURATION) {
         render->flip(true, false);

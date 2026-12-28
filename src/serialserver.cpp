@@ -50,8 +50,7 @@ void SerialServer::run(RetroDream *rd, bool autoStop) {
     SerialPort port;
 
     // these also use the disk and the cpu
-    rd->getPreviewImage()->unload();
-    rd->getPreviewVideo()->unload();
+    rd->stopLoading();
 
     std::string error = port.start();
     if (!error.empty()) {

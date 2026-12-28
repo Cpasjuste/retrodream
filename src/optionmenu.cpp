@@ -248,6 +248,7 @@ bool OptionMenu::onInput(c2d::Input::Player *players) {
             } else if (option->getId() == Reboot) {
 #ifdef __DREAMCAST__
                 retroDream->getFiler()->savePosition();
+                retroDream->stopLoading();
                 arch_reboot();
 #endif
             } else if (option->getId() == SkinSelect) {
