@@ -34,7 +34,7 @@ if (PLATFORM_DREAMCAST)
     set(DS_DIR ${CMAKE_SOURCE_DIR}/src/ds)
     # retrodream ds wrapper (ds core stubs, empty exports tables)
     list(APPEND SOURCES src/ds_wrapper/ds_wrapper.c)
-    list(APPEND INCLUDES src/ds_wrapper) # for ciso.c "zlib/zlib.h"
+    list(APPEND INCLUDES src/ds_wrapper)
     # ds gdplay
     list(APPEND SOURCES ${DS_DIR}/applications/gdplay/modules/exec.s)
     # ds core (fs, utils, irq, module)
@@ -51,6 +51,9 @@ if (PLATFORM_DREAMCAST)
             ${DS_DIR}/src/naomi/bsram.c
             ${DS_DIR}/src/naomi/input.c
             )
+    # input.c needs a newer kallistios (naomi only)
+    set_property(SOURCE ${DS_DIR}/src/naomi/input.c
+            APPEND PROPERTY COMPILE_OPTIONS "-include;${CMAKE_SOURCE_DIR}/src/ds_wrapper/mie_compat.h")
     # ds fatfs (lib/fatfs git submodule)
     set(DS_FATFS_SOURCES
             ${DS_DIR}/lib/fatfs/fatfs/src/ffunicode.c

@@ -61,61 +61,12 @@ std::string IsoLoader::getVmuPath(const Preset &preset) {
 
 #ifdef __DREAMCAST__
 
-// isoldr_apply_preset copies the title in a 32 bytes buffer without checking its size: a longer
-// one overwrites the other settings
+// size of the title in a preset. dreamshell versions before 12/2026 don't check it: a longer one overwrites
+// the other settings
 #define PRESET_TITLE_MAX 31
-#define PRESET_TMP_PATH "/ram/rdpreset.cfg"
 
 static std::string getPresetTitle(const std::string &title) {
     return Utility::trim(title.substr(0, PRESET_TITLE_MAX));
-}
-
-// presets saved by old retrodream versions (3.0.0) have a long title, with garbage at the end.
-// return the preset path if its title is fine, a fixed copy (in ram) if not, or an empty string on error
-static std::string getSafePreset(const std::string &path) {
-    file_t fd = fs_open(path.c_str(), O_RDONLY);
-    if (fd == FILEHND_INVALID) {
-        return "";
-    }
-    std::string data(fs_total(fd), '\0');
-    const bool ok = fs_read(fd, &data[0], data.size()) == (ssize_t) data.size();
-    fs_close(fd);
-    if (!ok) {
-        return "";
-    }
-
-    bool fixed = false;
-    for (size_t start = 0; start < data.size();) {
-        const size_t end = std::min(data.find('\n', start), data.size());
-        const std::string line = data.substr(start, end - start);
-        const size_t pos = line.find('=');
-        std::string newLine = line;
-        if (pos != std::string::npos && Utility::toLower(Utility::trim(line.substr(0, pos))) == "title") {
-            const std::string title = Utility::trim(line.substr(pos + 1));
-            if (title.size() > PRESET_TITLE_MAX) {
-                newLine = "title = " + getPresetTitle(title);
-                data.replace(start, line.size(), newLine);
-                fixed = true;
-            }
-        }
-        start += newLine.size() + 1;
-    }
-    if (!fixed) {
-        return path;
-    }
-
-    printf("IsoLoader: preset title is too long, using a fixed copy\n");
-    fd = fs_open(PRESET_TMP_PATH, O_WRONLY | O_CREAT | O_TRUNC);
-    if (fd == FILEHND_INVALID) {
-        return "";
-    }
-    const bool written = fs_write(fd, data.c_str(), data.size()) == (ssize_t) data.size();
-    fs_close(fd);
-    if (!written) {
-        fs_unlink(PRESET_TMP_PATH);
-        return "";
-    }
-    return PRESET_TMP_PATH;
 }
 
 static std::string getImageTitle(const std::string &isoPath) {
@@ -179,19 +130,7 @@ static isoldr_info_t *getIsoldrInfo(RetroDream *retroDream, const std::string &i
     bool builtIn = false;
     const std::string file = findPreset(retroDream, isoPath, md5, &builtIn);
     printf("IsoLoader: preset: %s\n", file.empty() ? "none (defaults)" : file.c_str());
-    std::string safeFile;
-    if (!file.empty()) {
-        safeFile = getSafePreset(file);
-        if (safeFile.empty()) {
-            printf("IsoLoader: could not read preset\n");
-            free(info);
-            return nullptr;
-        }
-    }
-    *addr = isoldr_apply_preset(info, file.empty() ? nullptr : safeFile.c_str());
-    if (safeFile == PRESET_TMP_PATH) {
-        fs_unlink(PRESET_TMP_PATH);
-    }
+    *addr = isoldr_apply_preset(info, file.empty() ? nullptr : file.c_str());
     if (*addr == (uintptr_t) -1) {
         printf("IsoLoader: isoldr_apply_preset failed\n");
         free(info);
