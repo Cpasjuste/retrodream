@@ -140,7 +140,8 @@ static std::string getImageTitle(const std::string &isoPath) {
 }
 
 // user preset, retrodream preset ("RD/presets"), dreamshell built-in preset, or an empty string if there's none
-static std::string findPreset(RetroDream *retroDream, const std::string &isoPath, uint8_t *md5) {
+static std::string findPreset(RetroDream *retroDream, const std::string &isoPath, uint8_t *md5, bool *builtIn) {
+    *builtIn = false;
     const std::string userPath = isoldr_make_preset_filename(isoPath.c_str(), md5);
     for (const auto &path: {userPath, retroDream->getIo()->getPresetsPath() + Utility::baseName(userPath)}) {
         const size_t size = retroDream->getIo()->getSize(path);
@@ -149,6 +150,7 @@ static std::string findPreset(RetroDream *retroDream, const std::string &isoPath
         }
     }
     const char *file = isoldr_find_preset(isoPath.c_str(), md5, 1);
+    *builtIn = file != nullptr;
     return file ? file : "";
 }
 
@@ -174,7 +176,8 @@ static isoldr_info_t *getIsoldrInfo(RetroDream *retroDream, const std::string &i
         *presetPath = isoldr_make_preset_filename(isoPath.c_str(), md5);
     }
 
-    const std::string file = findPreset(retroDream, isoPath, md5);
+    bool builtIn = false;
+    const std::string file = findPreset(retroDream, isoPath, md5, &builtIn);
     printf("IsoLoader: preset: %s\n", file.empty() ? "none (defaults)" : file.c_str());
     std::string safeFile;
     if (!file.empty()) {
@@ -194,9 +197,10 @@ static isoldr_info_t *getIsoldrInfo(RetroDream *retroDream, const std::string &i
         free(info);
         return nullptr;
     }
-    // no preset: most games don't start with the loader at dreamshell default address (0x8c004000), it's now too big
-    // to fit before the boot sector (0x8c008000). games with cd music or windows ce already have another default address
-    if (file.empty() && *addr == ISOLDR_DEFAULT_ADDR_LOW && info->emu_cdda == CDDA_MODE_DISABLED
+    // no preset, or a dreamshell built-in one: most games don't start with the loader at dreamshell default address
+    // (0x8c004000), it's now too big to fit before the boot sector (0x8c008000). games with cd music or windows ce
+    // already have another address
+    if ((file.empty() || builtIn) && *addr == ISOLDR_DEFAULT_ADDR_LOW && info->emu_cdda == CDDA_MODE_DISABLED
         && info->exec.type != BIN_TYPE_KOS) {
         *addr = ISOLDR_DEFAULT_ADDR_MIN;
     }

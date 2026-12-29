@@ -167,7 +167,7 @@ The settings of a game are in a preset file. RetroDream uses the first one it fi
 
 1. **Yours**, in `DS/home/appdata/iso_loader/presets`: created when you change an option, and shared with DreamShell.
 2. **The one included with RetroDream**, in `RD/presets`: never modified, so `RESET` can go back to it.
-3. **The one built in DreamShell**, then the default settings.
+3. **The one built in DreamShell**, then the default settings. For these, RetroDream uses `0x8c000100` instead of DreamShell's usual `0x8c004000` address, which no longer works with most games.
 
 The name of the file is shown under the options: `PRESET` is your own file, `RD PRESET` is the one in `RD/presets`, and `NOT SAVED` means the game has no file yet.
 
