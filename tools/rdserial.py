@@ -2,7 +2,7 @@
 """RetroDream serial client (Linux, python standard library only).
 
   rdserial.py run retrodream.elf   upload and run, then show the debug console
-  rdserial.py update retrodream.bin  replace retrodream on the console's drive, then reboot
+  rdserial.py update retrodream.bin  replace retrodream on the console's drive, then start it
   rdserial.py console              show the debug console
   rdserial.py hello                check that the serial server is running
   rdserial.py test                 measure speed and errors
@@ -779,11 +779,12 @@ def shell(port):
             print("error: %s" % e, file=sys.stderr)
 
 
-def reboot(port):
+def reboot(port, path=""):
+    """path: program to start instead, older versions of retrodream ignore it and reboot"""
     client = Client(port)
     client.hello()
     try:
-        client.request(CMD_REBOOT, timeout=3.0, tries=1)
+        client.request(CMD_REBOOT, path.encode(NAME_ENCODING), timeout=3.0, tries=1)
     except NoResponse:
         print("warning: no confirmation from the console", file=sys.stderr)
 
@@ -901,8 +902,8 @@ def update(port, args):
         with open(local, "wb") as f:
             f.write(image)
         files.put_file(local, path)
-    print("rebooting...", flush=True)
-    reboot(port)
+    print("restarting...", flush=True)
+    reboot(port, path)
     if DEBUG_BUILD_TEXT in image:
         console(port)
 
@@ -943,7 +944,7 @@ def main():
     p = commands.add_parser("run", help="upload and run an elf/bin, then show the debug console")
     p.add_argument("file")
     p.add_argument("--dc-tool", help="path to dc-tool-ser, always use it instead of trying retrodream first")
-    p = commands.add_parser("update", help="replace retrodream on the console's drive with an elf/bin, then reboot")
+    p = commands.add_parser("update", help="replace retrodream on the console's drive with an elf/bin, then start it")
     p.add_argument("file")
     p.add_argument("path", nargs="?", default=RETRODREAM_PATH, help="remote file or folder (default: %(default)s)")
     commands.add_parser("hello", help="check that the serial server is running")

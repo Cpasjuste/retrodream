@@ -672,6 +672,8 @@ void SerialProto::handle(uint8_t type, const uint8_t *payload, size_t size) {
             break;
         }
         case Reboot:
+            // optional: program to start instead
+            rebootPath.assign((const char *) payload, size);
             reboot = true;
             putU32(Ok);
             break;

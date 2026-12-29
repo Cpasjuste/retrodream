@@ -30,17 +30,23 @@ void SerialServer::autoStart(RetroDream *rd) {
     }
 }
 
-// replace retrodream with the received binary, or reboot if there is none
-static void restart(RetroDream *rd, SerialPort *port, const uint8_t *exec, size_t size) {
-    rd->getProgressBox()->setMessage(exec ? "\nSTARTING NEW BINARY..." : "\nREBOOTING...");
+// replace retrodream with the received binary, or with a program on the disk, or reboot if there is none
+static void restart(RetroDream *rd, SerialPort *port, const uint8_t *exec, size_t size, const std::string &path) {
+    const bool start = exec != nullptr || !path.empty();
+    rd->getProgressBox()->setMessage(start ? "\nSTARTING NEW BINARY..." : "\nREBOOTING...");
     rd->getRender()->flip(true, false);
     rd->getFiler()->savePosition();
-    printf("SerialServer: %s (%u bytes)\n", exec ? "starting new binary" : "rebooting", (unsigned int) size);
+    printf("SerialServer: %s (%u bytes) %s\n", start ? "starting new binary" : "rebooting",
+           (unsigned int) size, path.c_str());
     // waits for the end of the transmission
     port->stop();
 #ifdef __DREAMCAST__
     if (exec == nullptr) {
-        arch_reboot();
+        if (!path.empty()) {
+            // only returns if it could not be loaded
+            RetroUtility::exec(path);
+        }
+        RetroUtility::reboot(rd);
     }
     arch_exec(exec, (size + 3) & ~3);
 #endif
@@ -86,7 +92,7 @@ void SerialServer::run(RetroDream *rd, bool autoStop) {
             size_t size = 0;
             const uint8_t *exec = proto->getExec(&size);
             if (exec != nullptr || proto->isRebootRequested()) {
-                restart(rd, &port, exec, size);
+                restart(rd, &port, exec, size, proto->getRebootPath());
             }
         } else if (autoStop && now - activeTime >= AUTO_STOP_MS) {
             break;

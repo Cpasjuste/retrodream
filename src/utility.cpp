@@ -34,6 +34,14 @@ char *RetroUtility::readFile(c2d::Io *io, const std::string &path, size_t *size)
     return buffer;
 }
 
+void RetroUtility::reboot(RetroDream *retroDream) {
+    // nothing must be using the disk
+    retroDream->stopLoading();
+#ifdef __DREAMCAST__
+    arch_reboot();
+#endif
+}
+
 void RetroUtility::exec(const std::string &path) {
 #ifdef __DREAMCAST__
     file_t f;

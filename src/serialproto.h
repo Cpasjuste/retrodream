@@ -132,6 +132,9 @@ public:
 
     bool isRebootRequested() const { return reboot; }
 
+    // program to start instead of rebooting, can be empty
+    const std::string &getRebootPath() const { return rebootPath; }
+
     // binary to start, nullptr if there is none
     const uint8_t *getExec(size_t *size) const {
         *size = execSize;
@@ -195,6 +198,7 @@ private:
     uint32_t putCrc = 0;
     bool modified = false;
     bool reboot = false;
+    std::string rebootPath;
     uint8_t *exec = nullptr;
     uint32_t execSize = 0;
     uint32_t execCrc = 0;

@@ -18,6 +18,9 @@ public:
 
     static void exec(const std::string &path);
 
+    // restart the console
+    static void reboot(RetroDream *retroDream);
+
     static float percentSize(float size, float percent);
 
     static bool screenshot(RetroDream *retroDream, const std::string &path);
