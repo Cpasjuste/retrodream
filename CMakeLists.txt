@@ -167,11 +167,18 @@ include(${CMAKE_SOURCE_DIR}/libcross2d/cmake/targets.cmake)
 # retrodream is also booted in place of dreamshell ("DS/DS_CORE.BIN"), which is renamed to "DS/DS.BIN" (used by the
 # "launch ds" option). data_datadir is recreated by the data target on each build, so DS_CORE.BIN is always dreamshell here
 if (PLATFORM_DREAMCAST)
+    set(EXAMPLE_GAME "Marvel vs Capcom 2 - New Age of Heroes")
     add_custom_command(TARGET ${PROJECT_NAME}.bin POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/RD
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/RD ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/GAMES
             COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.bin ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/RD/${PROJECT_NAME}.bin
             COMMAND ${CMAKE_COMMAND} -E rename ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/DS/DS_CORE.BIN ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/DS/DS.BIN
             COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.bin ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/DS/DS_CORE.BIN
+            # the example game (and its medias) is only for development: not in the release zip and cdi
+            COMMAND ${CMAKE_COMMAND} -E rm -rf
+            "${CMAKE_CURRENT_BINARY_DIR}/data_datadir/GAMES/${EXAMPLE_GAME}"
+            "${CMAKE_CURRENT_BINARY_DIR}/data_datadir/RD/medias/box-2D/${EXAMPLE_GAME}.png"
+            "${CMAKE_CURRENT_BINARY_DIR}/data_datadir/RD/medias/video-normalized/${EXAMPLE_GAME}.roq"
+            VERBATIM
     )
 endif ()
 
@@ -233,12 +240,11 @@ if (PLATFORM_DREAMCAST)
     add_dependencies(${PROJECT_NAME}.bin ${PROJECT_NAME}.ds_data)
 endif ()
 
-# dreamcast release zip: the binary is only needed in "RD/retrodream.bin" (not in the root folder),
-# and the dummy game folder (GAMES) is not needed
+# dreamcast release zip: the binary is only needed in "RD/retrodream.bin" (not in the root folder)
 if (PLATFORM_DREAMCAST)
     add_custom_command(TARGET ${PROJECT_NAME}_${TARGET_PLATFORM}_release POST_BUILD
             COMMAND ${ZIP} -q -d ${CMAKE_BINARY_DIR}/${PROJECT_NAME}-${VERSION_MAJOR}.${VERSION_MINOR}_${TARGET_PLATFORM}.zip
-            "${PROJECT_NAME}/${PROJECT_NAME}.bin" "${PROJECT_NAME}/GAMES/Marvel vs Capcom 2 - New Age of Heroes*"
+            "${PROJECT_NAME}/${PROJECT_NAME}.bin"
             VERBATIM
     )
 endif ()
