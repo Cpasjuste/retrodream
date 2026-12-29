@@ -67,6 +67,9 @@ void RetroUtility::exec(const std::string &path) {
         }
     }
 
+    // close the file now: kos would do it at shutdown, with interrupts disabled, and hang if a gdrom read is pending
+    fs_close(f);
+
     printf("RetroUtility::exec: arch_exec(%s, size: %u)\n", path.c_str(), file_size);
     arch_exec(elf, file_size);
 #else
