@@ -11,7 +11,6 @@ using namespace c2d;
 RegionFreeMenu::RegionFreeMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shape) {
 
     io = rd->getRender()->getIo();
-    backupPath = rd->getIo()->getDataPath() + "system.rom";
 
     title->setString("REGION CHANGER OPTIONS");
 
@@ -111,7 +110,10 @@ bool RegionFreeMenu::onInput(c2d::Input::Player *players) {
     if (keys & Input::Button::A) {
         auto option = configBox->getSelection();
         if (option != nullptr && option->getId() == Backup) {
-            if (!partition.write(io, backupPath)) {
+            const std::string backupPath = retroDream->getIo()->getSavePath(true) + "system.rom";
+            if (!retroDream->getIo()->canSave()) {
+                retroDream->showStatus("REGION CHANGER", "NO SD CARD OR HARD DRIVE TO SAVE TO");
+            } else if (!partition.write(io, backupPath)) {
                 retroDream->showStatus("REGION CHANGER ERROR", partition.getErrorString());
             } else {
                 retroDream->showSuccess("REGION CHANGER", "BACKUP SUCCESS: " + backupPath);

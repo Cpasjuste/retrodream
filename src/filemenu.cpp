@@ -67,6 +67,8 @@ bool FileMenu::onInput(c2d::Input::Player *players) {
             } else if (option->getId() == RemoveRecent) {
                 setVisibility(Visibility::Hidden, true);
                 retroDream->getFiler()->removeRecent();
+            } else if (option->getId() == VmuBackup && !retroDream->getIo()->canSave(true)) {
+                retroDream->showStatus("VMU BACKUP ERROR", "NO SD CARD OR HARD DRIVE TO SAVE TO");
             } else if (option->getId() == VmuBackup) {
                 retroDream->getProgressBox()->setTitle("VMU BACKUP IN PROGRESS");
                 retroDream->getProgressBox()->setMessage("\nDOING RAW VMU BACKUP...");
@@ -75,7 +77,7 @@ bool FileMenu::onInput(c2d::Input::Player *players) {
                 RetroDream *rd = retroDream;
                 Filer::RetroFile f = retroDream->getFiler()->getSelection();
                 RetroUtility::vmuBackup(
-                        f.data.path, rd->getIo()->getDataPath(),
+                        f.data.path, rd->getIo()->getSavePath(),
                         [rd](const std::string &msg, float progress) {
                             if (progress < 0) {
                                 rd->getProgressBox()->setVisibility(Visibility::Hidden);

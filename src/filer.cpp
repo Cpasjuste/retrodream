@@ -322,8 +322,8 @@ Filer::Filer(RetroDream *rd, Skin::CustomShape *shape)
     letterBox->setLayer(2);
     SkinRect::add(letterBox);
 
-    favorites = new GameList(io, io->getDataPath() + "favorites.txt");
-    recent = new GameList(io, io->getDataPath() + "recent.txt", RECENT_MAX);
+    favorites = new GameList(io, io->getSavePath() + "favorites.txt");
+    recent = new GameList(io, io->getSavePath() + "recent.txt", RECENT_MAX);
 
     // previews timer delay
     previewImageDelay = RetroDream::getConfig()->getInt(RetroConfig::PreviewImageDelay);

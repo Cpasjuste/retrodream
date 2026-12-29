@@ -11,7 +11,6 @@ using namespace c2d;
 SystemMenu::SystemMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shape) {
 
     io = rd->getRender()->getIo();
-    backupPath = rd->getIo()->getDataPath() + "block1.rom";
 
     title->setString("SYSTEM OPTIONS");
 
@@ -82,7 +81,10 @@ bool SystemMenu::onInput(c2d::Input::Player *players) {
     if (keys & Input::Button::A) {
         auto option = configBox->getSelection();
         if (option != nullptr && option->getId() == Backup) {
-            if (!partition.write(io, backupPath)) {
+            const std::string backupPath = retroDream->getIo()->getSavePath(true) + "block1.rom";
+            if (!retroDream->getIo()->canSave()) {
+                retroDream->showStatus("SYSTEM CONFIG", "NO SD CARD OR HARD DRIVE TO SAVE TO");
+            } else if (!partition.write(io, backupPath)) {
                 retroDream->showStatus("SYSTEM CONFIG ERROR", partition.getErrorString());
             } else {
                 retroDream->showSuccess("SYSTEM CONFIG", "BACKUP SUCCESS: " + backupPath);

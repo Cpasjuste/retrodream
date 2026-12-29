@@ -102,7 +102,12 @@ void OptionMenu::storeOptions() {
 void OptionMenu::backupBios() {
     RetroDream *rd = retroDream;
     MessageBox *box = rd->getMessageBox();
-    const std::string path = rd->getIo()->getDataPath();
+    const std::string path = rd->getIo()->getSavePath(true);
+
+    if (!rd->getIo()->canSave()) {
+        rd->showStatus("BACKUP BIOS", "NO SD CARD OR HARD DRIVE TO SAVE TO");
+        return;
+    }
 
     // the video player reads the hard drive, on the same bus
     rd->getPreviewImage()->unload();

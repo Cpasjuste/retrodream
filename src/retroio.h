@@ -17,6 +17,13 @@ public:
     std::string getRomFsPath() override;
 #endif
 
+    // where settings, lists, backups and screenshots are saved: same as getDataPath, except when it's on a disc.
+    // The "RD" folder of a sd card or hard drive is used in this case, if there is one ("create": create it if needed).
+    // getDataPath is returned if there is nowhere to save, see canSave
+    std::string getSavePath(bool create = false);
+
+    bool canSave(bool create = false);
+
     std::string getDsPath();
 
     std::string getDsBinPath();
@@ -36,6 +43,7 @@ public:
 private:
 
     std::string rdPath;
+    std::string savePath;
     std::string dsPath;
     std::string dsBinPath;
 };

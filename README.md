@@ -73,7 +73,7 @@ RD/
 
 Keep `DS` and `RD` on the same drive. If both an SD card and a hard drive have an `RD` folder, the SD card is used.
 
-A bootable disc image (`retrodream-x.x.x.cdi`) is also available on the release page.
+A bootable disc image (`retrodream-x.x.x.cdi`) is also available on the release page. When started from the disc, RetroDream saves its settings and the backups in the `RD` folder of your SD card or hard drive, if there is one.
 
 ## 🎮 Adding games
 
