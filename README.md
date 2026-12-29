@@ -64,6 +64,7 @@ RD/
 ├── medias/
 │   ├── box-2D/           box art (.png)
 │   └── video-normalized/ videos (.roq)
+├── presets/              game presets of RetroDream, never modified
 ├── skins/                skins
 ├── screenshots/          screenshots of RetroDream
 ├── bios/                 DreamBoot BIOS files
@@ -155,12 +156,22 @@ Press **Y** on a game to change how it starts. The defaults or the included pres
 | `FAST BOOT` | Don't show the loader's text on screen |
 | `OS` | System used by the game, `AUTO` is fine |
 | `LOADER` | Version of the loader, older ones are included for the games which need them |
-| `RESET` | Delete your settings for this game. VMU saves are kept |
+| `RESET` | Delete your settings for this game, and go back to the included preset or the defaults. VMU saves are kept |
 
-- Settings are saved as DreamShell presets, in `DS/home/appdata/iso_loader/presets`. If a game has none, the presets built in DreamShell are used, then the defaults.
-- The name of the game's preset file is shown under the options. `NOT SAVED` means the file doesn't exist yet: it's created when you change an option.
 - `SHARED` VMU saves are in `DS/home/vmu/vmu001.vmd`, and `PRIVATE` ones in a `vmu001.vmd` file next to the game.
 - To leave a game, press **A** + **B** + **X** + **Y** + **START** twice: many games then go back to RetroDream.
+
+### Preset files
+
+The settings of a game are in a preset file. RetroDream uses the first one it finds:
+
+1. **Yours**, in `DS/home/appdata/iso_loader/presets`: created when you change an option, and shared with DreamShell.
+2. **The one included with RetroDream**, in `RD/presets`: never modified, so `RESET` can go back to it.
+3. **The one built in DreamShell**, then the default settings.
+
+The name of the file is shown under the options: `PRESET` is your own file, `RD PRESET` is the one in `RD/presets`, and `NOT SAVED` means the game has no file yet.
+
+> 📝 The release zip has the included presets in both folders, because DreamShell only reads the first one. **To keep your own settings when you update RetroDream, don't copy `DS/home/appdata/iso_loader/presets` again:** copying `RD/presets` is enough.
 
 ## RetroDream options
 

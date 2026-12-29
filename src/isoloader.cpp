@@ -139,8 +139,21 @@ static std::string getImageTitle(const std::string &isoPath) {
     return title;
 }
 
-// same as dreamshell iso loader: get image info, find preset (user or built-in) and apply it (or defaults)
-static isoldr_info_t *getIsoldrInfo(const std::string &isoPath, uintptr_t *addr,
+// user preset, retrodream preset ("RD/presets"), dreamshell built-in preset, or an empty string if there's none
+static std::string findPreset(RetroDream *retroDream, const std::string &isoPath, uint8_t *md5) {
+    const std::string userPath = isoldr_make_preset_filename(isoPath.c_str(), md5);
+    for (const auto &path: {userPath, retroDream->getIo()->getPresetsPath() + Utility::baseName(userPath)}) {
+        const size_t size = retroDream->getIo()->getSize(path);
+        if (size != 0 && size != (size_t) -1) {
+            return path;
+        }
+    }
+    const char *file = isoldr_find_preset(isoPath.c_str(), md5, 1);
+    return file ? file : "";
+}
+
+// same as dreamshell iso loader: get image info, find preset and apply it (or defaults)
+static isoldr_info_t *getIsoldrInfo(RetroDream *retroDream, const std::string &isoPath, uintptr_t *addr,
                                     std::string *presetPath, std::string *detectedDevice, int *detectedType) {
     isoldr_info_t *info = isoldr_get_info(isoPath.c_str(), 0);
     if (info == nullptr) {
@@ -161,10 +174,10 @@ static isoldr_info_t *getIsoldrInfo(const std::string &isoPath, uintptr_t *addr,
         *presetPath = isoldr_make_preset_filename(isoPath.c_str(), md5);
     }
 
-    char *file = isoldr_find_preset(isoPath.c_str(), md5, 0);
-    printf("IsoLoader: preset: %s\n", file ? file : "none (defaults)");
+    const std::string file = findPreset(retroDream, isoPath, md5);
+    printf("IsoLoader: preset: %s\n", file.empty() ? "none (defaults)" : file.c_str());
     std::string safeFile;
-    if (file) {
+    if (!file.empty()) {
         safeFile = getSafePreset(file);
         if (safeFile.empty()) {
             printf("IsoLoader: could not read preset\n");
@@ -172,7 +185,7 @@ static isoldr_info_t *getIsoldrInfo(const std::string &isoPath, uintptr_t *addr,
             return nullptr;
         }
     }
-    *addr = isoldr_apply_preset(info, file ? safeFile.c_str() : nullptr);
+    *addr = isoldr_apply_preset(info, file.empty() ? nullptr : safeFile.c_str());
     if (safeFile == PRESET_TMP_PATH) {
         fs_unlink(PRESET_TMP_PATH);
     }
@@ -222,7 +235,7 @@ bool IsoLoader::loadPreset(RetroDream *retroDream, const std::string &isoPath, P
 #ifdef __DREAMCAST__
     uintptr_t addr;
     int detectedType = 0;
-    isoldr_info_t *info = getIsoldrInfo(isoPath, &addr, &preset->presetPath,
+    isoldr_info_t *info = getIsoldrInfo(retroDream, isoPath, &addr, &preset->presetPath,
                                         &preset->detectedDevice, &detectedType);
     if (info == nullptr) {
         return false;
@@ -422,7 +435,7 @@ int IsoLoader::run(RetroDream *retroDream, const std::string &path) {
 
     // same as dreamshell iso loader (isoLoader_Run): get info, apply preset (or defaults) and exec
     uintptr_t addr;
-    isoldr_info_t *isoLdr = getIsoldrInfo(path, &addr, nullptr, nullptr, nullptr);
+    isoldr_info_t *isoLdr = getIsoldrInfo(retroDream, path, &addr, nullptr, nullptr, nullptr);
     if (isoLdr == nullptr) {
         retroDream->showStatus("ISO LOADER", "COULD NOT READ GAME IMAGE OR PRESET");
         return -1;

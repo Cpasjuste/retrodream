@@ -26,6 +26,9 @@ public:
     // skins directory ("RD/skins/")
     std::string getSkinsPath();
 
+    // presets provided with retrodream, read only ("RD/presets/")
+    std::string getPresetsPath();
+
     std::string getScreenshotPath();
 
     bool hasMoreThanOneFile(const std::string &path);

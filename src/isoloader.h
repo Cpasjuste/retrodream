@@ -13,6 +13,7 @@
 /// Game presets and loader, using dreamshell "isoldr" module (same files, format and behavior
 /// as dreamshell "iso loader" application):
 /// - user presets: "DS/home/appdata/iso_loader/presets/<dev>_<md5>.cfg"
+/// - retrodream presets, never modified: "RD/presets/<dev>_<md5>.cfg" (not used by dreamshell)
 /// - built-in presets: "DS/apps/iso_loader/resources/presets_<dev>.romfs"
 /// - no preset: dreamshell default settings
 ///
@@ -52,13 +53,13 @@ public:
         std::vector<uint8_t> info;          // loaded isoldr_info_t (keeps values not handled by retrodream)
     };
 
-    // load game preset (user preset, built-in preset or dreamshell defaults)
+    // load game preset (user preset, retrodream preset, built-in preset or dreamshell defaults)
     static bool loadPreset(RetroDream *retroDream, const std::string &isoPath, Preset *preset);
 
     // save game preset (user preset)
     static bool savePreset(RetroDream *retroDream, const Preset &preset);
 
-    // delete game preset (user preset), the built-in preset or dreamshell defaults are then used
+    // delete game preset (user preset), the retrodream or built-in preset or dreamshell defaults are then used
     static bool deletePreset(RetroDream *retroDream, const Preset &preset);
 
     // dreamshell default cdda mode (used when enabling cdda)

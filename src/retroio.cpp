@@ -99,6 +99,10 @@ std::string RetroIo::getSkinsPath() {
     return getDataPath() + "skins/";
 }
 
+std::string RetroIo::getPresetsPath() {
+    return getDataPath() + "presets/";
+}
+
 std::string RetroIo::getScreenshotPath() {
     return getDataPath() + "screenshots/";
 }

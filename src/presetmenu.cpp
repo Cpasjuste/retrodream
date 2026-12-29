@@ -77,9 +77,12 @@ PresetMenu::PresetMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shap
 }
 
 void PresetMenu::updateFileName() {
-    // the file only exists if the game has its own preset, else show the name it will have
-    fileLabel->setString(retroDream->getIo()->exist(preset.presetPath) ? "PRESET:" : "NOT SAVED:");
-    fileName->setString(Utility::baseName(preset.presetPath));
+    // the game own preset, the one provided with retrodream ("RD/presets"), or the name it will have once saved
+    const std::string name = Utility::baseName(preset.presetPath);
+    RetroIo *io = retroDream->getIo();
+    fileLabel->setString(io->exist(preset.presetPath) ? "PRESET:" :
+                         io->exist(io->getPresetsPath() + name) ? "RD PRESET:" : "NOT SAVED:");
+    fileName->setString(name);
     const FloatRect bounds = fileLabel->getLocalBounds();
     const float left = fileLabel->getPosition().x + bounds.left + bounds.width + 10;
     fileName->setPosition(left, fileName->getPosition().y);
@@ -194,13 +197,13 @@ void PresetMenu::reset() {
         return;
     }
 
-    // only the user preset is deleted: built-in presets are read only, and a private vmu contains game saves
+    // only the user preset is deleted: retrodream and built-in presets are read only, and a private vmu contains game saves
     if (saved && !IsoLoader::deletePreset(retroDream, preset)) {
         retroDream->showStatus("PRESET ERROR", "COULD NOT DELETE " + Utility::toUpper(preset.presetPath));
         return;
     }
 
-    // built-in preset if any, or dreamshell defaults
+    // retrodream or built-in preset if any, or dreamshell defaults
     dirty = false;
     if (loadOptions()) {
         configBox->reset();
