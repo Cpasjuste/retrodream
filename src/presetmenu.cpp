@@ -12,18 +12,19 @@ using namespace c2d;
 static const std::vector<std::string> offOn = {"OFF", "ON"};
 
 #define PRESET_MENU_OPTIONS 13
-#define PRESET_MENU_LINE_HEIGHT (FONT_SIZE + 10)
+#define PRESET_MENU_LINE_HEIGHT (FONT_SIZE + 8)
+// preset file name, under the menu
+#define PRESET_BAR_HEIGHT 34
+#define PRESET_BAR_MARGIN 11
 
 Skin::CustomShape PresetMenu::getShape(Skin::CustomShape shape, const Vector2f &screenSize) {
     // configbox height is the menu height - 32 (see Menu)
     float height = PRESET_MENU_OPTIONS * PRESET_MENU_LINE_HEIGHT + 32;
-    if (shape.rect.height < height) {
-        shape.rect.height = height;
-        // move it up if needed, so it stays on screen
-        float maxTop = screenSize.y - 8 - height;
-        if (shape.rect.top > maxTop) {
-            shape.rect.top = std::max(maxTop, 24.0f);
-        }
+    shape.rect.height = std::max(shape.rect.height, height);
+    // move it up if needed, so it stays on screen with the preset file name
+    float maxTop = screenSize.y - 8 - PRESET_BAR_HEIGHT - PRESET_BAR_MARGIN - shape.rect.height;
+    if (shape.rect.top > maxTop) {
+        shape.rect.top = std::max(maxTop, 24.0f);
     }
     return shape;
 }
@@ -48,6 +49,41 @@ PresetMenu::PresetMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shap
     config.addOption({"LOADER:", {"AUTO"}, 0, Device});
     config.addOption({"RESET", "GO", Reset});
     configBox->load(&config);
+
+    // the preset file name is too long for the menu: use the screen width.
+    // not a child of the menu, which is rotated when it opens
+    Skin *skin = RetroDream::getSkin();
+    Skin::CustomShape barShape = *shape;
+    const float margin = 9;
+    barShape.origin = Origin::TopLeft;
+    barShape.rect = {margin, shape->rect.top + shape->rect.height + PRESET_BAR_MARGIN,
+                     rd->getSize().x - margin * 2, PRESET_BAR_HEIGHT};
+    fileBar = new SkinRect(&barShape, false);
+    fileLabel = new Text("PRESET:", FONT_SIZE);
+    fileLabel->setFillColor(skin->getText(Skin::Id::MenuLeftText).color);
+    fileName = new Text("", FONT_SIZE);
+    fileName->setFillColor(skin->getText(Skin::Id::MenuRightText).color);
+    for (Text *text: {fileLabel, fileName}) {
+        text->setOutlineColor(skin->getColor(Skin::ColorTextOutline));
+        text->setOutlineThickness(2);
+        text->setOrigin(Origin::Left);
+        text->setPosition(12, PRESET_BAR_HEIGHT / 2.0f);
+        fileBar->add(text);
+    }
+    fileBar->add(new TweenPosition({barShape.rect.left, rd->getSize().y + 8},
+                                   {barShape.rect.left, barShape.rect.top}, 0.2f));
+    fileBar->setVisibility(Visibility::Hidden);
+    rd->add(fileBar);
+}
+
+void PresetMenu::updateFileName() {
+    // the file only exists if the game has its own preset, else show the name it will have
+    fileLabel->setString(retroDream->getIo()->exist(preset.presetPath) ? "PRESET:" : "NOT SAVED:");
+    fileName->setString(Utility::baseName(preset.presetPath));
+    const FloatRect bounds = fileLabel->getLocalBounds();
+    const float left = fileLabel->getPosition().x + bounds.left + bounds.width + 10;
+    fileName->setPosition(left, fileName->getPosition().y);
+    fileName->setSizeMax(fileBar->getSize().x - left - 12, 0);
 }
 
 void PresetMenu::setOption(config::Option *option, std::vector<std::string> values, const std::string &value) {
@@ -90,6 +126,7 @@ void PresetMenu::setVisibility(c2d::Visibility visibility, bool tweenPlay) {
     }
 
     Menu::setVisibility(visibility, tweenPlay);
+    fileBar->setVisibility(visibility, tweenPlay);
 }
 
 bool PresetMenu::loadOptions() {
@@ -135,6 +172,7 @@ bool PresetMenu::loadOptions() {
     setOption(config.getOption(Device), loaders, device);
 
     configBox->load(&config);
+    updateFileName();
 
     return true;
 }

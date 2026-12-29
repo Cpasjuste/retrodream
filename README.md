@@ -158,6 +158,7 @@ Press **Y** on a game to change how it starts. The defaults or the included pres
 | `RESET` | Delete your settings for this game. VMU saves are kept |
 
 - Settings are saved as DreamShell presets, in `DS/home/appdata/iso_loader/presets`. If a game has none, the presets built in DreamShell are used, then the defaults.
+- The name of the game's preset file is shown under the options. `NOT SAVED` means the file doesn't exist yet: it's created when you change an option.
 - `SHARED` VMU saves are in `DS/home/vmu/vmu001.vmd`, and `PRIVATE` ones in a `vmu001.vmd` file next to the game.
 - To leave a game, press **A** + **B** + **X** + **Y** + **START** twice: many games then go back to RetroDream.
 

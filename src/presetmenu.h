@@ -42,6 +42,9 @@ private:
 
     void save();
 
+    // show the preset file name of the selected game
+    void updateFileName();
+
     // delete the user preset (ask first), to use the built-in preset or default settings again
     void reset();
 
@@ -56,6 +59,9 @@ private:
 
     static std::vector<std::string> getAddresses();
 
+    SkinRect *fileBar = nullptr;
+    c2d::Text *fileLabel = nullptr;
+    c2d::Text *fileName = nullptr;
     IsoLoader::Preset preset;
     bool loaded = false;
 };
