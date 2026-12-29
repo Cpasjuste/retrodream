@@ -194,6 +194,12 @@ static isoldr_info_t *getIsoldrInfo(RetroDream *retroDream, const std::string &i
         free(info);
         return nullptr;
     }
+    // no preset: most games don't start with the loader at dreamshell default address (0x8c004000), it's now too big
+    // to fit before the boot sector (0x8c008000). games with cd music or windows ce already have another default address
+    if (file.empty() && *addr == ISOLDR_DEFAULT_ADDR_LOW && info->emu_cdda == CDDA_MODE_DISABLED
+        && info->exec.type != BIN_TYPE_KOS) {
+        *addr = ISOLDR_DEFAULT_ADDR_MIN;
+    }
 
     return info;
 }

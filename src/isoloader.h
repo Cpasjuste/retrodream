@@ -15,7 +15,7 @@
 /// - user presets: "DS/home/appdata/iso_loader/presets/<dev>_<md5>.cfg"
 /// - retrodream presets, never modified: "RD/presets/<dev>_<md5>.cfg" (not used by dreamshell)
 /// - built-in presets: "DS/apps/iso_loader/resources/presets_<dev>.romfs"
-/// - no preset: dreamshell default settings
+/// - no preset: dreamshell default settings, except the loader address (see getIsoldrInfo)
 ///
 class IsoLoader {
 
