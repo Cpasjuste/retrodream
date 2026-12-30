@@ -153,9 +153,13 @@ static isoldr_info_t *getIsoldrInfo(RetroDream *retroDream, const std::string &i
         free(info);
         return nullptr;
     }
-    // no preset, or a dreamshell built-in one: most games don't start with the loader at dreamshell default address
-    // (0x8c004000), it's now too big to fit before the boot sector (0x8c008000). games with cd music or windows ce
-    // already have another address
+    // no preset: use true async transfers with dma (ide) like most presets do, some games freeze with dreamshell
+    // default (8)
+    if (file.empty() && info->use_dma && info->exec.type != BIN_TYPE_KOS && info->image_type != IMAGE_TYPE_ROM_NAOMI) {
+        info->emu_async = 0;
+    }
+    // no preset, or a dreamshell built-in one: many games don't start with the loader at dreamshell default address
+    // (0x8c004000), but they do at 0x8c000100. games with cd music or windows ce already have another address
     if ((file.empty() || builtIn) && *addr == ISOLDR_DEFAULT_ADDR_LOW && info->emu_cdda == CDDA_MODE_DISABLED
         && info->exec.type != BIN_TYPE_KOS) {
         *addr = ISOLDR_DEFAULT_ADDR_MIN;
@@ -434,7 +438,9 @@ int IsoLoader::run(RetroDream *retroDream, const std::string &path) {
         return -1;
     }
 
-    printf("IsoLoader::run: loader: %s, address: 0x%08lx\n", fwPath.c_str(), (unsigned long) addr);
+    printf("IsoLoader::run: loader: %s, address: 0x%08lx, dma: %d, async: %d, cdda: %08x, irq: %d\n", fwPath.c_str(),
+           (unsigned long) addr, (int) isoLdr->use_dma, (int) isoLdr->emu_async, (unsigned int) isoLdr->emu_cdda,
+           (int) isoLdr->use_irq);
 
     // isoldr_exec only returns on error (before shutting down anything)
     retroDream->warp();
