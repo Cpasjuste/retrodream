@@ -198,6 +198,9 @@ if (PLATFORM_DREAMCAST)
             COMMAND ${CMAKE_COMMAND} -E copy_directory ${DS_DIR}/firmware/isoldr ${DS_GEN_DIR}/src/firmware/isoldr
             # loaders makefiles include "../../../include" (dreamshell include directory)
             COMMAND ${CMAKE_COMMAND} -E create_symlink ${DS_DIR}/include ${DS_GEN_DIR}/src/include
+            # workaround: windows ce games with cd music crash at startup when this function is not inlined, it moves the
+            # loader code (dreamshell issue 148). only the copy is changed, remove this when it's fixed in dreamshell
+            COMMAND sh -c "f=${DS_GEN_DIR}/src/firmware/isoldr/loader/utils.c; sed -i 's/^static void aica_clear_regs(/static inline __attribute__((always_inline)) void aica_clear_regs(/' $f; grep -q 'always_inline)) void aica_clear_regs(' $f || echo 'WARNING: isoldr workaround not applied (aica_clear_regs), dreamshell issue 148 may be fixed'"
             # syscalls is built without parallel jobs: its makefile "all: clean syscalls.bin" rule would run
             # clean while compiling, and delete the new objects
             # loaders use their own minimal kos headers, newlib (sys/_pthreadtypes.h) also needs kos headers (lower priority)
