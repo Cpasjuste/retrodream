@@ -40,7 +40,11 @@ private:
     // load the selected game preset, and set options values
     bool loadOptions();
 
+    // only if an option was changed
     void save();
+
+    // displayed values of the game options
+    std::vector<std::string> getValues();
 
     // show the preset file name of the selected game
     void updateFileName();
@@ -63,6 +67,8 @@ private:
     c2d::Text *fileLabel = nullptr;
     c2d::Text *fileName = nullptr;
     IsoLoader::Preset preset;
+    // options values of the loaded (or saved) preset
+    std::vector<std::string> values;
     bool loaded = false;
 };
 

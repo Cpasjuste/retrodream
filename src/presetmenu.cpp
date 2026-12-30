@@ -176,8 +176,17 @@ bool PresetMenu::loadOptions() {
 
     configBox->load(&config);
     updateFileName();
+    values = getValues();
 
     return true;
+}
+
+std::vector<std::string> PresetMenu::getValues() {
+    std::vector<std::string> list;
+    for (int id = Mode; id < Reset; id++) {
+        list.push_back(config.getOption(id)->getString());
+    }
+    return list;
 }
 
 void PresetMenu::reset() {
@@ -186,7 +195,7 @@ void PresetMenu::reset() {
     }
 
     const bool saved = retroDream->getIo()->exist(preset.presetPath);
-    if (!saved && !dirty) {
+    if (!saved && getValues() == values) {
         retroDream->showSuccess("RESET", "THIS GAME ALREADY USES THE DEFAULT SETTINGS");
         return;
     }
@@ -252,7 +261,8 @@ bool PresetMenu::onInput(c2d::Input::Player *players) {
 }
 
 void PresetMenu::save() {
-    if (!dirty || !loaded) {
+    // the user preset hides the retrodream and built-in ones: don't create it if nothing was really changed
+    if (!dirty || !loaded || getValues() == values) {
         return;
     }
 
@@ -279,6 +289,7 @@ void PresetMenu::save() {
         retroDream->showStatus("PRESET ERROR", "COULD NOT WRITE TO " + Utility::toUpper(preset.presetPath));
     }
 
+    values = getValues();
     dirty = false;
 }
 
