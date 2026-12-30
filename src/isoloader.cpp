@@ -105,6 +105,23 @@ static std::string findPreset(RetroDream *retroDream, const std::string &isoPath
     return file ? file : "";
 }
 
+// loader address set in a preset file, 0 if not set
+static uintptr_t getPresetMemory(RetroDream *retroDream, const std::string &path) {
+    uintptr_t memory = 0;
+    char *buf = RetroUtility::readFile(retroDream->getIo(), path);
+    if (buf == nullptr) {
+        return 0;
+    }
+    for (const auto &line: Utility::split(buf, "\n")) {
+        size_t pos = line.find('=');
+        if (pos != std::string::npos && Utility::trim(line.substr(0, pos)) == "memory") {
+            memory = strtoul(Utility::trim(line.substr(pos + 1)).c_str(), nullptr, 16);
+        }
+    }
+    free(buf);
+    return memory;
+}
+
 // same as dreamshell iso loader: get image info, find preset and apply it (or defaults)
 static isoldr_info_t *getIsoldrInfo(RetroDream *retroDream, const std::string &isoPath, uintptr_t *addr,
                                     std::string *presetPath, std::string *detectedDevice, int *detectedType) {
@@ -142,6 +159,14 @@ static isoldr_info_t *getIsoldrInfo(RetroDream *retroDream, const std::string &i
     if ((file.empty() || builtIn) && *addr == ISOLDR_DEFAULT_ADDR_LOW && info->emu_cdda == CDDA_MODE_DISABLED
         && info->exec.type != BIN_TYPE_KOS) {
         *addr = ISOLDR_DEFAULT_ADDR_MIN;
+    }
+    // windows ce: dreamshell always uses 0x8c000100, whatever the preset says. this is only right with its current
+    // loaders, the old ones (numbered) need the preset address
+    if (!file.empty() && !builtIn && info->exec.type == BIN_TYPE_WINCE && isdigit((unsigned char) info->fs_dev[0])) {
+        const uintptr_t memory = getPresetMemory(retroDream, file);
+        if (memory != 0) {
+            *addr = memory;
+        }
     }
 
     return info;
