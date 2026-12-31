@@ -132,15 +132,16 @@ void NeonLogo::updateText(float time) {
     const float scale = getSize().x / IMAGE_SIZE, scaleY = getSize().y / IMAGE_SIZE;
     // a light is running on the text, every 4 seconds
     const float position = (std::fmod(time, 4.0f) / 1.1f) * 1.6f - 0.3f;
-    // startup: more and more often lit
-    const float alpha = textReveal >= 1 ? 1 : textReveal <= 0 ? 0 :
-                        fx::hash((int) (textReveal * 13), 91) < textReveal * 0.9f + 0.1f ? 1 : 0.12f;
+    // startup: written from left to right, with a light on the edge
+    const float edge = textReveal * 1.35f;
 
     for (int i = 0; i <= COLUMNS; i++) {
         const float u = (float) i / COLUMNS, x = u * getSize().x;
         // slanted
-        const float lightTop = 1 - std::fabs(u - position - 0.05f) / 0.12f;
-        const float lightBottom = 1 - std::fabs(u - position + 0.05f) / 0.12f;
+        const float writing = textReveal < 1 ? 1 - (edge - u) / 0.35f : 0;
+        const float lightTop = std::max(writing, 1 - std::fabs(u - position - 0.05f) / 0.12f);
+        const float lightBottom = std::max(writing, 1 - std::fabs(u - position + 0.05f) / 0.12f);
+        const float alpha = clamp01((edge - u) * 7);
         append({{x, TEXT_TOP * scaleY}, mix(top, Color::White, lightTop), {u, TEXT_TOP / IMAGE_SIZE}}, i == 0, alpha);
         append({{x, TEXT_BOTTOM * scaleY}, mix(bottom, Color::White, lightBottom), {u, TEXT_BOTTOM / IMAGE_SIZE}},
                false, alpha);
@@ -149,7 +150,7 @@ void NeonLogo::updateText(float time) {
     // last line
     for (int i = 0; i < 4; i++) {
         const float x = (i & 1) ? IMAGE_SIZE : 140, y = (i & 2) ? IMAGE_SIZE : TEXT_BOTTOM;
-        append({{x * scale, y * scaleY}, cyan, {x / IMAGE_SIZE, y / IMAGE_SIZE}}, i == 0, alpha);
+        append({{x * scale, y * scaleY}, cyan, {x / IMAGE_SIZE, y / IMAGE_SIZE}}, i == 0, clamp01(textReveal * 2.5f - 1.5f));
     }
 }
 

@@ -20,7 +20,7 @@ public:
 
     void onDraw(c2d::Transform &transform, bool draw) override;
 
-    // startup, from 0 to 1: the swirl draws itself, and the text flickers like a neon tube
+    // startup, from 0 to 1: the swirl draws itself, then a light writes the text from left to right
     void setReveal(float swirl, float text);
 
     // from the center of the swirl
