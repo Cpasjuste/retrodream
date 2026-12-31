@@ -68,7 +68,7 @@ RD/
 ├── skins/                skins
 ├── screenshots/          screenshots of RetroDream
 ├── bios/                 DreamBoot BIOS files
-└── roms/                 original system settings of some consoles
+└── flashroms/            original system settings of some consoles
 ```
 
 Keep `DS` and `RD` on the same drive. If both an SD card and a hard drive have an `RD` folder, the SD card is used.
