@@ -233,9 +233,6 @@ if (PLATFORM_DREAMCAST)
             COMMAND ${CMAKE_COMMAND} -E copy_directory ${DS_ISOLDR_OUT} ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/DS/firmware/isoldr
             COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/DS/apps/iso_loader/resources
             COMMAND ${CMAKE_COMMAND} -E copy ${DS_PRESETS_OUT} ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/DS/apps/iso_loader/resources
-            # read only copy of the presets, used by retrodream when the user one is deleted (reset)
-            COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/data/common/datadir/DS/home/appdata/iso_loader/presets
-            ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/RD/presets
     )
     add_dependencies(${PROJECT_NAME}.ds_data ${PROJECT_NAME}.data)
     # the data target recreates data_datadir on each build: refresh them after it (and before the release zip, .bin target)

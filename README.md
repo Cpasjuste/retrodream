@@ -56,7 +56,7 @@ DreamShell is still there, as `DS/DS.BIN`: press **START** and choose `LAUNCH DS
 Your drive should look like this:
 
 ```
-DS/                       DreamShell files: game loaders, presets, firmwares
+DS/                       DreamShell files: game loaders, firmwares, your game settings
 GAMES/                    your games
 RD/
 ├── retrodream.bin        RetroDream
@@ -171,7 +171,9 @@ The settings of a game are in a preset file. RetroDream uses the first one it fi
 
 The name of the file is shown under the options: `PRESET` is your own file, `RD PRESET` is the one in `RD/presets`, and `NOT SAVED` means the game has no file yet.
 
-> 📝 The release zip has the included presets in both folders, because DreamShell only reads the first one. **To keep your own settings when you update RetroDream, don't copy `DS/home/appdata/iso_loader/presets` again:** copying `RD/presets` is enough.
+> 📝 **Updating from 4.7.7 or older?** These versions also came with a copy of the included presets in `DS/home/appdata/iso_loader/presets`. The old copies are still used first and hide the new presets: delete this folder once. This also deletes your own settings, so keep the files of the games you changed yourself.
+
+DreamShell's own ISO loader (`LAUNCH DS`) doesn't use `RD/presets`, only your files and its built-in presets.
 
 ## RetroDream options
 
