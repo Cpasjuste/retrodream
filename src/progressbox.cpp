@@ -33,7 +33,6 @@ ProgressBox::ProgressBox(RetroDream *rd, const c2d::Color &fill, const c2d::Colo
 
     message = new Text("MESSAGE", FONT_SIZE);
     message->setPosition(margin, 64);
-    message->setSizeMax(w - (margin * 2), h - 192);
     message->setLineSpacingModifier(6);
     message->setOverflow(Text::Overflow::NewLine);
     message->setFillColor(textFill);
@@ -62,6 +61,8 @@ ProgressBox::ProgressBox(RetroDream *rd, const c2d::Color &fill, const c2d::Colo
     progress_message = new Text("PROGRESS MESSAGE", FONT_SIZE);
     progress_message->setPosition(margin, progress_bg->getPosition().y - FONT_SIZE - 16);
     progress_message->setSizeMax(w - (margin * 3), FONT_SIZE + 4);
+    // all the space above the progress message
+    message->setSizeMax(w - (margin * 2), progress_message->getPosition().y - message->getPosition().y - FONT_SIZE / 2);
     progress_message->setFillColor(textFill);
     progress_message->setOutlineThickness(2);
     progress_message->setOutlineColor(textOutline);

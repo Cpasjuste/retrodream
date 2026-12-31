@@ -1051,13 +1051,13 @@ bool Filer::onInput(c2d::Input::Player *players) {
 void Filer::flashBios(const RetroFile &file) {
 
     int ret = retroDream->getMessageBox()->show("BIOS FLASH",
-                                                "YOU ARE ABOUT TO WRITE TO YOUR ROM CHIP."
+                                                "YOU ARE ABOUT TO WRITE TO YOUR ROM CHIP. "
                                                 "BE SURE YOU KNOW WHAT YOU'RE DOING!",
                                                 "CANCEL", "CONFIRM");
     if (ret == MessageBox::RIGHT) {
         retroDream->getProgressBox()->setTitle("BIOS FLASHING IN PROGRESS");
         retroDream->getProgressBox()->setMessage(
-                "\nFLASHING BIOS TO FLASH ROM, DO NOT POWER OFF THE DREAMCAST OR DO ANYTHING STUPID...");
+                "DO NOT POWER OFF THE DREAMCAST OR DO ANYTHING STUPID...");
         retroDream->getProgressBox()->setProgress("LOADING STUFF.... \n", 0.0f);
         retroDream->getProgressBox()->setVisibility(Visibility::Visible);
         RetroDream *rd = retroDream;
