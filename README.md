@@ -190,7 +190,7 @@ Press **START** to open them.
 | `BACKUP BIOS` | Save the BIOS and the flash memory to the drive |
 | `STOCK BIOS` | Start an original SEGA BIOS |
 | `SERIAL SERVER` | Manage the files from a computer |
-| `REBOOT` | Restart the console. With DreamBoot, the hard drive may not be found afterwards: turn the console off and on |
+| `REBOOT` | Restart the console. If the hard drive is not found afterwards (BIOS other than DreamBoot), turn the console off and on |
 | `CREDITS` | Credits |
 
 `SYSTEM OPTIONS` and `REGION CHANGER` write to the console's flash memory: use their `BACKUP` option first.
