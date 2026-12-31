@@ -7,6 +7,14 @@
 #include "cross2d/skeleton/stb_image_write.h"
 #include "utility.h"
 
+#ifdef __DREAMCAST__
+
+#include <algorithm>
+#include <malloc.h>
+#include <dc/g1ata.h>
+
+#endif
+
 using namespace c2d;
 
 char *RetroUtility::readFile(c2d::Io *io, const std::string &path, size_t *size) {
@@ -34,10 +42,49 @@ char *RetroUtility::readFile(c2d::Io *io, const std::string &path, size_t *size)
     return buffer;
 }
 
+#ifdef __DREAMCAST__
+
+#define BIOS_ADDRESS 0xa0000000
+#define DREAMBOOT_OFFSET 0x10000
+#define DREAMBOOT_SIZE 0xf0000
+
+// the first instructions of a custom bios ask the g1 bus controller to check the bios again, but only read a part of it:
+// this works when the console is turned on, but the hard drive is not accessible anymore after a reboot.
+// start the dreamboot program directly from the bios chip, only returns if it's another bios
+static void startDreamBoot() {
+    static const char name[] = "DREAMBOOT BOOTLOADER";
+
+    if (*(const volatile uint16_t *) BIOS_ADDRESS != 0xe6ff) {
+        return;
+    }
+    auto data = (uint32_t *) memalign(32, DREAMBOOT_SIZE);
+    if (data == nullptr) {
+        return;
+    }
+
+    // the chip is on the same bus as the drives
+    auto src = (const volatile uint32_t *) (BIOS_ADDRESS + DREAMBOOT_OFFSET);
+    g1_ata_mutex_lock();
+    for (size_t i = 0; i < DREAMBOOT_SIZE / 4; i++) {
+        data[i] = src[i];
+    }
+    g1_ata_mutex_unlock();
+
+    auto bytes = (const char *) data;
+    if (std::search(bytes, bytes + DREAMBOOT_SIZE, name, name + sizeof(name) - 1) != bytes + DREAMBOOT_SIZE) {
+        printf("RetroUtility::reboot: starting dreamboot\n");
+        arch_exec(data, DREAMBOOT_SIZE);
+    }
+    free(data);
+}
+
+#endif
+
 void RetroUtility::reboot(RetroDream *retroDream) {
     // nothing must be using the disk
     retroDream->stopLoading();
 #ifdef __DREAMCAST__
+    startDreamBoot();
     arch_reboot();
 #endif
 }
