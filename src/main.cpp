@@ -35,6 +35,29 @@ extern "C" {
 
 using namespace c2d;
 
+#ifdef __DREAMCAST__
+// old boot loaders (dreamboot, built with a kos from 2020) leave the hard drive selected on the g1 bus. since november 2023,
+// kos doesn't select the gd-rom drive before using the bios functions: "cdrom_init" waits forever, before "main".
+// same fix as dreamshell ("Fix booting from old bootloaders"). called before the bss is cleared: only use registers
+static void earlyInit() {
+    // retail consoles only (not naomi)
+    if (((*(volatile uint32_t *) 0xa05f74b0 >> 4) & 0x0f) != 0) {
+        return;
+    }
+    // wait for the end of the last transfer (BSY | DRQ), with a limit
+    for (int i = 0; i < 0x100000 && (*(volatile uint8_t *) 0xa05f7018 & 0x88); i++) {}
+    // clear the drive interrupt, then select the master
+    (void) *(volatile uint8_t *) 0xa05f709c;
+    *(volatile uint8_t *) 0xa05f7098 = 0;
+    for (int i = 0; i < 5; i++) {
+        // 400ns
+        (void) *(volatile uint8_t *) 0xa05f7018;
+    }
+}
+
+KOS_INIT_EARLY(earlyInit);
+#endif
+
 static Renderer *render = nullptr;
 static RetroDream *retroDream = nullptr;
 static RetroConfig *retroConfig = nullptr;
