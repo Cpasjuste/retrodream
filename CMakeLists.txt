@@ -14,9 +14,9 @@ enable_language(ASM)
 set(CMAKE_CXX_STANDARD 17)
 
 set(PROJECT_AUTHOR "Cpasjuste")
-set(VERSION_MAJOR "4")
-set(VERSION_MINOR "7")
-set(VERSION_MICRO "7")
+set(VERSION_MAJOR "5")
+set(VERSION_MINOR "0")
+set(VERSION_MICRO "0")
 
 #############
 # code
