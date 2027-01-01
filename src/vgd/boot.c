@@ -379,8 +379,7 @@ void boot(void)
     i = R32(0xac00b800);
     if (i != 0x6f03d005 && i != 0x402bd006) *(volatile u32 *) ((u32) first | 0x20000000) = 0xac00b800;
 #endif
-    gdc(24, 0, 0);
-    do { gdc(0, 0, 2); n = gdc(1, (u32) tmp, 1); } while (n == 1 || n == 4);
+    command(24, 0);                                     // the drive must be ready: Knights of Valour reads without an init
     set_region(ip, (volatile vgd_config_t *) (DRV_CFG | 0x20000000));
     *flags = config.flags | wince;
     ((volatile vgd_config_t *) (DRV_CFG | 0x20000000))->rate = measure_rate();
