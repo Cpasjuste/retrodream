@@ -55,7 +55,7 @@ OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape)
     config.addOption({"ATTRACT MODE", std::vector<std::string>{"OFF", "30 SEC", "1 MIN", "2 MIN", "5 MIN"}, 0,
                       Attract});
     config.addOption({"SOUNDS", std::vector<std::string>{"OFF", "ON"}, 0, Sounds});
-    config.addOption({"HDD GAMES", std::vector<std::string>{"DREAMSHELL", "VIRTUAL GDROM", "VIRTUAL FAST"}, 1, VirtualGdrom});
+    config.addOption({"HDD GAMES", std::vector<std::string>{"DREAMSHELL", "VIRTUAL GDROM"}, 1, VirtualGdrom});
     config.addOption({"BACKUP BIOS", "GO", BiosFiles});
     // stock bios (left/right to select, a to start)
     bioses = BiosBoot::getList(rd->getIo(), getBiosPath(rd));
@@ -82,7 +82,7 @@ void OptionMenu::loadOptions() {
     RetroConfig *cfg = RetroDream::getConfig();
     config.getOption(TimeOfDay)->setArrayIndex(std::max(0, std::min(cfg->getInt(RetroConfig::TimeOfDay), 3)));
     config.getOption(Sounds)->setArrayIndex(cfg->getInt(RetroConfig::Sounds) ? 1 : 0);
-    config.getOption(VirtualGdrom)->setArrayIndex(std::max(0, std::min(cfg->getInt(RetroConfig::VirtualGdrom), 2)));
+    config.getOption(VirtualGdrom)->setArrayIndex(cfg->getInt(RetroConfig::VirtualGdrom) ? 1 : 0);
     // the config file may have been edited by hand: use the closest delay
     const int delay = cfg->getInt(RetroConfig::AttractDelay);
     int index = 0;

@@ -57,7 +57,7 @@ void IsoLoader::createPath(RetroDream *retroDream, const std::string &path) {
 
 // key added to the user presets, and its values (see StartMode)
 #define START_KEY "rd_start"
-static const char *startModes[] = {"dreamshell", "virtual", "virtual_fast"};
+static const char *startModes[] = {"dreamshell", "virtual"};
 
 static std::map<std::string, std::string> readPresetKeys(RetroDream *retroDream, const std::string &path) {
     std::map<std::string, std::string> keys;
@@ -456,15 +456,14 @@ IsoLoader::StartMode IsoLoader::getStartMode(RetroDream *retroDream, const std::
 
     if (retroDream->getIo()->exist(presetPath)) {
         std::map<std::string, std::string> keys = readPresetKeys(retroDream, presetPath);
-        for (int i = StartDreamShell; i <= StartVirtualFast; i++) {
+        for (int i = StartDreamShell; i <= StartVirtual; i++) {
             if (keys[START_KEY] == startModes[i]) {
                 return (StartMode) i;
             }
         }
     }
 
-    const int mode = std::max((int) StartDreamShell, std::min(
-            RetroDream::getConfig()->getInt(RetroConfig::VirtualGdrom), (int) StartVirtualFast));
+    const StartMode mode = RetroDream::getConfig()->getInt(RetroConfig::VirtualGdrom) ? StartVirtual : StartDreamShell;
     // the user preset was made before this choice, or with dreamshell: these settings are for its loader
     if (mode != StartDreamShell && isUserPreset(retroDream, presetPath)) {
         if (oldPreset) {
@@ -473,7 +472,7 @@ IsoLoader::StartMode IsoLoader::getStartMode(RetroDream *retroDream, const std::
         return StartDreamShell;
     }
 
-    return (StartMode) mode;
+    return mode;
 }
 
 // adds the choice of the user to the preset file which was just written: dreamshell ignores the keys it doesn't know
@@ -507,7 +506,7 @@ int IsoLoader::run(RetroDream *retroDream, const std::string &path) {
     const StartMode start = getStartMode(retroDream, path, isoldr_make_preset_filename(path.c_str(), md5), &oldPreset);
     std::string reason = oldPreset ? "THIS GAME HAS ITS OWN PRESET" : "";
     if (start != StartDreamShell) {
-        const int ret = vgd_load(path.c_str(), start != StartVirtualFast);
+        const int ret = vgd_load(path.c_str(), 1);
         if (ret == VGD_OK) {
             // memory cards with a bank for each game
             uint8_t boot_sector[2048];

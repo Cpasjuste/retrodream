@@ -39,7 +39,7 @@ PresetMenu::PresetMenu(RetroDream *rd, Skin::CustomShape *shape)
     title->setString("GAME OPTIONS");
 
     // same order as IsoLoader::StartMode
-    config.addOption({"START WITH:", {"DREAMSHELL", "VIRTUAL GDROM", "VIRTUAL FAST"}, 0, Start});
+    config.addOption({"START WITH:", {"DREAMSHELL", "VIRTUAL GDROM"}, 0, Start});
     // loaders list is populated when the menu is shown
     config.addOption({"LOADER:", {"AUTO"}, 0, Device});
     // same options as dreamshell iso loader (values are set from the game preset in setVisibility)

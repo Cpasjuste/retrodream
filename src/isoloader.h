@@ -32,8 +32,7 @@ public:
     // what starts the game, same values as the "virtual_gdrom" option of the configuration (default of all games)
     enum StartMode {
         StartDreamShell = 0,
-        StartVirtual,
-        StartVirtualFast                    // without the speed limit
+        StartVirtual
     };
 
     // dreamshell preset values (isoldr_info_t), as shown in the game options menu
