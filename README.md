@@ -27,7 +27,7 @@ RetroDream lists the games of your **hard drive** (G1 IDE/ATA) or **SD card**, a
 **Games**
 - Starts GDI, CDI and ISO images from a hard drive or SD card, and original discs from the GD-ROM drive
 - [Virtual GD-ROM](#virtual-gd-rom): GDI games start from the hard drive without presets or settings
-- DreamShell loader for everything else, with settings for each game, compatible with DreamShell presets, and ready-made presets for hundreds of games
+- DreamShell loader for everything else, with settings for each game, compatible with DreamShell presets
 - Box art and video previews
 - Favorites and recently played games
 - VMU saves on the drive, and in-game screenshots (DreamShell loader only)
@@ -222,7 +222,7 @@ The settings of a game are in a preset file. RetroDream uses the first one it fi
 
 The name of the file is shown under the options: `PRESET` is your own file, `RD PRESET` is the one in `RD/presets`, and `NOT SAVED` means the game has no file yet. A game which starts with the virtual GD-ROM doesn't need one.
 
-> 📝 **Updating from 4.7.7 or older?** These versions also came with a copy of the included presets in `DS/home/appdata/iso_loader/presets`. The old copies are still used first and hide the new presets: delete this folder once. This also deletes your own settings, so keep the files of the games you changed yourself.
+> 📝 **Updating from 4.7.7 or older?** These versions also came with a copy of the included presets in `DS/home/appdata/iso_loader/presets`. RetroDream can take the old copies for your own settings, and then starts these games with the DreamShell loader instead of the virtual GD-ROM: delete this folder once. This also deletes your own settings, so keep the files of the games you changed yourself.
 
 DreamShell's own ISO loader (`LAUNCH DS`) doesn't use `RD/presets`, only your files and its built-in presets.
 
