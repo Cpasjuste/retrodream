@@ -11,8 +11,10 @@ using namespace c2d;
 
 static const std::vector<std::string> offOn = {"OFF", "ON"};
 
-#define PRESET_MENU_OPTIONS 13
-#define PRESET_MENU_LINE_HEIGHT (FONT_SIZE + 8)
+#define PRESET_MENU_OPTIONS 14
+#define PRESET_MENU_LINE_HEIGHT (FONT_SIZE + 6)
+// more space for the values ("VIRTUAL GDROM")
+#define PRESET_MENU_EXTRA_WIDTH 24
 // preset file name, under the menu
 #define PRESET_BAR_HEIGHT 34
 #define PRESET_BAR_MARGIN 11
@@ -21,6 +23,8 @@ Skin::CustomShape PresetMenu::getShape(Skin::CustomShape shape, const Vector2f &
     // configbox height is the menu height - 32 (see Menu)
     float height = PRESET_MENU_OPTIONS * PRESET_MENU_LINE_HEIGHT + 32;
     shape.rect.height = std::max(shape.rect.height, height);
+    shape.rect.left -= PRESET_MENU_EXTRA_WIDTH;
+    shape.rect.width += PRESET_MENU_EXTRA_WIDTH;
     // move it up if needed, so it stays on screen with the preset file name
     float maxTop = screenSize.y - 8 - PRESET_BAR_HEIGHT - PRESET_BAR_MARGIN - shape.rect.height;
     if (shape.rect.top > maxTop) {
@@ -29,10 +33,15 @@ Skin::CustomShape PresetMenu::getShape(Skin::CustomShape shape, const Vector2f &
     return shape;
 }
 
-PresetMenu::PresetMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shape, PRESET_MENU_LINE_HEIGHT) {
+PresetMenu::PresetMenu(RetroDream *rd, Skin::CustomShape *shape)
+        : Menu(rd, shape, PRESET_MENU_LINE_HEIGHT, (shape->rect.width - 28 - PRESET_MENU_EXTRA_WIDTH) / 2) {
 
     title->setString("GAME OPTIONS");
 
+    // same order as IsoLoader::StartMode
+    config.addOption({"START WITH:", {"DREAMSHELL", "VIRTUAL GDROM", "VIRTUAL FAST"}, 0, Start});
+    // loaders list is populated when the menu is shown
+    config.addOption({"LOADER:", {"AUTO"}, 0, Device});
     // same options as dreamshell iso loader (values are set from the game preset in setVisibility)
     config.addOption({"BOOT:", {"DIRECT", "IP.BIN", "IP.BIN (CUT)"}, 0, Mode});
     config.addOption({"MEMORY:", getAddresses(), 0, Memory});
@@ -45,10 +54,8 @@ PresetMenu::PresetMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shap
     config.addOption({"REGION:", {"JAPAN", "USA", "EUROPE", "KOREA", "AUSTRALIA"}, 0, Region});
     config.addOption({"FAST BOOT:", offOn, 0, FastBoot});
     config.addOption({"OS:", {"AUTO", "HOMEBREW", "KATANA", "WINCE"}, 0, Type});
-    // loaders list is populated when the menu is shown
-    config.addOption({"LOADER:", {"AUTO"}, 0, Device});
     config.addOption({"RESET", "GO", Reset});
-    configBox->load(&config);
+    showOptions();
 
     // the preset file name is too long for the menu: use the screen width.
     // not a child of the menu, which is rotated when it opens
@@ -80,10 +87,14 @@ void PresetMenu::updateFileName() {
     // the game own preset, the one provided with retrodream ("RD/presets"), or the name it will have once saved
     const std::string name = Utility::baseName(preset.presetPath);
     RetroIo *io = retroDream->getIo();
-    // these options are for the dreamshell loader: saving them also selects it for this game
-    fileLabel->setString(IsoLoader::isVirtualGdrom(retroDream, preset.isoPath, preset.presetPath) ? "VIRTUAL GD, NO PRESET:" :
-                         io->exist(preset.presetPath) ? "PRESET:" :
-                         io->exist(io->getPresetsPath() + name) ? "RD PRESET:" : "NOT SAVED:");
+    const bool saved = io->exist(preset.presetPath);
+    if (!saved && config.getOption(Start)->getArrayIndex() != IsoLoader::StartDreamShell) {
+        fileLabel->setString("NO PRESET NEEDED");
+        fileName->setVisibility(Visibility::Hidden);
+        return;
+    }
+    fileLabel->setString(saved ? "PRESET:" : io->exist(io->getPresetsPath() + name) ? "RD PRESET:" : "NOT SAVED:");
+    fileName->setVisibility(Visibility::Visible);
     fileName->setString(name);
     const FloatRect bounds = fileLabel->getLocalBounds();
     const float left = fileLabel->getPosition().x + bounds.left + bounds.width + 10;
@@ -105,12 +116,25 @@ std::string PresetMenu::getAsyncName(bool dma) const {
     return dma && preset.detectedDevice != "sd" ? "TRUE" : "NONE";
 }
 
+void PresetMenu::showOptions() {
+    const bool dreamshell = config.getOption(Start)->getArrayIndex() == IsoLoader::StartDreamShell;
+    shown.getOptions()->clear();
+    for (const auto &option: *config.getOptions()) {
+        const int id = option.getId();
+        if (id == Start ? preset.virtualGdrom : dreamshell || id == Reset) {
+            shown.addOption(option);
+        }
+    }
+    configBox->load(&shown);
+}
+
 void PresetMenu::updateOption(int id, int index) {
     config::Option *option = config.getOption(id);
     option->setArrayIndex(index);
-    std::vector<config::Option> *options = config.getOptions();
+    std::vector<config::Option> *options = shown.getOptions();
     for (size_t i = 0; i < options->size(); i++) {
         if (options->at(i).getId() == id) {
+            options->at(i) = *option;
             ListBox *listBox = configBox->getListBoxRight();
             listBox->getFiles().at(i)->name = option->getString();
             listBox->setSelection(listBox->getIndex());
@@ -145,6 +169,7 @@ bool PresetMenu::loadOptions() {
     }
 
     char str[16];
+    config.getOption(Start)->setArrayIndex(preset.start);
     config.getOption(Mode)->setArrayIndex(preset.boot);
     snprintf(str, sizeof(str), "0X%08lX", (unsigned long) preset.memory);
     setOption(config.getOption(Memory), getAddresses(), str);
@@ -176,7 +201,7 @@ bool PresetMenu::loadOptions() {
     // keep a preset loader which is not available (anymore), instead of silently changing it
     setOption(config.getOption(Device), loaders, device);
 
-    configBox->load(&config);
+    showOptions();
     updateFileName();
     values = getValues();
 
@@ -185,7 +210,7 @@ bool PresetMenu::loadOptions() {
 
 std::vector<std::string> PresetMenu::getValues() {
     std::vector<std::string> list;
-    for (int id = Mode; id < Reset; id++) {
+    for (int id = Start; id < Reset; id++) {
         list.push_back(config.getOption(id)->getString());
     }
     return list;
@@ -239,8 +264,20 @@ bool PresetMenu::onInput(c2d::Input::Player *players) {
 
     bool ret = Menu::onInput(players);
 
-    // enabling cdda also enables irq (as dreamshell defaults for games with cdda tracks)
     config::Option *selection = configBox->getSelection();
+    if (selection && selection->getType() == config::Option::Type::Array) {
+        config::Option *option = config.getOption(selection->getId());
+        const bool changed = option->getArrayIndex() != selection->getArrayIndex();
+        option->setArrayIndex(selection->getArrayIndex());
+        if (changed && selection->getId() == Start) {
+            // first line: the selection doesn't move
+            showOptions();
+            updateFileName();
+            return ret;
+        }
+    }
+
+    // enabling cdda also enables irq (as dreamshell defaults for games with cdda tracks)
     if (selection && selection->getId() == Cdda && cdda == 0 && selection->getArrayIndex() == 1
         && config.getOption(Irq)->getArrayIndex() == 0) {
         updateOption(Irq, 1);
@@ -268,6 +305,7 @@ void PresetMenu::save() {
         return;
     }
 
+    preset.start = (IsoLoader::StartMode) config.getOption(Start)->getArrayIndex();
     preset.boot = config.getOption(Mode)->getArrayIndex();
     preset.memory = (uint32_t) strtoul(config.getOption(Memory)->getString().c_str(), nullptr, 16);
     preset.dma = config.getOption(Dma)->getArrayIndex();

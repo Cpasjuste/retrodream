@@ -11,7 +11,8 @@ class PresetMenu : public Menu {
 
 public:
     enum GameOption {
-        Mode = 0,
+        Start = 0,
+        Mode,
         Memory,
         Dma,
         Async,
@@ -40,6 +41,9 @@ private:
     // load the selected game preset, and set options values
     bool loadOptions();
 
+    // show the options used by the selected loader: the virtual gd-rom has no settings
+    void showOptions();
+
     // only if an option was changed
     void save();
 
@@ -66,6 +70,8 @@ private:
     SkinRect *fileBar = nullptr;
     c2d::Text *fileLabel = nullptr;
     c2d::Text *fileName = nullptr;
+    // options shown in the config box ("config" contains all of them)
+    c2d::config::Group shown;
     IsoLoader::Preset preset;
     // options values of the loaded (or saved) preset
     std::vector<std::string> values;

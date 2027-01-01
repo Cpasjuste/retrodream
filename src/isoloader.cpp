@@ -55,6 +55,10 @@ void IsoLoader::createPath(RetroDream *retroDream, const std::string &path) {
     }
 }
 
+// key added to the user presets, and its values (see StartMode)
+#define START_KEY "rd_start"
+static const char *startModes[] = {"dreamshell", "virtual", "virtual_fast"};
+
 static std::map<std::string, std::string> readPresetKeys(RetroDream *retroDream, const std::string &path) {
     std::map<std::string, std::string> keys;
     char *buf = RetroUtility::readFile(retroDream->getIo(), path);
@@ -272,6 +276,9 @@ bool IsoLoader::loadPreset(RetroDream *retroDream, const std::string &isoPath, P
     preset->altFile = get("file", "");
 #endif
 
+    preset->virtualGdrom = isVirtualGdromImage(isoPath);
+    preset->start = getStartMode(retroDream, isoPath, preset->presetPath);
+
     if (preset->region < 1 || preset->region > 5) {
         preset->region = 1;
     }
@@ -385,10 +392,11 @@ bool IsoLoader::savePreset(RetroDream *retroDream, const Preset &preset) {
     memset(info.fs_type, 0, sizeof(info.fs_type));
     memcpy(info.fs_dev, preset.device.c_str(), std::min(preset.device.size(), sizeof(info.fs_dev)));
 
-    int ret = isoldr_save_preset(&info, preset.presetPath.c_str(), preset.title.c_str(), preset.memory,
-                                 preset.altFile.empty() ? nullptr : preset.altFile.c_str());
-    printf("IsoLoader::savePreset: %s (%s)\n", preset.presetPath.c_str(), ret == 0 ? "OK" : "NOK");
-    return ret == 0;
+    const bool ret = isoldr_save_preset(&info, preset.presetPath.c_str(), preset.title.c_str(), preset.memory,
+                                        preset.altFile.empty() ? nullptr : preset.altFile.c_str()) == 0
+                     && saveStartMode(retroDream, preset);
+    printf("IsoLoader::savePreset: %s (%s)\n", preset.presetPath.c_str(), ret ? "OK" : "NOK");
+    return ret;
 #else
     std::map<std::string, std::string> keys = readPresetKeys(retroDream, preset.presetPath);
     auto hex = [](uint32_t v) {
@@ -415,7 +423,7 @@ bool IsoLoader::savePreset(RetroDream *retroDream, const Preset &preset) {
             out += std::string(presetKeys[i]) + " = " + keys[presetKeys[i]] + "\n";
         }
     }
-    return retroDream->getIo()->write(preset.presetPath, out.c_str(), out.size());
+    return retroDream->getIo()->write(preset.presetPath, out.c_str(), out.size()) && saveStartMode(retroDream, preset);
 #endif
 }
 
@@ -428,13 +436,63 @@ static bool isUserPreset(RetroDream *retroDream, const std::string &presetPath) 
            && (!io->exist(provided) || readPresetKeys(retroDream, presetPath) != readPresetKeys(retroDream, provided));
 }
 
-static bool isVirtualGdromImage(const std::string &path) {
-    return RetroDream::getConfig()->getInt(RetroConfig::VirtualGdrom) != 0
-           && Utility::startWith(path, "/ide") && Utility::endsWith(path, ".gdi", false);
+bool IsoLoader::isVirtualGdromImage(const std::string &isoPath) {
+#ifdef __DREAMCAST__
+    if (!Utility::startWith(isoPath, "/ide")) {
+        return false;
+    }
+#endif
+    return Utility::endsWith(isoPath, ".gdi", false);
 }
 
-bool IsoLoader::isVirtualGdrom(RetroDream *retroDream, const std::string &path, const std::string &presetPath) {
-    return isVirtualGdromImage(path) && !isUserPreset(retroDream, presetPath);
+IsoLoader::StartMode IsoLoader::getStartMode(RetroDream *retroDream, const std::string &isoPath,
+                                             const std::string &presetPath, bool *oldPreset) {
+    if (oldPreset) {
+        *oldPreset = false;
+    }
+    if (!isVirtualGdromImage(isoPath)) {
+        return StartDreamShell;
+    }
+
+    if (retroDream->getIo()->exist(presetPath)) {
+        std::map<std::string, std::string> keys = readPresetKeys(retroDream, presetPath);
+        for (int i = StartDreamShell; i <= StartVirtualFast; i++) {
+            if (keys[START_KEY] == startModes[i]) {
+                return (StartMode) i;
+            }
+        }
+    }
+
+    const int mode = std::max((int) StartDreamShell, std::min(
+            RetroDream::getConfig()->getInt(RetroConfig::VirtualGdrom), (int) StartVirtualFast));
+    // the user preset was made before this choice, or with dreamshell: these settings are for its loader
+    if (mode != StartDreamShell && isUserPreset(retroDream, presetPath)) {
+        if (oldPreset) {
+            *oldPreset = true;
+        }
+        return StartDreamShell;
+    }
+
+    return (StartMode) mode;
+}
+
+// adds the choice of the user to the preset file which was just written: dreamshell ignores the keys it doesn't know
+bool IsoLoader::saveStartMode(RetroDream *retroDream, const Preset &preset) {
+    if (!preset.virtualGdrom) {
+        return true;
+    }
+    size_t size = 0;
+    char *data = RetroUtility::readFile(retroDream->getIo(), preset.presetPath, &size);
+    if (data == nullptr) {
+        return false;
+    }
+    std::string text(data, strnlen(data, size));
+    free(data);
+    if (!text.empty() && text.back() != '\n') {
+        text += '\n';
+    }
+    text += std::string(START_KEY) + " = " + startModes[preset.start] + "\n";
+    return retroDream->getIo()->write(preset.presetPath, text.c_str(), text.size());
 }
 
 int IsoLoader::run(RetroDream *retroDream, const std::string &path) {
@@ -442,12 +500,14 @@ int IsoLoader::run(RetroDream *retroDream, const std::string &path) {
 #ifdef __DREAMCAST__
 #ifdef __EMBEDDED_MODULE_DEBUG__
 
-    // virtual gd-rom: no preset needed. a preset saved by the user means that the game must use the dreamshell loader
-    std::string reason = isVirtualGdromImage(path) ? "THIS GAME HAS ITS OWN PRESET" : "";
+    // virtual gd-rom: no preset needed
     uint8_t md5[16];
     isoldr_image_md5(path.c_str(), md5);
-    if (isVirtualGdrom(retroDream, path, isoldr_make_preset_filename(path.c_str(), md5))) {
-        const int ret = vgd_load(path.c_str(), RetroDream::getConfig()->getInt(RetroConfig::VirtualGdrom) != 2);
+    bool oldPreset;
+    const StartMode start = getStartMode(retroDream, path, isoldr_make_preset_filename(path.c_str(), md5), &oldPreset);
+    std::string reason = oldPreset ? "THIS GAME HAS ITS OWN PRESET" : "";
+    if (start != StartDreamShell) {
+        const int ret = vgd_load(path.c_str(), start != StartVirtualFast);
         if (ret == VGD_OK) {
             // memory cards with a bank for each game
             uint8_t boot_sector[2048];

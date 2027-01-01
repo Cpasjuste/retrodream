@@ -29,6 +29,13 @@ public:
         VmuPrivate1MB
     };
 
+    // what starts the game, same values as the "virtual_gdrom" option of the configuration (default of all games)
+    enum StartMode {
+        StartDreamShell = 0,
+        StartVirtual,
+        StartVirtualFast                    // without the speed limit
+    };
+
     // dreamshell preset values (isoldr_info_t), as shown in the game options menu
     struct Preset {
         int boot = 0;                       // boot mode (direct, ip.bin, ip.bin cut)
@@ -45,7 +52,11 @@ public:
         int type = 0;                       // os/executable type (auto, homebrew, katana, wince, naomi)
         std::string device = "auto";        // "auto" or a loader name ("sd_cdda"...)
 
+        // not a dreamshell value: added to the file by retrodream
+        StartMode start = StartDreamShell;
+
         // internal
+        bool virtualGdrom = false;          // the game can use the virtual gd-rom
         std::string isoPath;
         std::string presetPath;             // user preset file (save path)
         std::string title;
@@ -68,9 +79,6 @@ public:
 
     static int run(RetroDream *retroDream, const std::string &path);
 
-    // true if the game is started with the virtual gd-rom (see src/vgd): gdi image of the hard drive, without user preset
-    static bool isVirtualGdrom(RetroDream *retroDream, const std::string &path, const std::string &presetPath);
-
     // loaders found in "DS/firmware/isoldr" ("bin" or "elf" files), as names without extension ("sd_cdda"...)
     static std::vector<std::string> getLoaders(RetroDream *retroDream);
 
@@ -81,6 +89,16 @@ public:
 #endif
 
 private:
+
+    // gdi image of the hard drive (see src/vgd)
+    static bool isVirtualGdromImage(const std::string &isoPath);
+
+    // choice of the user for this game, or for all the games
+    // "oldPreset" is true if the dreamshell loader is only used because of a user preset without choice
+    static StartMode getStartMode(RetroDream *retroDream, const std::string &isoPath, const std::string &presetPath,
+                                  bool *oldPreset = nullptr);
+
+    static bool saveStartMode(RetroDream *retroDream, const Preset &preset);
 
     static std::string getVmuPath(const Preset &preset);
 

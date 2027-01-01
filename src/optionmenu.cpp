@@ -19,22 +19,23 @@ static std::string getBiosPath(RetroDream *rd) {
     return rd->getIo()->getDsPath() + "firmware/bios/sega/";
 }
 
+#define OPTION_MENU_EXTRA_WIDTH 56
+
 Skin::CustomShape OptionMenu::getShape(const Skin::CustomShape &shape, const Vector2f &screenSize) {
     Skin::CustomShape s = shape;
     // 12 lines, and margins (see Menu)
     s.rect.height = std::max(s.rect.height, std::min((FONT_SIZE + 10) * 12.0f + 32, screenSize.y - s.rect.top - 16));
+    // more space for the values ("VIRTUAL GDROM")
+    s.rect.left -= OPTION_MENU_EXTRA_WIDTH;
+    s.rect.width += OPTION_MENU_EXTRA_WIDTH;
     return s;
 }
 
-OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shape) {
+OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape)
+        : Menu(rd, shape, FONT_SIZE + 10, (shape->rect.width - 28 - OPTION_MENU_EXTRA_WIDTH) / 2 + 32) {
     retroDream = rd;
 
     title->setString("RETRODREAM OPTIONS");
-
-    configBox->getListBoxLeft()->setSize(
-            configBox->getListBoxLeft()->getSize().x + 32,
-            configBox->getListBoxLeft()->getSize().y);
-    configBox->getListBoxRight()->move(32, 0);
 
     config.addOption({"LAUNCH DS", "GO", LaunchDs});
     config.addOption({"SYSTEM OPTIONS", "GO", SystemConfig});
@@ -54,7 +55,7 @@ OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shap
     config.addOption({"ATTRACT MODE", std::vector<std::string>{"OFF", "30 SEC", "1 MIN", "2 MIN", "5 MIN"}, 0,
                       Attract});
     config.addOption({"SOUNDS", std::vector<std::string>{"OFF", "ON"}, 0, Sounds});
-    config.addOption({"HDD GAMES", std::vector<std::string>{"DS LOADER", "VIRTUAL", "VIRT FAST"}, 1, VirtualGdrom});
+    config.addOption({"HDD GAMES", std::vector<std::string>{"DREAMSHELL", "VIRTUAL GDROM", "VIRTUAL FAST"}, 1, VirtualGdrom});
     config.addOption({"BACKUP BIOS", "GO", BiosFiles});
     // stock bios (left/right to select, a to start)
     bioses = BiosBoot::getList(rd->getIo(), getBiosPath(rd));

@@ -15,7 +15,7 @@ using namespace c2d;
 #define LINE_DELAY 0.035f
 #define LINE_DURATION 0.22f
 
-Menu::Menu(RetroDream *rd, Skin::CustomShape *shape, float lineHeight) : SkinRect(shape, false) {
+Menu::Menu(RetroDream *rd, Skin::CustomShape *shape, float lineHeight, float leftWidth) : SkinRect(shape, false) {
     retroDream = rd;
 
     title = new Text("MENU", FONT_SIZE * 1.2f);
@@ -30,6 +30,9 @@ Menu::Menu(RetroDream *rd, Skin::CustomShape *shape, float lineHeight) : SkinRec
     // 16px margins (top and bottom)
     FloatRect configRect = {16, 16, shape->rect.width - 28, shape->rect.height - 32};
     configBox = new ConfigBox(retroDream->getRender()->getFont(), FONT_SIZE, configRect, lineHeight);
+    if (leftWidth > 0) {
+        configBox->setLeftWidth(leftWidth);
+    }
     // left box
     Skin::CustomText ltext = skin->getText(Skin::Id::MenuLeftText);
     // config/list boxes are drawn over the menu shape: keep them transparent (translucent skins)

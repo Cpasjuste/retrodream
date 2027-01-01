@@ -9,7 +9,8 @@ class Menu : public SkinRect {
 
 public:
 
-    explicit Menu(RetroDream *rd, Skin::CustomShape *shape, float lineHeight = FONT_SIZE + 10);
+    // "leftWidth": width of the names, half of the menu by default
+    explicit Menu(RetroDream *rd, Skin::CustomShape *shape, float lineHeight = FONT_SIZE + 10, float leftWidth = 0);
 
     void setVisibility(c2d::Visibility visibility, bool tweenPlay = false) override;
 

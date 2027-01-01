@@ -145,8 +145,9 @@ GDI games on the **hard drive** don't need any settings. Instead of adding a loa
 
 ### Using it
 
-- `HDD GAMES` in the [RetroDream options](#retrodream-options) selects how these games are started: `VIRTUAL` (default), `VIRT FAST` or `DS LOADER`. `VIRTUAL` doesn't read faster than a real GD-ROM drive, which a few games need, but there are no seek times. `VIRT FAST` removes this limit.
-- **A game with your own settings uses the DreamShell loader**: change an option with **Y** to select it for one game, and use `RESET` to go back to the virtual GD-ROM. `VIRTUAL GD, NO PRESET` is shown under the options of the games which use it.
+- `HDD GAMES` in the [RetroDream options](#retrodream-options) selects how these games are started: `VIRTUAL GDROM` (default), `VIRTUAL FAST` or `DREAMSHELL`. `VIRTUAL GDROM` doesn't read faster than a real GD-ROM drive, which a few games need, but there are no seek times. `VIRTUAL FAST` removes this limit.
+- **For one game only**: press **Y** on it and change `START WITH`. `RESET` goes back to the choice made for all the games. Your DreamShell settings are kept when a game goes back to the virtual GD-ROM.
+- A game which already had your own settings before this option keeps the DreamShell loader, until you change `START WITH`.
 - **Region free**: a game which doesn't support the region of your console sees a console of its own region. European games keep the TV standard of the console, except a few which only work in PAL or in NTSC.
 - The DreamShell loader is still used for CDI and ISO images, for the SD card, when the hard drive doesn't support DMA, and when the files of a game are in too many pieces on the disk (copy the game again in this case). When it replaces the virtual GD-ROM, the reason is shown before the game starts.
 - **Leaving a game:** press **A** + **B** + **X** + **Y** + **START**, as with a disc. Some games do it directly, others show their title screen first, where it has to be pressed again. With a [DreamBoot](https://github.com/Cpasjuste/dreamboot) BIOS, RetroDream then starts again. With another BIOS, the console restarts.
@@ -189,10 +190,12 @@ The sources are in `src/vgd`: `drv.c` and `cdda.h` are the driver, `boot.c` is t
 
 ## Game options
 
-These are the settings of the DreamShell loader. Press **Y** on a game to change how it starts. The defaults or the included preset are often enough, so only change something if the game doesn't work.
+Press **Y** on a game to change how it starts. With the [virtual GD-ROM](#virtual-gd-rom), there is nothing else to set. The other options are only shown for the DreamShell loader: the defaults or the included preset are often enough, so only change something if the game doesn't work.
 
 | Option | Description |
 |---|---|
+| `START WITH` | `VIRTUAL GDROM`, `VIRTUAL FAST` or `DREAMSHELL`. Only for GDI games on the hard drive, the others always use the DreamShell loader |
+| `LOADER` | Version of the DreamShell loader, older ones are included for the games which need them |
 | `BOOT` | Start the game directly, or through its `IP.BIN` (shows the SEGA license screen) |
 | `MEMORY` | Where the loader is placed in memory. The first thing to try if a game doesn't start |
 | `DMA` | Faster transfers |
@@ -204,7 +207,6 @@ These are the settings of the DreamShell loader. Press **Y** on a game to change
 | `REGION` | Console region seen by the game |
 | `FAST BOOT` | Don't show the loader's text on screen |
 | `OS` | System used by the game, `AUTO` is fine |
-| `LOADER` | Version of the loader, older ones are included for the games which need them |
 | `RESET` | Delete your settings for this game, and go back to the included preset or the defaults. VMU saves are kept |
 
 - `SHARED` VMU saves are in `DS/home/vmu/vmu001.vmd`, and `PRIVATE` ones in a `vmu001.vmd` file next to the game.
@@ -218,7 +220,7 @@ The settings of a game are in a preset file. RetroDream uses the first one it fi
 2. **The one included with RetroDream**, in `RD/presets`: never modified, so `RESET` can go back to it.
 3. **The one built in DreamShell**, then the default settings. For these, RetroDream uses `0x8c000100` instead of DreamShell's usual `0x8c004000` address, which no longer works with most games.
 
-The name of the file is shown under the options: `PRESET` is your own file, `RD PRESET` is the one in `RD/presets`, and `NOT SAVED` means the game has no file yet.
+The name of the file is shown under the options: `PRESET` is your own file, `RD PRESET` is the one in `RD/presets`, and `NOT SAVED` means the game has no file yet. A game which starts with the virtual GD-ROM doesn't need one.
 
 > 📝 **Updating from 4.7.7 or older?** These versions also came with a copy of the included presets in `DS/home/appdata/iso_loader/presets`. The old copies are still used first and hide the new presets: delete this folder once. This also deletes your own settings, so keep the files of the games you changed yourself.
 
