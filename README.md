@@ -9,7 +9,7 @@
 ![Platform](https://img.shields.io/badge/platform-Dreamcast-ff8c00?style=for-the-badge)
 ![Powered by](https://img.shields.io/badge/powered%20by-DreamShell-8a2be2?style=for-the-badge)
 
-<img src="data/res/screen1.png" width="640" alt="Game list, with the box art and video of the selected game"/>
+<img src="data/res/demo.gif" width="480" alt="RetroDream starting, then browsing the games with box art and video previews"/>
 
 </div>
 
@@ -17,8 +17,8 @@ RetroDream lists the games of your **hard drive** (G1 IDE/ATA) or **SD card**, a
 
 | | |
 |:---:|:---:|
-| <img src="data/res/screen2.png" width="400" alt="Game options"/><br>Game options | <img src="data/res/screen3.png" width="400" alt="RetroDream options"/><br>RetroDream options |
-| <img src="data/res/screen4.png" width="400" alt="Startup"/><br>Startup | <img src="data/res/screen5.png" width="400" alt="Attract mode"/><br>Attract mode |
+| <img src="data/res/screen1.png" width="400" alt="Game list, with the box art and video of the selected game"/><br>Box art and video | <img src="data/res/attract.gif" width="400" alt="Attract mode"/><br>Attract mode |
+| <img src="data/res/screen2.png" width="400" alt="Game options"/><br>Game options (DreamShell loader) | <img src="data/res/screen3.png" width="400" alt="RetroDream options"/><br>RetroDream options |
 
 **Contents:** [Features](#features) · [Installation](#-installation) · [Adding games](#-adding-games) · [Box art and videos](#-box-art-and-videos) · [Controls](#-controls) · [Virtual GD-ROM](#virtual-gd-rom) · [Game options](#game-options) · [RetroDream options](#retrodream-options) · [Backups and flashing](#-backups-and-flashing) · [Skins](#-skins) · [Serial file manager](#-serial-file-manager) · [Building](#-building)
 
