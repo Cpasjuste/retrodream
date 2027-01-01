@@ -105,7 +105,7 @@ Box art and videos are optional. They go in `RD/medias`, and must have **the sam
 | Box art | `RD/medias/box-2D/Rez v1.003.png` |
 | Video | `RD/medias/video-normalized/Rez v1.003.roq` |
 
-The box art shows up after half a second on a game, and the video after 3 seconds. The release contains an example of each.
+The box art shows up after half a second on a game, and the video after 3 seconds.
 
 | | Box art | Video |
 |---|---|---|
