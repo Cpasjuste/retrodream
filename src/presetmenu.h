@@ -40,6 +40,9 @@ private:
     // load the selected game preset, and set options values
     bool loadOptions();
 
+    // selected value of "start with"
+    IsoLoader::StartMode getStartMode();
+
     // show the options used by the selected loader: the virtual gd-rom has no settings
     void showOptions();
 

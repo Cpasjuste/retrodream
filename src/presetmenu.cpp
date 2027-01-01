@@ -39,8 +39,8 @@ PresetMenu::PresetMenu(RetroDream *rd, Skin::CustomShape *shape)
 
     title->setString("GAME OPTIONS");
 
-    // same order as IsoLoader::StartMode
-    config.addOption({"START WITH:", {"DREAMSHELL", "VIRTUAL GDROM"}, 0, Start});
+    // see getStartMode
+    config.addOption({"START WITH:", {"VIRTUAL GDROM", "DREAMSHELL"}, 1, Start});
     // loaders list is populated when the menu is shown
     config.addOption({"LOADER:", {"AUTO"}, 0, Device});
     // same options as dreamshell iso loader (values are set from the game preset in setVisibility)
@@ -102,7 +102,7 @@ void PresetMenu::updateFileName() {
     const std::string name = Utility::baseName(preset.presetPath);
     RetroIo *io = retroDream->getIo();
     const bool saved = io->exist(preset.presetPath);
-    if (!saved && config.getOption(Start)->getArrayIndex() != IsoLoader::StartDreamShell) {
+    if (!saved && getStartMode() != IsoLoader::StartDreamShell) {
         fileLabel->setString("NO PRESET NEEDED");
         fileName->setVisibility(Visibility::Hidden);
         return;
@@ -130,8 +130,12 @@ std::string PresetMenu::getAsyncName(bool dma) const {
     return dma && preset.detectedDevice != "sd" ? "TRUE" : "NONE";
 }
 
+IsoLoader::StartMode PresetMenu::getStartMode() {
+    return config.getOption(Start)->getArrayIndex() == 0 ? IsoLoader::StartVirtual : IsoLoader::StartDreamShell;
+}
+
 void PresetMenu::showOptions() {
-    const bool dreamshell = config.getOption(Start)->getArrayIndex() == IsoLoader::StartDreamShell;
+    const bool dreamshell = getStartMode() == IsoLoader::StartDreamShell;
     // nothing to reset with the virtual gd-rom
     resetText->setVisibility(dreamshell ? Visibility::Visible : Visibility::Hidden);
     resetButton->setVisibility(dreamshell ? Visibility::Visible : Visibility::Hidden);
@@ -188,7 +192,7 @@ bool PresetMenu::loadOptions() {
     }
 
     char str[16];
-    config.getOption(Start)->setArrayIndex(preset.start);
+    config.getOption(Start)->setArrayIndex(preset.start == IsoLoader::StartVirtual ? 0 : 1);
     config.getOption(Mode)->setArrayIndex(preset.boot);
     snprintf(str, sizeof(str), "0X%08lX", (unsigned long) preset.memory);
     setOption(config.getOption(Memory), getAddresses(), str);
@@ -269,7 +273,7 @@ void PresetMenu::reset() {
 
 bool PresetMenu::onInput(c2d::Input::Player *players) {
     if (players[0].buttons & Input::Button::X) {
-        if (config.getOption(Start)->getArrayIndex() == IsoLoader::StartDreamShell) {
+        if (getStartMode() == IsoLoader::StartDreamShell) {
             reset();
         }
         return true;
@@ -320,7 +324,7 @@ void PresetMenu::save() {
         return;
     }
 
-    preset.start = (IsoLoader::StartMode) config.getOption(Start)->getArrayIndex();
+    preset.start = getStartMode();
     preset.boot = config.getOption(Mode)->getArrayIndex();
     preset.memory = (uint32_t) strtoul(config.getOption(Memory)->getString().c_str(), nullptr, 16);
     preset.dma = config.getOption(Dma)->getArrayIndex();
