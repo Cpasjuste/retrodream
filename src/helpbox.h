@@ -32,6 +32,9 @@ public:
 
     void setString(HelpButton button, const std::string &text);
 
+    // 32x32 images, x: {0, 0}
+    c2d::Texture *getButtonsTexture() { return texture; }
+
 private:
 
     c2d::Texture *texture = nullptr;

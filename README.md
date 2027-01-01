@@ -146,7 +146,7 @@ GDI games on the **hard drive** don't need any settings. Instead of adding a loa
 ### Using it
 
 - `HDD GAMES` in the [RetroDream options](#retrodream-options) selects how these games are started: `VIRTUAL GDROM` (default) or `DREAMSHELL`. The virtual GD-ROM doesn't read faster than a real GD-ROM drive, because a few games hang when their data comes too fast, but there are no seek times.
-- **For one game only**: press **Y** on it and change `START WITH`. `RESET` goes back to the choice made for all the games. Your DreamShell settings are kept when a game goes back to the virtual GD-ROM.
+- **For one game only**: press **Y** on it and change `START WITH`. Your DreamShell settings are kept when a game goes back to the virtual GD-ROM.
 - A game which already had your own settings before this option keeps the DreamShell loader, until you change `START WITH`.
 - **Region free**: a game which doesn't support the region of your console sees a console of its own region. European games keep the TV standard of the console, except a few which only work in PAL or in NTSC.
 - The DreamShell loader is still used for CDI and ISO images, for the SD card, when the hard drive doesn't support DMA, and when the files of a game are in too many pieces on the disk (copy the game again in this case). When it replaces the virtual GD-ROM, the reason is shown before the game starts.
@@ -207,7 +207,7 @@ Press **Y** on a game to change how it starts. With the [virtual GD-ROM](#virtua
 | `REGION` | Console region seen by the game |
 | `FAST BOOT` | Don't show the loader's text on screen |
 | `OS` | System used by the game, `AUTO` is fine |
-| `RESET` | Delete your settings for this game, and go back to the included preset or the defaults. VMU saves are kept |
+| `RESET` (**X** button) | Delete your settings for this game, and go back to the included preset, the defaults and the `HDD GAMES` choice. VMU saves are kept |
 
 - `SHARED` VMU saves are in `DS/home/vmu/vmu001.vmd`, and `PRIVATE` ones in a `vmu001.vmd` file next to the game.
 - To leave a game, press **A** + **B** + **X** + **Y** + **START** twice: many games then go back to RetroDream.

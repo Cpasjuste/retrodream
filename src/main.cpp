@@ -512,7 +512,7 @@ bool RetroDream::onInput(c2d::Input::Player *players) {
         // only one, even if the buttons are held
         ignoreInput = true;
         return true;
-    } else if (keys & Input::Button::X && !optionMenu->isVisible()) {
+    } else if (keys & Input::Button::X && !optionMenu->isVisible() && !presetMenu->isVisible()) {
         preview->unload();
         previewVideo->unload();
         optionMenu->setVisibility(Visibility::Hidden, true);

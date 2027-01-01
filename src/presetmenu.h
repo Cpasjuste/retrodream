@@ -23,8 +23,7 @@ public:
         Vmu,
         Screenshot,
         Region,
-        FastBoot,
-        Reset
+        FastBoot
     };
 
     explicit PresetMenu(RetroDream *rd, Skin::CustomShape *shape);
@@ -70,6 +69,8 @@ private:
     SkinRect *fileBar = nullptr;
     c2d::Text *fileLabel = nullptr;
     c2d::Text *fileName = nullptr;
+    c2d::Text *resetText = nullptr;
+    c2d::Sprite *resetButton = nullptr;
     // options shown in the config box ("config" contains all of them)
     c2d::config::Group shown;
     IsoLoader::Preset preset;

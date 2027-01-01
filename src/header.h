@@ -26,6 +26,8 @@ public:
 
     void setStringRightColor(const c2d::Color &color);
 
+    void setRightVisibility(c2d::Visibility visibility);
+
     void setFillColor(const c2d::Color &color) override;
 
     void setOutlineColor(const c2d::Color &color) override;

@@ -6,13 +6,14 @@
 #include "cross2d/c2d.h"
 #include "main.h"
 #include "presetmenu.h"
+#include "helpbox.h"
 
 using namespace c2d;
 
 static const std::vector<std::string> offOn = {"OFF", "ON"};
 
-#define PRESET_MENU_OPTIONS 14
-#define PRESET_MENU_LINE_HEIGHT (FONT_SIZE + 6)
+#define PRESET_MENU_OPTIONS 13
+#define PRESET_MENU_LINE_HEIGHT (FONT_SIZE + 9)
 // more space for the values ("VIRTUAL GDROM")
 #define PRESET_MENU_EXTRA_WIDTH 24
 // preset file name, under the menu
@@ -54,12 +55,25 @@ PresetMenu::PresetMenu(RetroDream *rd, Skin::CustomShape *shape)
     config.addOption({"REGION:", {"JAPAN", "USA", "EUROPE", "KOREA", "AUSTRALIA"}, 0, Region});
     config.addOption({"FAST BOOT:", offOn, 0, FastBoot});
     config.addOption({"OS:", {"AUTO", "HOMEBREW", "KATANA", "WINCE"}, 0, Type});
-    config.addOption({"RESET", "GO", Reset});
+    // "(x) reset", on the title line, at the right of the screen (the menu goes past it)
+    Skin *skin = RetroDream::getSkin();
+    const float resetRight = rd->getSize().x - shape->rect.left - 20;
+    resetText = new Text("RESET", FONT_SIZE);
+    resetText->setFillColor(skin->getColor(Skin::ColorTitle));
+    resetText->setOutlineColor(skin->getColor(Skin::ColorTitleOutline));
+    resetText->setOutlineThickness(3);
+    resetText->setOrigin(Origin::BottomRight);
+    resetText->setPosition(resetRight, 0);
+    Menu::add(resetText);
+    resetButton = new Sprite(rd->getHelpBox()->getButtonsTexture(), {0, 0, 32, 32});
+    resetButton->setScale(0.75f, 0.75f);
+    resetButton->setOrigin(Origin::Right);
+    resetButton->setPosition(resetRight - resetText->getLocalBounds().width - 4, -12);
+    Menu::add(resetButton);
     showOptions();
 
     // the preset file name is too long for the menu: use the screen width.
     // not a child of the menu, which is rotated when it opens
-    Skin *skin = RetroDream::getSkin();
     Skin::CustomShape barShape = *shape;
     const float margin = 9;
     barShape.origin = Origin::TopLeft;
@@ -118,10 +132,13 @@ std::string PresetMenu::getAsyncName(bool dma) const {
 
 void PresetMenu::showOptions() {
     const bool dreamshell = config.getOption(Start)->getArrayIndex() == IsoLoader::StartDreamShell;
+    // nothing to reset with the virtual gd-rom
+    resetText->setVisibility(dreamshell ? Visibility::Visible : Visibility::Hidden);
+    resetButton->setVisibility(dreamshell ? Visibility::Visible : Visibility::Hidden);
     shown.getOptions()->clear();
     for (const auto &option: *config.getOptions()) {
         const int id = option.getId();
-        if (id == Start ? preset.virtualGdrom : dreamshell || id == Reset) {
+        if (id == Start ? preset.virtualGdrom : dreamshell) {
             shown.addOption(option);
         }
     }
@@ -156,6 +173,8 @@ void PresetMenu::setVisibility(c2d::Visibility visibility, bool tweenPlay) {
 
     Menu::setVisibility(visibility, tweenPlay);
     fileBar->setVisibility(visibility, tweenPlay);
+    // "reset" is drawn there
+    retroDream->getHeader()->setRightVisibility(visibility == Visibility::Visible ? Visibility::Hidden : Visibility::Visible);
 }
 
 bool PresetMenu::loadOptions() {
@@ -210,7 +229,7 @@ bool PresetMenu::loadOptions() {
 
 std::vector<std::string> PresetMenu::getValues() {
     std::vector<std::string> list;
-    for (int id = Start; id < Reset; id++) {
+    for (int id = Start; id <= FastBoot; id++) {
         list.push_back(config.getOption(id)->getString());
     }
     return list;
@@ -249,15 +268,11 @@ void PresetMenu::reset() {
 }
 
 bool PresetMenu::onInput(c2d::Input::Player *players) {
-    config::Option *current = configBox->getSelection();
-    if (current && current->getId() == Reset) {
-        if (players[0].buttons & Input::Button::A) {
+    if (players[0].buttons & Input::Button::X) {
+        if (config.getOption(Start)->getArrayIndex() == IsoLoader::StartDreamShell) {
             reset();
-            return true;
-        } else if (players[0].buttons & (Input::Button::Left | Input::Button::Right)) {
-            // nothing to change (don't save the preset)
-            return true;
         }
+        return true;
     }
 
     int cdda = config.getOption(Cdda)->getArrayIndex();
