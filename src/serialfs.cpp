@@ -94,7 +94,9 @@ int SerialFs::readDir(Entry *entry, bool *end) {
 
     *end = ent == nullptr;
     if (ent == nullptr) {
-        return errno;
+        // not an error at the end of a directory: kos also sets these when it had to wait for a lock or the drive,
+        // even if the read was successful (always with big directories)
+        return errno == EAGAIN || errno == EBUSY ? 0 : errno;
     }
     *entry = {};
     entry->name = ent->name;
