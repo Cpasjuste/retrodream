@@ -87,9 +87,14 @@ public:
 
 #endif
 
+public:
+
+    // .chd: only started with the virtual gd-rom
+    static bool isChd(const std::string &isoPath);
+
 private:
 
-    // gdi, cdi or iso image of the hard drive (see src/vgd)
+    // gdi, cdi, iso or chd image of the hard drive (see src/vgd)
     static bool isVirtualGdromImage(const std::string &isoPath);
 
     // choice of the user for this game, or for all the games

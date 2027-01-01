@@ -128,6 +128,7 @@ bool RetroUtility::isGame(const std::string &fileName) {
     return !Utility::startWith(fileName, "track") &&
            (Utility::endsWith(fileName, ".iso")
             || Utility::endsWith(fileName, ".cdi")
+            || Utility::endsWith(fileName, ".chd")
             || Utility::endsWith(fileName, ".gdi"));
 }
 

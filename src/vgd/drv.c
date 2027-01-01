@@ -89,8 +89,21 @@ static struct {
     u32 stride;                     // size of the sectors in the file
     u32 sel;                        // drive selected by the last command
 #endif
+#ifdef VGD_CHD
+    volatile u32 want;              // bytes that the game still waits for
+    u32 via, fly;                   // written around the cache, transfer in progress
+    u32 group;                      // part of the map in memory. From here: see forget
+    u32 have, outid;                // decompressed block, and the one it is a copy of
+    u32 inid, busy;                 // block read from the drive, block which is being decompressed
+    u32 sector[CHD_SECTORS];        // last sectors of the small requests
+    u32 next, newid, kind;
+    const u8 *input;
+    u8 *stop;                       // end of the decompressed data
+#endif
 } D;
+#ifndef VGD_CHD
 static u8 buf[512] __attribute__((aligned(32)));
+#endif
 
 static void copy(void *d, const void *s, u32 n) { u8 *a = d; const u8 *b = s; while (n--) *a++ = *b++; }
 
@@ -109,7 +122,7 @@ static const vgd_track_t *track_at(u32 fad)
 static u32 map(const vgd_track_t *t, u32 sector, u32 *run)
 {
     *run = ~0u;
-#ifdef VGD_CD
+#if defined(VGD_CD) || defined(VGD_CHD)
     const vgd_frag_t *f = (const vgd_frag_t *) cfg.t + cfg.tracks;
 #else
     if (!(t->fad >> 24 & TRK_FRAG)) return t->lba + sector;
@@ -167,8 +180,12 @@ static void drive_command(u32 lba, u32 n, u32 cmd)
 // the intermediate transfers of a request don't exist for the game
 static void hide(void)
 {
+#ifdef VGD_CHD
+    u32 m = D.hidden | 0x80;                        // the game may have changed them: this takes longer
+#else
     if (D.hidden) return;
     u32 m = 0x80;
+#endif
     for (u32 i = 0; i < 3; i++) {
         volatile u32 *r = (volatile u32 *) (IML2NRM + i * 16);
         if (*r & 0x4000) { m |= 1 << i; *r &= ~0x4000; }
@@ -203,14 +220,32 @@ static void dma_start(u32 dst, u32 lba, u32 bytes)
 static s32 dma_end(void)
 {
     if (R32(G1_ST) & 1) return 0;
+#ifdef VGD_CHD
+    if (!drive_idle()) {
+        // stopped by the game (see step): the drive must send the rest
+        if (!(R32(G1_EN) & 1)) {
+            const u32 n = R32(G1_DONE);
+            if (D.run == RUN_DSTREAM) D.abort = 2;
+            R32(G1_ADDR) += n;
+            R32(G1_LEN) -= n;
+            R32(G1_EN) = 1;
+            R32(G1_ST) = 1;
+        }
+        return 0;
+    }
+#else
     if (!drive_idle()) return 0;
+#endif
     R8(G1_LOCK) = 0;
+#ifndef VGD_CHD
     // 2352 bytes sectors: only keep their 2048 bytes of data
     u32 *d = (u32 *) (D.dst | 0xa0000000), *p = (u32 *) ((u32) d + D.lead + RAW_HEAD);
     for (; D.fix; D.fix--, p += (RAW_SIZE - 2048) >> 2) for (u32 i = 0; i < 512; i++) *d++ = *p++;
+#endif
     return R8(ATA_CMD) & (ERR | DF) ? -1 : 1;
 }
 
+#ifndef VGD_CHD
 static void g2_sector(u32 a, u32 drive);
 
 // next 512 bytes of the file: 0 not ready, 1 done, -1 error
@@ -400,6 +435,10 @@ static s32 dma_all(u32 n)
 
 #include "cdda.h"
 
+#else
+#include "chd.h"
+#endif
+
 // ---------------------------------------------------------------------------------------------------- commands
 
 static void finish(u32 err, u32 err2)
@@ -408,8 +447,13 @@ static void finish(u32 err, u32 err2)
     D.err = err;
     D.err2 = err2;
     D.run = RUN_NONE;
+#ifdef VGD_CHD
+    D.status = D.abort == 2 ? ST_IDLE : ST_DONE;    // 2: the game already forgot this request
+    D.abort = 0;
+#else
     D.abort = 0;
     D.status = ST_DONE;
+#endif
     if (D.drive == GD_PLAY && D.audio != CD_PLAYING) D.drive = GD_PAUSE;
 }
 
@@ -446,6 +490,7 @@ static u32 toc(u32 area, u32 i)
 
 #define OUT(i) (*(u32 *) D.p[i])
 
+#ifndef VGD_CHD                                     // sub channels: only for the music
 static void put24(u8 *p, u32 v) { p[0] = v >> 16; p[1] = v >> 8; p[2] = v; }
 
 static u32 bcd(u32 v) { u32 t = 0; while (v >= 10) { v -= 10; t += 16; } return t | v; }
@@ -507,7 +552,9 @@ static u32 subcode(u8 *o, u32 max)
     copy(o, b, n);
     return n;
 }
+#endif
 
+#ifndef VGD_CHD
 static void play(u32 start, u32 end, u32 repeat)
 {
     D.start = D.cur = start;
@@ -516,6 +563,7 @@ static void play(u32 start, u32 end, u32 repeat)
     audio_play();
     answer(0);
 }
+#endif
 
 static void start(void)
 {
@@ -528,6 +576,9 @@ static void start(void)
         audio_stop();
         if (!D.p[1]) { finish(5, 0x26); return; }
         D.drive = GD_PLAY;
+#ifdef VGD_CHD
+        read_start(c);
+#else
         data_seek();
         R8(ATA_CTL) = 0;
         if (c == 17) {
@@ -558,6 +609,7 @@ static void start(void)
             D.run = c == 28 || c == 38 ? RUN_DSTREAM : RUN_PSTREAM;
             D.status = ST_STREAM;
         }
+#endif
         return;
     case 18: {                                      // table of contents, tracks only
 #ifdef VGD_CD
@@ -574,6 +626,9 @@ static void start(void)
 #endif
         for (i = 0; i < 102; i++) ((u32 *) D.p[1])[i] = toc(D.p[0], i);
         break;
+#ifdef VGD_CHD
+    case 20: case 21: audio_play(); answer(0); return;
+#else
     case 20: {                                      // play tracks
         const vgd_track_t *a = cfg.t + D.p[0] - 1;
 #ifdef VGD_CD
@@ -597,6 +652,7 @@ static void start(void)
         return;
     }
     case 21: play(D.p[0], D.p[1] ? D.p[1] : cfg.leadout, D.p[2]); return;
+#endif
     case 22: audio_pause(); answer(0); return;
     case 23: audio_resume(); answer(0); return;
     case 27: audio_seek(D.p[0]); answer(0); return;
@@ -614,7 +670,9 @@ static void start(void)
         return;
     }
     case 31: for (i = 0; i < 4; i++) D.hwmode[i] = D.p[i]; answer(10); return;
+#ifndef VGD_CHD
     case 34: answer(subcode((u8 *) D.p[2], D.p[1])); return;
+#endif
     case 35:                                        // sessions
         i = D.p[0];
 #ifdef VGD_CD
@@ -650,6 +708,7 @@ static void start(void)
     finish(0, 0);
 }
 
+#ifndef VGD_CHD
 // what the coroutine of the original driver does between two yields
 static void step(void)
 {
@@ -734,6 +793,7 @@ static void step(void)
         break;
     }
 }
+#endif
 
 // ---------------------------------------------------------------------------------------------------- functions
 
@@ -750,6 +810,9 @@ static u32 req_cmd(u32 cmd, const u32 *p)
 {
     u32 id = 0;
     if (!tas(&D.lock)) return 0;
+#ifdef VGD_CHD
+    if (D.status == ST_STREAM && !(R32(G1_EN) & 1)) step();
+#endif
     if (D.status == ST_IDLE) {
         D.cmd = cmd;
         for (u32 i = 0, n = cmd - 16 < sizeof(nparams) ? nparams[cmd - 16] : 0; i < n; i++) D.p[i] = p[i];
@@ -769,7 +832,11 @@ static s32 get_stat(u32 id, u32 *s)
     if (!id) r = D.status != ST_IDLE;
     else if (id != D.id) { s[0] = 5; r = -1; }
     else if (D.status != ST_IDLE) {
+#ifdef VGD_CHD
+        s[2] = D.run == RUN_DMA ? D.req - D.want : D.done;
+#else
         s[2] = D.run == RUN_DMA ? D.req : D.done;
+#endif
         s[3] = D.wait;
         if (D.status < ST_DONE) r = 1;
         else {
@@ -809,6 +876,9 @@ static void init_system(void)
     D.hwmode[1] = 0xb4;
     D.hwmode[2] = 0x19;
     D.hwmode[3] = 8;
+#ifdef VGD_CHD
+    forget();
+#endif
 }
 
 static u32 drv_stat(u32 *s)
@@ -837,6 +907,14 @@ static s32 req_dma(u32 id, const u32 *p)
 {
     u32 n = p[1];
     if (!valid(id) || D.left < n) return -1;
+#ifdef VGD_CHD
+    if (D.want) return -1;
+    while (D.part && !dma_end());
+    if (!n) n = D.left;
+    D.left -= n;
+    want(p[0], n, 1);
+    return 0;
+#else
     // the server must not see a transfer which isn't started yet, if an interrupt of the game calls it
     u32 own = tas(&D.lock);
     while (D.part && !dma_end());
@@ -847,12 +925,18 @@ static s32 req_dma(u32 id, const u32 *p)
     s32 r = dma_all(n);
     if (own) D.lock = 0;
     return r < 0 ? -1 : 0;
+#endif
 }
 
 static s32 check_dma(u32 id, u32 *out)
 {
     if (!valid(id)) return -1;
+#ifdef VGD_CHD
+    if (D.want) exec_server();                      // some games may only call this one
+    if (D.want || R32(G1_ST) & 1) { *out = D.req - D.want; return 1; }
+#else
     if (R32(G1_ST) & 1) { *out = R32(G1_DONE); return 1; }
+#endif
     *out = D.left;
     return 0;
 }
@@ -890,6 +974,7 @@ static s32 data_type(u32 *p)
     return r;
 }
 
+#ifndef VGD_CHD                                     // never used by these games
 static void pio_callback(void (*f)(u32), u32 arg) { D.cb = f; D.cbarg = f ? arg : 0; }
 
 static s32 req_pio(u32 id, const u32 *p)
@@ -908,22 +993,29 @@ static s32 check_pio(u32 id, u32 *out)
     *out = D.left;
     return 0;
 }
+#endif
 
 static void nothing(void) { D.err = 5; }
 
 void *const functions[16] __attribute__((section(".table"))) = {
     req_cmd, get_stat, exec_server, init_system, drv_stat, dma_ack, req_dma, check_dma, abort_cmd, reset, data_type,
+#ifdef VGD_CHD
+    nothing, nothing, nothing, nothing, nothing
+#else
     pio_callback, req_pio, check_pio, nothing, nothing
+#endif
 };
 
 // "system information" vector of the BIOS. Each program calls it once (function 0) when it starts: the right time to fix
 // the ones that restore the driver of the BIOS from the rom (Phantasy Star Online): they copy the current one on itself
 u32 sysinfo(u32 a, u32 b, u32 c, u32 f)
 {
+#ifndef VGD_CHD
     if (!f) {
         for (u32 *p = (u32 *) 0x8c010000; p < (u32 *) 0x8c800000; p++)
             if (p[0] == 0xa0001000 && p[1] == VGD_BASE) p[0] = VGD_BASE;
     }
+#endif
     a = ((u32 (*)(u32, u32, u32, u32)) 0x8c003c00)(a, b, c, f);
     // function 0 reads them from the flash rom: the game must see a console of its own region
     R8(0x8c000072) = cfg.region;

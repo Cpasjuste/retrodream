@@ -26,7 +26,7 @@ RetroDream lists the games of your **hard drive** (G1 IDE/ATA) or **SD card**, a
 
 **Games**
 - Starts GDI, CDI and ISO images from a hard drive or SD card, and original discs from the GD-ROM drive
-- [Virtual GD-ROM](#virtual-gd-rom): GDI, CDI and ISO games start from the hard drive without presets or settings
+- [Virtual GD-ROM](#virtual-gd-rom): GDI, CDI and ISO games start from the hard drive without presets or settings, and the Atomiswave ports also from a CHD
 - DreamShell loader for everything else, with settings for each game, compatible with DreamShell presets
 - Box art and video previews
 - Favorites and recently played games
@@ -91,14 +91,14 @@ GAMES/
 ```
 
 - A folder with a `.gdi` file is shown as a game, and pressing **A** starts it.
-- A folder with a `.cdi` or `.iso` file is shown as a game only if there is nothing else in it. Otherwise, open the folder and start the file itself.
-- The label at the top right shows the format: `GDI`, `CDI`, `ISO`, or `OPT` for optimized GDI images (with a `track01.iso` file).
+- A folder with a `.cdi`, `.iso` or `.chd` file is shown as a game only if there is nothing else in it. Otherwise, open the folder and start the file itself.
+- The label at the top right shows the format: `GDI`, `CDI`, `ISO`, `CHD`, or `OPT` for optimized GDI images (with a `track01.iso` file).
 
 `GAMES` is only a suggestion: you can browse to any folder, and RetroDream remembers the last one you started a game from.
 
 ## 📺 Box art and videos
 
-Box art and videos are optional. They go in `RD/medias`, and must have **the same name as the game image** (the `.gdi`, `.cdi` or `.iso` file, not its folder):
+Box art and videos are optional. They go in `RD/medias`, and must have **the same name as the game image** (the `.gdi`, `.cdi`, `.iso` or `.chd` file, not its folder):
 
 | Game image | `GAMES/Rez/Rez v1.003.gdi` |
 |---|---|
@@ -151,6 +151,7 @@ GDI, CDI and ISO games on the **hard drive** don't need any settings. Instead of
 - **Region free**: a game which doesn't support the region of your console sees a console of its own region. European games keep the TV standard of the console, except a few which only work in PAL or in NTSC.
 - **ISO images** work for homebrew, and for games which only need their data track. An ISO has no CD music, and a game whose program is in another track can't start from it: use the GDI image.
 - **CDI images** of DiscJuggler 2, 3 and 3.5 work, with their CD music. The ones with 2448 bytes sectors are not supported.
+- **CHD images** only work for the Atomiswave ports (Metal Slug 6, Dolphin Blue...), from the hard drive. They are started directly, without being extracted, but the console has to decompress them: loading takes about twice as long as with a GDI image, and much longer in Maximum Speed (about 25 seconds before a race). They have no game options.
 - **Custom BIOS:** a few homebrew CDI, like Xenocider, ask the console to check its whole BIOS. They need an original BIOS, or [DreamBoot](https://github.com/Cpasjuste/dreamboot) 1.3.1 or newer: with another one, the console locks the hard drive until it's turned off.
 - The DreamShell loader is still used for the SD card, for the images which are not supported, when the hard drive doesn't support DMA, and when the files of a game are in too many pieces on the disk (copy the game again in this case). When it replaces the virtual GD-ROM, the reason is shown before the game starts.
 - **Leaving a game:** press **A** + **B** + **X** + **Y** + **START**, as with a disc. Some games do it directly, others show their title screen first, where it has to be pressed again. With a [DreamBoot](https://github.com/Cpasjuste/dreamboot) BIOS, RetroDream then starts again. With another BIOS, the console restarts.
@@ -183,13 +184,15 @@ GDI, CDI and ISO games on the **hard drive** don't need any settings. Instead of
 - **CD music**: the audio track is copied little by little to a part of the sound memory that the game doesn't use, and played by two channels of the sound chip.
 - **Speed**: some games fail when they are loaded too fast (Expendable), so long loads are limited to about 2 MB/s (not for homebrew CDI and ISO images). Small reads are not slowed down, as if the drive had read them in advance.
 
+**CHD images:** the data is compressed by blocks of 16 KB. The decompression needs 60 KB of memory, and no address is free in all the games: the driver uses the end of the memory, which the Atomiswave ports leave free (KenJu doesn't, it has another address). It works a little at each call of the game, while it waits for its data. The last small reads are kept in memory, for the games which read the same sectors again and again.
+
 **Special cases**, handled automatically:
 
 - Phantasy Star Online restores the driver of the BIOS when it starts: it gets the virtual GD-ROM instead.
 - San Francisco Rush 2049 checks the code of the BIOS driver: this check is removed from the game in memory. The image is never modified.
 - A few European games only work in PAL or in NTSC: they always start with the right one.
 
-The sources are in `src/vgd`: `drv.c` and `cdda.h` are the driver, `boot.c` is the temporary program, and `vgdload.c` makes the table.
+The sources are in `src/vgd`: `drv.c` and `cdda.h` are the driver (with `chd.h` and `chdlz.h` for the CHD images), `boot.c` is the temporary program, and `vgdload.c` makes the table.
 
 ## Game options
 

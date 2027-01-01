@@ -1,6 +1,6 @@
 #!/bin/sh
 # builds the resident driver (drv.bin) and the boot stage which contains it (boot.bin): build.sh [output directory]
-# the ones for the images of a cd (VGD_CD) are in the directory "cd"
+# the ones for the images of a cd (VGD_CD) are in the directory "cd", for the .chd (VGD_CHD) in "chd"
 set -e
 P=${CROSS:-/opt/pacbrew/dc/host/sh-elf/bin/sh-elf-}
 S=$(cd "$(dirname "$0")" && pwd)
@@ -17,7 +17,7 @@ ${P}gcc $M -c "$S/entry.S" -o entry.o
 ${P}gcc $L -Wl,-T,"$S/drv.ld",-Map,drv.map,--gc-sections,-u,_functions,-u,_misc,-u,_sysinfo,-u,_flash entry.o drv.o cfg.o -o drv.elf
 ${P}objcopy -O binary drv.elf drv.bin
 
-${P}gcc $F $2 -DNAME=config -c "$S/config.c" -o config.o
+${P}gcc $F $2 -DNAME=config -DVGD_BOOT -c "$S/config.c" -o config.o
 ${P}gcc $F $2 -DDRV_CFG=$(addr _cfg) -DDRV_MISC=$(addr _misc) -DDRV_SYS=$(addr _sysinfo) -DDRV_FLASH=$(addr _flash) -c "$S/boot.c" -o boot.o
 ${P}gcc $M -Wa,-I. -c "$S/boot.S" -o boots.o
 ${P}gcc $L -Wl,-T,"$S/boot.ld",-Map,boot.map boots.o boot.o config.o -o boot.elf
@@ -29,3 +29,5 @@ echo "$1: driver $(wc -c < drv.bin) of $((0x3b60 - 0x1000)) bytes, boot stage $(
 build "virtual gd-rom"
 mkdir -p cd; cd cd
 build "virtual cd-rom" -DVGD_CD
+mkdir -p ../chd; cd ../chd
+build "virtual gd-rom, chd" "-DVGD_CHD -fno-strict-aliasing"

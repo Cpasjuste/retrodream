@@ -455,6 +455,8 @@ bool Filer::getDir(const std::string &p) {
                     type = "CDI";
                 } else if (Utility::endsWith(file.data.path, ".gdi")) {
                     type = "GDI";
+                } else if (Utility::endsWith(file.data.path, ".chd")) {
+                    type = "CHD";
                 }
                 setGame(&file, file.data.path, type);
             }
@@ -469,12 +471,12 @@ bool Filer::getDir(const std::string &p) {
             } else {
                 // dir cache not found...
                 //printf("getDirList: not cached: %s\n", fileData.name.c_str());
-                std::vector<Io::File> gameFiles = io->findFiles(fileData.path, {".gdi", ".cdi", ".iso"}, "track");
+                std::vector<Io::File> gameFiles = io->findFiles(fileData.path, {".gdi", ".cdi", ".iso", ".chd"}, "track");
                 Io::File gameFile = gameFiles.empty() ? Io::File() : gameFiles[0];
                 // directory contains a game
                 if (!gameFile.name.empty()) {
                     file.isGame = true;
-                    // if sub dir contains iso or cdi but more than one file, don't assume it's a game
+                    // if sub dir contains iso, cdi or chd but more than one file, don't assume it's a game
                     if (Utility::endsWith(gameFile.name, ".cdi")) {
                         if (io->hasMoreThanOneFile(fileData.path)) {
                             file.isGame = false;
@@ -486,6 +488,12 @@ bool Filer::getDir(const std::string &p) {
                             file.isGame = false;
                         } else {
                             file.isoType = "ISO";
+                        }
+                    } else if (Utility::endsWith(gameFile.name, ".chd")) {
+                        if (io->hasMoreThanOneFile(fileData.path)) {
+                            file.isGame = false;
+                        } else {
+                            file.isoType = "CHD";
                         }
                     } else if (Utility::endsWith(gameFile.name, ".gdi")) {
                         file.isoType = "GDI";
@@ -692,7 +700,7 @@ void Filer::updateLines() {
                 if (file.isGame) {
                     retroDream->getHeader()->setStringLeft(file.upperName);
                     retroDream->getHeader()->setStringRight(file.isoType);
-                    if (file.isoType == "CDI") {
+                    if (file.isoType == "CDI" || file.isoType == "CHD") {
                         retroDream->getHeader()->setStringRightColor(RetroDream::getSkin()->getColor(Skin::ColorTypeCdi));
                     } else if (file.isoType == "GDI") {
                         retroDream->getHeader()->setStringRightColor(RetroDream::getSkin()->getColor(Skin::ColorTypeGdi));

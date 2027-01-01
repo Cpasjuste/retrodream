@@ -300,6 +300,30 @@ __attribute__((section(".leave"))) void leave(void)
     for (;;);
 }
 
+#ifdef VGD_CHD
+#define CHD_BOOT_WORK 0x8cfc0000u                       // during the start, this program is at the end of the RAM
+#define CHD_BOOT_CACHE 0x8cfd0000u
+extern const chd_index_t chd_index;
+
+static void index_to(volatile u32 *p) { for (u32 i = 0; i < sizeof(chd_index) / 4; i++) p[i] = ((const u32 *) &chd_index)[i]; }
+
+static void chd_work(u32 a, u32 cache)
+{
+    chd_info_t *info = CHD_INFO((vgd_config_t *) (DRV_CFG | 0x20000000));
+    volatile chd_work_t *w = (volatile chd_work_t *) (a | 0x20000000);
+    *(volatile u32 *) &info->work = a;
+    *(volatile u16 *) &info->cache = cache >> 8;
+    index_to((volatile u32 *) &w->index);
+    w->mark1 = w->mark2 = CHD_MARK;
+}
+
+__attribute__((noinline)) static void caches(u32 v)     // called in uncached memory
+{
+    R32(0xff00001c) = v;
+    for (u32 i = 0; i < 8; i++) __asm__ volatile("nop");
+}
+#endif
+
 void boot(void)
 {
     u32 i, n;
@@ -319,6 +343,11 @@ void boot(void)
     R32(0xac0000b0) = DRV_SYS;
     R32(0xac0000b8) = DRV_FLASH;
 
+#ifdef VGD_CHD
+    // the decompression needs the caches. Nothing is only written in them (write-through): they can be turned off at any time
+    chd_work(CHD_BOOT_WORK, CHD_BOOT_CACHE);
+    ((void (*)(u32)) ((u32) caches | 0x20000000))(0x90b);
+#endif
     gdc(0, 0, 3);
     if (command(24, 0)) fail(0xff0000);
     u8 *ip = (u8 *) 0xac008000, *tmp = (u8 *) 0xacfe0000;
@@ -363,6 +392,17 @@ void boot(void)
     // the hard drive is locked until the console is turned off. The check was already done: write to its result instead, which
     // can only be read. Not found if the program is encrypted (Xenocider): it needs a BIOS with a valid checksum (DreamBoot 1.3.1)
     for (i = 0; i < size + 0x8000; i += 4) if (R32(0xac008000 + i) == 0xa05f74e4) R32(0xac008000 + i) = 0xa05f74ec;
+#endif
+#ifdef VGD_CHD
+    // For the game: the places that none of these games uses, except KenJu (T0019M) which has a big free part
+    ((void (*)(u32)) ((u32) caches | 0x20000000))(0x808);
+    clear(CHD_BOOT_WORK | 0x20000000, (CHD_BOOT_WORK | 0x20000000) + sizeof(chd_work_t));
+    clear(CHD_BOOT_CACHE | 0x20000000, (CHD_BOOT_CACHE | 0x20000000) + sizeof(chd_cache_t));
+    if (R32(0xac008040) == 0x31303054 && R32(0xac008044) == 0x20204d39) chd_work(0x8c210000, 0x8c220000);
+    else chd_work(0x8cfec800, 0x8cfd2f00);
+    chd_copy_t *copy = (chd_copy_t *) (CHD_COPY | 0x20000000);
+    index_to((volatile u32 *) &copy->index);
+    *(volatile u32 *) &copy->mark = CHD_MARK;
 #endif
     patch_rush(ip, size);
     clear(0xa5000000, 0xa5800000);                      // video memory: the last picture would be visible around the one of some games

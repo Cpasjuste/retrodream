@@ -49,3 +49,8 @@ _vgd_boot_end:
 _vgd_boot_cd: .incbin "cd/boot.bin"
     .align 2
 _vgd_boot_cd_end:
+    .align 5
+    .globl _vgd_boot_chd, _vgd_boot_chd_end
+_vgd_boot_chd: .incbin "chd/boot.bin"
+    .align 2
+_vgd_boot_chd_end:

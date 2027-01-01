@@ -183,6 +183,11 @@ void PresetMenu::setVisibility(c2d::Visibility visibility, bool tweenPlay) {
 
 bool PresetMenu::loadOptions() {
     Filer::RetroFile file = retroDream->getFiler()->getSelection();
+    if (file.isGame && IsoLoader::isChd(file.isoPath)) {
+        loaded = false;
+        retroDream->showStatus("GAME OPTIONS", "CHD GAMES DON'T HAVE ANY");
+        return false;
+    }
     loaded = file.isGame && IsoLoader::loadPreset(retroDream, file.isoPath, &preset);
     if (!loaded) {
         if (file.isGame) {

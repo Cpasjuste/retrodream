@@ -436,6 +436,11 @@ static bool isUserPreset(RetroDream *retroDream, const std::string &presetPath) 
            && (!io->exist(provided) || readPresetKeys(retroDream, presetPath) != readPresetKeys(retroDream, provided));
 }
 
+// the dreamshell loader can't read them: always started with the virtual gd-rom, without options
+bool IsoLoader::isChd(const std::string &isoPath) {
+    return Utility::endsWith(isoPath, ".chd", false);
+}
+
 bool IsoLoader::isVirtualGdromImage(const std::string &isoPath) {
 #ifdef __DREAMCAST__
     if (!Utility::startWith(isoPath, "/ide")) {
@@ -443,7 +448,7 @@ bool IsoLoader::isVirtualGdromImage(const std::string &isoPath) {
     }
 #endif
     return Utility::endsWith(isoPath, ".gdi", false) || Utility::endsWith(isoPath, ".cdi", false)
-           || Utility::endsWith(isoPath, ".iso", false);
+           || Utility::endsWith(isoPath, ".iso", false) || isChd(isoPath);
 }
 
 IsoLoader::StartMode IsoLoader::getStartMode(RetroDream *retroDream, const std::string &isoPath,
@@ -499,6 +504,17 @@ int IsoLoader::run(RetroDream *retroDream, const std::string &path) {
 
 #ifdef __DREAMCAST__
 #ifdef __EMBEDDED_MODULE_DEBUG__
+
+    if (isChd(path)) {
+        const int ret = vgd_load(path.c_str(), 1);
+        if (ret != VGD_OK) {
+            retroDream->showStatus("VIRTUAL GD-ROM", vgd_error(ret));
+            return -1;
+        }
+        isoldr_vm2_bank_switch((const char *) vgd_boot_sector());
+        retroDream->warp();
+        vgd_start();
+    }
 
     // virtual gd-rom: no preset needed
     uint8_t md5[16];
