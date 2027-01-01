@@ -20,15 +20,24 @@ static std::string getBiosPath(RetroDream *rd) {
 }
 
 #define OPTION_MENU_EXTRA_WIDTH 56
-// all the options must be visible without scrolling (13, and the skins if there are several ones)
-#define OPTION_MENU_OPTIONS 14
-#define OPTION_MENU_LINE_HEIGHT (FONT_SIZE + 6)
+// all the options must be visible without scrolling (and the skins, if there are several ones)
+#define OPTION_MENU_OPTIONS 13
+#define OPTION_MENU_MIN_LINE_HEIGHT (FONT_SIZE + 6)
+
+// the lines use all the height of the menu
+static float getLineHeight(RetroDream *rd, const Skin::CustomShape *shape) {
+    const int count = OPTION_MENU_OPTIONS + (Skin::getList(rd->getIo()).size() > 1 ? 1 : 0);
+    // rounded down, or the last line may be missing (see ListBox). configbox height is the menu height - 32 (see Menu)
+    return std::floor((shape->rect.height - 32) / (float) count);
+}
 
 Skin::CustomShape OptionMenu::getShape(const Skin::CustomShape &shape, const Vector2f &screenSize) {
     Skin::CustomShape s = shape;
-    // configbox height is the menu height - 32 (see Menu)
-    const float height = OPTION_MENU_OPTIONS * OPTION_MENU_LINE_HEIGHT + 32;
-    s.rect.height = std::max(s.rect.height, std::min(height, screenSize.y - s.rect.top - 16));
+    // down to the bottom of the files list
+    const FloatRect list = RetroDream::getSkin()->getShape(Skin::Id::FilerShape).rect;
+    const float minHeight = (OPTION_MENU_OPTIONS + 1) * OPTION_MENU_MIN_LINE_HEIGHT + 32;
+    s.rect.height = std::max(s.rect.height, std::max(minHeight, list.top + list.height - s.rect.top));
+    s.rect.height = std::min(s.rect.height, screenSize.y - s.rect.top - 16);
     // more space for the values ("VIRTUAL GDROM")
     s.rect.left -= OPTION_MENU_EXTRA_WIDTH;
     s.rect.width += OPTION_MENU_EXTRA_WIDTH;
@@ -36,7 +45,7 @@ Skin::CustomShape OptionMenu::getShape(const Skin::CustomShape &shape, const Vec
 }
 
 OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape)
-        : Menu(rd, shape, OPTION_MENU_LINE_HEIGHT, (shape->rect.width - 28 - OPTION_MENU_EXTRA_WIDTH) / 2 + 32) {
+        : Menu(rd, shape, getLineHeight(rd, shape), (shape->rect.width - 28 - OPTION_MENU_EXTRA_WIDTH) / 2 + 32) {
     retroDream = rd;
 
     title->setString("RETRODREAM OPTIONS");
