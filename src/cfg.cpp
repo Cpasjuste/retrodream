@@ -40,7 +40,7 @@ RetroConfig::RetroConfig(RetroIo *retroIo) : Config("RetroDreamConfig", retroIo-
     main.addOption({"time_of_day", 0, OptionId::TimeOfDay});
     // last started stock bios (see BiosBoot)
     main.addOption({"stock_bios", "1_01d_01.bios", OptionId::StockBios});
-    // gdi images of the hard drive: 0: dreamshell loaders, 1: virtual gd-rom (see src/vgd), 2: the same without the speed limit
+    // gdi, cdi and iso images of the hard drive: 0: dreamshell loaders, 1: virtual gd-rom (see src/vgd)
     main.addOption({"virtual_gdrom", 1, OptionId::VirtualGdrom});
     addGroup(main);
 

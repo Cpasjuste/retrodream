@@ -44,3 +44,8 @@ _vgd_launch:                    ! r4: image, r5: destination, r6: words. replace
 _vgd_boot: .incbin "boot.bin"
     .align 2
 _vgd_boot_end:
+    .align 5
+    .globl _vgd_boot_cd, _vgd_boot_cd_end
+_vgd_boot_cd: .incbin "cd/boot.bin"
+    .align 2
+_vgd_boot_cd_end:

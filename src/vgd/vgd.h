@@ -1,4 +1,5 @@
 // Virtual GD-ROM: shared between the resident driver, the boot stage and the launcher
+// The driver and the boot stage are built twice: for the GD-ROM images, and with VGD_CD for the ones of a CD
 #pragma once
 #include <stdint.h>
 typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32; typedef uint64_t u64; typedef int32_t s32; typedef int16_t s16;
@@ -13,6 +14,10 @@ typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32; typedef uint64_t
 #define TRK_RAW     0x08            // data track with 2352 bytes per sector
 #define TRK_FRAG    0x02            // file in several pieces: "lba" is the index of its first piece
 
+// The tracks of a cd are all in the same file (VGD_CD), which doesn't align them: "lba" is the position of the first byte of data
+// in the file, without the header of the sector. The pieces of the file are always after the tracks, also if there is only one
+#define TRK_2336    0x02            // VGD_CD: data track with 2336 bytes per sector
+
 typedef struct { u32 fad; u32 lba; } vgd_track_t;
 typedef struct { u32 sector; u32 lba; } vgd_frag_t;     // first 512 bytes sector (in the file) of the piece
 
@@ -20,9 +25,9 @@ typedef struct { u32 sector; u32 lba; } vgd_frag_t;     // first 512 bytes secto
 
 typedef struct {
     u8  region, standard;           // seen by the game, set by the boot stage (characters, as in the flash rom)
-    u16 reserved;
+    u16 session;                    // VGD_CD: first track of the second session, 0 if there is only one
     u32 rate;                       // samples of the sound chip (44100 Hz) in 2^44 cpu cycles, measured by the boot stage
-    u32 leadout, leadout0;          // fad: high density area, single density area
+    u32 leadout, leadout0;          // fad: high density area, single density area (VGD_CD: disc, first session)
     u8  tracks;
     u8  device;                     // 0x00 master, 0x10 slave
     u8  lba48;
@@ -32,5 +37,6 @@ typedef struct {
 } vgd_config_t;
 
 #define VGD_WINCE   0x01
-#define VGD_PACED   0x02            // not faster than a real drive
+#define VGD_PACED   0x02            // not faster than a real drive (removed by the boot stage for homebrew on a cd)
+#define VGD_GDROM   0x08            // VGD_CD: the program wants the drive to contain a gd-rom (set by the boot stage)
 #define VGD_LOADER  0x04            // the BIOS chip contains DreamBoot, which starts the front end from the hard drive

@@ -165,7 +165,11 @@ static u32 position(void)
 static u32 track_end(const vgd_track_t *t)
 {
     u32 i = t - cfg.t + 1;
+#ifdef VGD_CD
+    if (i + 1 == cfg.session) return cfg.leadout0;
+#else
     if (i == 2) return cfg.leadout0;
+#endif
     if (i == cfg.tracks) return cfg.last;
     return fad_of(t + 1) - (t[1].fad >> 24 & TRK_DATA ? 150 : 0);
 }
@@ -173,7 +177,7 @@ static u32 track_end(const vgd_track_t *t)
 static void audio_from(u32 fad)
 {
     const vgd_track_t *t = track_at(fad);
-    pio_seek(t, (fad - fad_of(t)) * 2352 & ~511);
+    pio_seek(t, ((fad - fad_of(t)) * 2352 + TRK_POS(t)) & ~511);
 }
 
 // next sector of the ring: 0 if the drive isn't ready
@@ -184,9 +188,9 @@ static u32 feed(void)
         u32 e = track_end(D.trk), last = 0;
         if (e >= D.end) { e = D.end; last = 1; }
         if (D.trk->fad >> 24 & TRK_DATA) { quiet = A.stop = A.wr + 1; break; }
-        if (D.pos + 512 <= (e - fad_of(D.trk)) * 2352) break;
+        if (D.pos + 512 <= (e - fad_of(D.trk)) * 2352 + TRK_POS(D.trk)) break;
         if (!last) {
-            if (D.trk - cfg.t + 1 < cfg.tracks) { pio_seek(D.trk + 1, 0); continue; }
+            if (D.trk - cfg.t + 1 < cfg.tracks) { pio_seek(D.trk + 1, TRK_POS(D.trk + 1) & ~511); continue; }
         } else if (D.repeat && D.start < D.end) {
             if (A.next) return 0;
             A.next = A.wr;

@@ -13,7 +13,7 @@
 
 </div>
 
-RetroDream lists the games of your **hard drive** (G1 IDE/ATA) or **SD card**, and starts them. GDI games on the hard drive use its own [virtual GD-ROM](#virtual-gd-rom), without any settings, and the others use the [DreamShell](https://github.com/DC-SWAT/DreamShell) ISO loader. You can use it instead of DreamShell's own interface: both share the same game settings.
+RetroDream lists the games of your **hard drive** (G1 IDE/ATA) or **SD card**, and starts them. Games on the hard drive use its own [virtual GD-ROM](#virtual-gd-rom), without any settings, and the ones on the SD card use the [DreamShell](https://github.com/DC-SWAT/DreamShell) ISO loader. You can use it instead of DreamShell's own interface: both share the same game settings.
 
 | | |
 |:---:|:---:|
@@ -26,7 +26,7 @@ RetroDream lists the games of your **hard drive** (G1 IDE/ATA) or **SD card**, a
 
 **Games**
 - Starts GDI, CDI and ISO images from a hard drive or SD card, and original discs from the GD-ROM drive
-- [Virtual GD-ROM](#virtual-gd-rom): GDI games start from the hard drive without presets or settings
+- [Virtual GD-ROM](#virtual-gd-rom): GDI, CDI and ISO games start from the hard drive without presets or settings
 - DreamShell loader for everything else, with settings for each game, compatible with DreamShell presets
 - Box art and video previews
 - Favorites and recently played games
@@ -141,7 +141,7 @@ ffmpeg -i "video.mp4" -r 30 -vf "scale=256:-16" -ar 22050 -t 30 "Rez v1.003.roq"
 
 ## Virtual GD-ROM
 
-GDI games on the **hard drive** don't need any settings. Instead of adding a loader next to the game, RetroDream replaces the GD-ROM driver of the console by one which reads the image from the hard drive. The game uses it as if its disc was in the drive.
+GDI, CDI and ISO games on the **hard drive** don't need any settings. Instead of adding a loader next to the game, RetroDream replaces the GD-ROM driver of the console by one which reads the image from the hard drive. The game uses it as if its disc was in the drive.
 
 ### Using it
 
@@ -149,7 +149,9 @@ GDI games on the **hard drive** don't need any settings. Instead of adding a loa
 - **For one game only**: press **Y** on it and change `START WITH`. Your DreamShell settings are kept when a game goes back to the virtual GD-ROM.
 - A game which already had your own settings before this option keeps the DreamShell loader, until you change `START WITH`.
 - **Region free**: a game which doesn't support the region of your console sees a console of its own region. European games keep the TV standard of the console, except a few which only work in PAL or in NTSC.
-- The DreamShell loader is still used for CDI and ISO images, for the SD card, when the hard drive doesn't support DMA, and when the files of a game are in too many pieces on the disk (copy the game again in this case). When it replaces the virtual GD-ROM, the reason is shown before the game starts.
+- **ISO images** work for homebrew, and for games which only need their data track. An ISO has no CD music, and a game whose program is in another track can't start from it: use the GDI image.
+- **CDI images** of DiscJuggler 2, 3 and 3.5 work, with their CD music. The ones with 2448 bytes sectors are not supported.
+- The DreamShell loader is still used for the SD card, for the images which are not supported, when the hard drive doesn't support DMA, and when the files of a game are in too many pieces on the disk (copy the game again in this case). When it replaces the virtual GD-ROM, the reason is shown before the game starts.
 - **Leaving a game:** press **A** + **B** + **X** + **Y** + **START**, as with a disc. Some games do it directly, others show their title screen first, where it has to be pressed again. With a [DreamBoot](https://github.com/Cpasjuste/dreamboot) BIOS, RetroDream then starts again. With another BIOS, the console restarts.
 - Not available with the virtual GD-ROM: VMU images, the screenshot button and changing the disc of a game on several discs.
 
@@ -169,7 +171,7 @@ GDI games on the **hard drive** don't need any settings. Instead of adding a loa
 
 **When a game starts:**
 
-1. RetroDream reads the `.gdi` file, and makes a table of the position of each track on the hard drive.
+1. RetroDream reads the `.gdi` file, and makes a table of the position of each track on the hard drive. An `.iso` only contains one track: its position on the disc is found with its directories. A `.cdi` contains all the tracks, and their list is at its end.
 2. A temporary program clears the memory, and installs the driver with this table.
 3. It loads the game from the image, then sets the timers, video, sound and region as the BIOS does after it started a disc.
 4. It starts the game. Only the driver stays in the main memory.
@@ -178,7 +180,7 @@ GDI games on the **hard drive** don't need any settings. Instead of adding a loa
 
 - **Data**: the driver finds the requested sectors with the table, and reads them from the hard drive with the same DMA channel and the same interrupts as the GD-ROM drive.
 - **CD music**: the audio track is copied little by little to a part of the sound memory that the game doesn't use, and played by two channels of the sound chip.
-- **Speed**: some games fail when they are loaded too fast (Expendable), so long loads are limited to about 2 MB/s. Small reads are not slowed down, as if the drive had read them in advance.
+- **Speed**: some games fail when they are loaded too fast (Expendable), so long loads are limited to about 2 MB/s (not for homebrew CDI and ISO images). Small reads are not slowed down, as if the drive had read them in advance.
 
 **Special cases**, handled automatically:
 
@@ -194,7 +196,7 @@ Press **Y** on a game to change how it starts. With the [virtual GD-ROM](#virtua
 
 | Option | Description |
 |---|---|
-| `START WITH` | `VIRTUAL GDROM` or `DREAMSHELL`. Only for GDI games on the hard drive, the others always use the DreamShell loader |
+| `START WITH` | `VIRTUAL GDROM` or `DREAMSHELL`. Only for games on the hard drive, the ones on the SD card always use the DreamShell loader |
 | `LOADER` | Version of the DreamShell loader, older ones are included for the games which need them |
 | `BOOT` | Start the game directly, or through its `IP.BIN` (shows the SEGA license screen) |
 | `MEMORY` | Where the loader is placed in memory. The first thing to try if a game doesn't start |
@@ -240,7 +242,7 @@ Press **START** to open them.
 | `TIME OF DAY` | Sky of the background: dawn, sunset, night, or `AUTO` to follow the clock |
 | `ATTRACT MODE` | Time without a button press before it starts, or `OFF` |
 | `SOUNDS` | Interface sounds |
-| `HDD GAMES` | How GDI games on the hard drive are started, see [Virtual GD-ROM](#virtual-gd-rom) |
+| `HDD GAMES` | How the games on the hard drive are started, see [Virtual GD-ROM](#virtual-gd-rom) |
 | `BACKUP BIOS` | Save the BIOS and the flash memory to the drive |
 | `STOCK BIOS` | Start an original SEGA BIOS |
 | `SERIAL SERVER` | Manage the files from a computer |

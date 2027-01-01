@@ -7,6 +7,9 @@
 extern vgd_config_t config;
 extern const u32 drv[], drv_end[];
 void enter(void);
+#ifdef VGD_CD
+extern u32 first[];                                 // address of the boot code of the disc
+#endif
 
 static u32 gdc(u32 a, u32 b, u32 f)
 {
@@ -28,6 +31,12 @@ static s32 read(void *d, u32 fad, u32 n)
 }
 
 static void fail(u32 color) { R32(0xa05f8040) = color; for (;;); }
+
+#ifdef VGD_CD
+#define DATA_FAD    (config.t[config.tracks - 1].fad & 0xffffff)    // start of the data: the last track
+#else
+#define DATA_FAD    45150
+#endif
 
 static u32 up(u32 c) { return c >= 'a' && c <= 'z' ? c - 32 : c; }
 
@@ -99,6 +108,75 @@ static void clear(u32 from, u32 to)
         p[0] = 0; p[1] = 0; p[2] = 0; p[3] = 0; p[4] = 0; p[5] = 0; p[6] = 0; p[7] = 0;
     }
 }
+
+#ifdef VGD_CD
+// The BIOS scrambles the program of a cd: each part of 2 MB, 1 MB, 512 KB... is a mix of slices of 32 bytes. The images may contain
+// it as on the disc, or ready to run. In a program, many instructions read an address which is close to them: these are only
+// found if the slices are in the right order. Counts them in the first 256 KB
+static u32 readable(u32 size)
+{
+    u32 hits = 0, n = (size > 0x40000 ? 0x40000 : size) >> 1;
+    const volatile u16 *p = (const volatile u16 *) 0xac010000;
+    for (u32 i = 0; i < n; i++) {
+        u32 v = p[i];
+        if (v >> 12 != 0xd) continue;                   // mov.l @(disp, pc), rn
+        u32 a = (i & ~1) + 2 + ((v & 255) << 1);
+        if (a + 1 >= n || a >> 4 == i >> 4) continue;   // the same slice: always in the right order
+        v = p[a + 1] >> 8;
+        hits += v == 0x8c || v == 0xac || v == 0x0c || v == 0xa0 || v == 0xff;
+    }
+    return hits;
+}
+
+static u32 contains(u32 from, u32 size, const u8 *what, u32 len)
+{
+    for (u32 i = 0; i < size; i += 4) {
+        u32 v = R32(from + i);
+        for (u32 k = 0; k < 4; k++, v >>= 8) if ((v & 255) == what[0]) {
+            const volatile u8 *p = (const volatile u8 *) from + i + k;
+            u32 n = 1;
+            while (n < len && p[n] == what[n]) n++;
+            if (n == len) return 1;
+        }
+    }
+    return 0;
+}
+
+// The program of some discs isn't scrambled, and their boot code puts it back in order after the BIOS. To do it, this code must
+// contain the two constants of the formula
+static u32 scrambles(const volatile u16 *ip)
+{
+    u32 found = 0;
+    for (u32 i = 0x100; i < 0x4000; i++) found |= ip[i] == 2109 ? 1 : ip[i] == 9273 ? 2 : 0;
+    return found == 3;
+}
+
+#define SPARE   0xacd00000u                             // 2 MB, then the order of the slices
+static void unscramble(u32 size)
+{
+    volatile u32 *d = (volatile u32 *) 0xac010000, *t = (volatile u32 *) SPARE;
+    volatile u16 *order = (volatile u16 *) (SPARE + 0x200000);
+    u32 seed = size & 0xffff, i, x, v;
+    for (u32 part = 0x200000; part >= 32; part >>= 1) while (size >= part) {
+        u32 n = part >> 5;
+        for (i = 0; i < part >> 2; i += 8) {
+            t[i] = d[i]; t[i + 1] = d[i + 1]; t[i + 2] = d[i + 2]; t[i + 3] = d[i + 3];
+            t[i + 4] = d[i + 4]; t[i + 5] = d[i + 5]; t[i + 6] = d[i + 6]; t[i + 7] = d[i + 7];
+        }
+        for (i = 0; i < n; i++) order[i] = i;
+        const volatile u32 *s = t;
+        for (i = n; i--; s += 8) {
+            seed = (seed * 2109 + 9273) & 0x7fff;
+            x = ((seed + 0xc000) & 0xffff) * i >> 16;
+            v = order[i]; order[i] = order[x]; order[x] = v;
+            volatile u32 *o = d + (order[i] << 3);
+            o[0] = s[0]; o[1] = s[1]; o[2] = s[2]; o[3] = s[3]; o[4] = s[4]; o[5] = s[5]; o[6] = s[6]; o[7] = s[7];
+        }
+        d += part >> 2;
+        size -= part;
+    }
+}
+#endif
 
 // video timings left by the BIOS: state.h has those of a NTSC television
 static const u32 video[][3] = {     // register, vga cable, pal television
@@ -244,8 +322,8 @@ void boot(void)
     gdc(0, 0, 3);
     if (command(24, 0)) fail(0xff0000);
     u8 *ip = (u8 *) 0xac008000, *tmp = (u8 *) 0xacfe0000;
-    if (read(ip, 45150, 16)) fail(0xff0000);
-    if (read(tmp, 45166, 1)) fail(0xff00ff);
+    if (read(ip, DATA_FAD, 16)) fail(0xff0000);
+    if (read(tmp, DATA_FAD + 16, 1)) fail(0xff00ff);
 #define LE(q) ((q)[0] | (q)[1] << 8 | (q)[2] << 16 | (u32) (q)[3] << 24)
     u32 dir = LE(tmp + 158), len = LE(tmp + 166), lba = 0, size = 0;
     if (len > 0xf000) len = 0xf000;
@@ -263,13 +341,40 @@ void boot(void)
     if (LE(tmp + 20) == 0x0c010000 && LE(tmp + 24) == 2048) { lba++; size -= 2048; }
     n = (size + 2047) >> 11;
     if (read((void *) 0x8c010000, lba + 150, n)) fail(0x00ffff);
+#ifdef VGD_CD
+    if (size < SPARE - 0xac010000) {
+        i = readable(size);
+        unscramble(size);
+        // it was ready to run
+        if (i >= readable(size) * 2 && !scrambles((u16 *) ip) && read((void *) 0x8c010000, lba + 150, n)) fail(0x00ffff);
+        clear(SPARE, SPARE + 0x220000);
+    }
+#endif
+#ifdef VGD_CD
+    // the games sold on gd-roms need the speed of a real drive, see drv.c
+    // Nearly all homebrew uses KallistiOS, which contains its own name
+    static const u8 kos[] = "KallistiOS";
+    if (contains(0xac010000, size, kos, sizeof(kos) - 1)) config.flags &= ~VGD_PACED;
+    // These games only start from a gd-rom. To run from a cd, some of them look for the instructions of the BIOS which find the
+    // type of the disc (the same in all its versions) and replace them
+    static const u8 type[] = {0x7c, 0x67, 0x20, 0x35, 0x01, 0x8d, 0x0f, 0xe3, 0x73, 0x65};
+    if (contains(0xac008000, size + 0x8000, type, sizeof(type))) config.flags |= VGD_GDROM;
+#endif
     patch_rush(ip, size);
     clear(0xa5000000, 0xa5800000);                      // video memory: the last picture would be visible around the one of some games
     u32 wince = R32(0xac008060) == 0x4e495730 || R32(0xac010040) == 0x43454345 ? VGD_WINCE : 0;
     gdc(0, 0, 3);
     R32(0xa05f6900) = 0xffffffff;
     for (i = 0; i < sizeof(regs) / 4; i += 2) R32(regs[i]) = regs[i + 1];
+#ifdef VGD_CD
+    if (R32(0xac00e004) == 0xac010000)                  // the boot code of homebrew has instructions here
+#endif
     R32(0xac00e004) = 0x8c010000;
+#ifdef VGD_CD
+    // the first part of the boot code isn't useful, except when it was replaced by something else
+    i = R32(0xac00b800);
+    if (i != 0x6f03d005 && i != 0x402bd006) *(volatile u32 *) ((u32) first | 0x20000000) = 0xac00b800;
+#endif
     gdc(24, 0, 0);
     do { gdc(0, 0, 2); n = gdc(1, (u32) tmp, 1); } while (n == 1 || n == 4);
     set_region(ip, (volatile vgd_config_t *) (DRV_CFG | 0x20000000));

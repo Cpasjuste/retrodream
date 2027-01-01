@@ -61,14 +61,14 @@ if (PLATFORM_DREAMCAST)
     # without the kos wrappers, which add their own flags: "<toolchain>/bin/sh-elf-gcc" from "<toolchain>/sh-elf/bin/as"
     execute_process(COMMAND ${CMAKE_C_COMPILER} -print-prog-name=as OUTPUT_VARIABLE VGD_AS OUTPUT_STRIP_TRAILING_WHITESPACE)
     get_filename_component(VGD_TOOLCHAIN ${VGD_AS}/../../../bin ABSOLUTE)
-    add_custom_command(OUTPUT ${VGD_OUT}/boot.bin
+    add_custom_command(OUTPUT ${VGD_OUT}/boot.bin ${VGD_OUT}/cd/boot.bin
             COMMAND ${CMAKE_COMMAND} -E env CROSS=${VGD_TOOLCHAIN}/sh-elf- sh ${VGD_DIR}/build.sh ${VGD_OUT}
             DEPENDS ${VGD_SOURCES}
             COMMENT "Building virtual gd-rom")
     list(APPEND SOURCES ${VGD_DIR}/vgdload.c ${VGD_DIR}/launch.S)
     set_source_files_properties(${VGD_DIR}/launch.S PROPERTIES
             COMPILE_OPTIONS "-Wa,-I${VGD_OUT}"
-            OBJECT_DEPENDS ${VGD_OUT}/boot.bin)
+            OBJECT_DEPENDS "${VGD_OUT}/boot.bin;${VGD_OUT}/cd/boot.bin")
     # ds fatfs (lib/fatfs git submodule)
     set(DS_FATFS_SOURCES
             ${DS_DIR}/lib/fatfs/fatfs/src/ffunicode.c

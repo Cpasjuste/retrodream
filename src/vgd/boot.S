@@ -13,7 +13,7 @@ main:   .long _boot
 
     .text
     .align 2
-    .globl _enter
+    .globl _enter, _first
 _enter:                         ! last stage of the boot code of the disc, from uncached memory
     mov.l   1f, r0
     mov.l   2f, r1
@@ -41,6 +41,7 @@ _enter:                         ! last stage of the boot code of the disc, from 
 3:  .long 0x8c000000
 4:  .long 0x8c000010
 5:  .long 0x8c000000
+_first:
 6:  .long 0xac00e000
 
     .data

@@ -89,7 +89,7 @@ public:
 
 private:
 
-    // gdi image of the hard drive (see src/vgd)
+    // gdi, cdi or iso image of the hard drive (see src/vgd)
     static bool isVirtualGdromImage(const std::string &isoPath);
 
     // choice of the user for this game, or for all the games

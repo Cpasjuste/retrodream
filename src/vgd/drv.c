@@ -46,6 +46,20 @@ enum { CD_PLAYING = 0x11, CD_PAUSED, CD_ENDED, CD_NONE = 0x15 };
 
 extern vgd_config_t cfg;            // written by the boot stage
 
+#ifdef VGD_CD
+#define DISC_TYPE   0x20            // cd-rom xa
+#define RAW_SIZE    D.stride
+#define RAW_HEAD    0               // the positions are the ones of the data
+#define IN_HEAD(o)  0
+#define TRK_POS(t)  (t)->lba        // position of the track in the file
+#else
+#define DISC_TYPE   0x80            // gd-rom
+#define RAW_SIZE    2352
+#define RAW_HEAD    16
+#define IN_HEAD(o)  ((o) < RAW_HEAD)
+#define TRK_POS(t)  0
+#endif
+
 static struct {
     volatile u8 lock;
     u8  run, abort, unit, drive, audio, repeat, raw;
@@ -71,6 +85,10 @@ static struct {
     u32 clk;                        // paced dma: time of the request
     u32 fix, lead;                  // dma of 2352 bytes sectors: how many, and position of the first one
     u32 hwmode[4];                  // speed, standby time, read flags, retries
+#ifdef VGD_CD
+    u32 stride;                     // size of the sectors in the file
+    u32 sel;                        // drive selected by the last command
+#endif
 } D;
 static u8 buf[512] __attribute__((aligned(32)));
 
@@ -91,8 +109,12 @@ static const vgd_track_t *track_at(u32 fad)
 static u32 map(const vgd_track_t *t, u32 sector, u32 *run)
 {
     *run = ~0u;
+#ifdef VGD_CD
+    const vgd_frag_t *f = (const vgd_frag_t *) cfg.t + cfg.tracks;
+#else
     if (!(t->fad >> 24 & TRK_FRAG)) return t->lba + sector;
     const vgd_frag_t *f = (const vgd_frag_t *) cfg.t + t->lba;
+#endif
     while (f[1].sector && f[1].sector <= sector) f++;
     if (f[1].sector) *run = f[1].sector - sector;
     return f->lba + sector - f->sector;
@@ -120,7 +142,12 @@ static u32 drive_idle(void)
 static void drive_command(u32 lba, u32 n, u32 cmd)
 {
     while (R8(ATA_CTL) & (BSY | DRQ));
+#ifdef VGD_CD
+    D.sel = (cfg.device | (cfg.lba48 ? 0 : lba >> 24)) & 0x1f;
+    R8(ATA_DEV) = 0xe0 | D.sel;
+#else
     R8(ATA_DEV) = 0xe0 | cfg.device | (cfg.lba48 ? 0 : lba >> 24);
+#endif
     for (u32 i = 0; i < 4; i++) (void) R8(ATA_CTL);     // 400 ns
     while (R8(ATA_CTL) & (BSY | DRQ));
     if (cfg.lba48) {
@@ -179,8 +206,8 @@ static s32 dma_end(void)
     if (!drive_idle()) return 0;
     R8(G1_LOCK) = 0;
     // 2352 bytes sectors: only keep their 2048 bytes of data
-    u32 *d = (u32 *) (D.dst | 0xa0000000), *p = (u32 *) ((u32) d + D.lead + 16);
-    for (; D.fix; D.fix--, p += 76) for (u32 i = 0; i < 512; i++) *d++ = *p++;
+    u32 *d = (u32 *) (D.dst | 0xa0000000), *p = (u32 *) ((u32) d + D.lead + RAW_HEAD);
+    for (; D.fix; D.fix--, p += (RAW_SIZE - 2048) >> 2) for (u32 i = 0; i < 512; i++) *d++ = *p++;
     return R8(ATA_CMD) & (ERR | DF) ? -1 : 1;
 }
 
@@ -189,6 +216,15 @@ static void g2_sector(u32 a, u32 drive);
 // next 512 bytes of the file: 0 not ready, 1 done, -1 error
 static s32 pio_sector(void *dst)
 {
+#ifdef VGD_CD
+    // KallistiOS selects the gd-rom drive before each call, also while the music is read: back to the hard drive, and if it
+    // forgot the command, the next call sends it again
+    if (D.cmdleft && (R8(ATA_DEV) & 0x1f) != D.sel) {
+        R8(ATA_DEV) = 0xe0 | D.sel;
+        for (u32 i = 0; i < 4; i++) (void) R8(ATA_CTL);
+        if (!(R8(ATA_CTL) & (BSY | DRQ))) { D.cmdleft = 0; return 0; }
+    }
+#endif
     if (!D.cmdleft) {
         if (R8(ATA_CTL) & (BSY | DRQ)) return 0;
         u32 run, lba = map(D.trk, D.posh, &run), n = (u32) dst >> 24 == 0xa0 ? 64 : 16;
@@ -256,9 +292,17 @@ static void data_seek(void)
     u32 fad = D.p[0], count = D.p[1];
     const vgd_track_t *t = track_at(fad);
     u32 f = t->fad >> 24, s = fad - fad_of(t);
+#ifdef VGD_CD
+    D.stride = f & TRK_2336 ? 2336 : (f & (TRK_DATA | TRK_RAW)) == TRK_DATA ? 2048 : 2352;
+    s = s * D.stride + t->lba;
+    D.raw = D.size == 2048 && ((D.stride - 2048) | (s & 511));      // the cpu or dma_end must move the data
+    D.rawpos = 0;
+    if (D.size != 2048 && (f & (TRK_RAW | TRK_2336))) s -= D.size == 2336 ? 8 : 24;     // with the headers
+#else
     D.raw = 0;
     if ((f & TRK_DATA) && !(f & TRK_RAW)) s <<= 11;
     else { s *= 2352; D.raw = D.size == 2048; D.rawpos = 0; }
+#endif
     D.total = count * D.size;
     D.last = fad + count - 1;
     D.done = 0;
@@ -271,14 +315,14 @@ static s32 data_read(u32 dst, u32 n)
     u32 got = 0;
     if (!D.raw) return pio_read(dst, n);
     while (got < n) {
-        u32 o = D.rawpos, k = o < 16 ? 16 - o : o < 2064 ? 2064 - o : 2352 - o, d = 0;
-        if (o >= 16 && o < 2064) {
+        u32 o = D.rawpos, k = IN_HEAD(o) ? RAW_HEAD - o : o < RAW_HEAD + 2048 ? RAW_HEAD + 2048 - o : RAW_SIZE - o, d = 0;
+        if (!IN_HEAD(o) && o < RAW_HEAD + 2048) {
             if (k > n - got) k = n - got;
             d = dst + got;
         }
         s32 r = pio_read(d, k);
         if (r < 0) return r;
-        D.rawpos = o + r == 2352 ? 0 : o + r;
+        D.rawpos = o + r == RAW_SIZE ? 0 : o + r;
         if (d) got += r;
         if (r < (s32) k) break;
     }
@@ -300,8 +344,8 @@ static s32 dma_next(u32 dst, u32 n)
         dma_start(dst, lba, D.part);
         return 1;
     }
-    if (D.raw && D.rawpos >= 2064) {                    // after the data of a sector
-        D.pos += 2352 - D.rawpos;
+    if (D.raw && D.rawpos >= RAW_HEAD + 2048) {                    // after the data of a sector
+        D.pos += RAW_SIZE - D.rawpos;
         D.rawpos = 0;
         lba = map(D.trk, D.pos >> 9, &run);
     }
@@ -309,12 +353,12 @@ static s32 dma_next(u32 dst, u32 n)
         // whole 2352 bytes sectors, as many as the rest of the buffer can hold: see dma_end
         u32 max = n > 0x10000 ? 0x10000 : n, k = 0, size = D.pos & 511;
         D.lead = size;
-        while (size + 2352 <= max) { size += 2352; k++; }
+        while (size + RAW_SIZE <= max) { size += RAW_SIZE; k++; }
         size = (size + 511) >> 9;
         if (size <= run) {
             D.fix = k;
             D.part = k << 11;
-            D.pos += k * 2352;
+            D.pos += k * RAW_SIZE;
             hide();
             dma_start(dst, lba, size << 9);
             return 1;
@@ -388,7 +432,12 @@ static u32 toc_entry(const vgd_track_t *t) { return t->fad & 0xf1ffffff; }
 // table of contents of an area, as read from the drive: 99 tracks, first, last, lead out
 static u32 toc(u32 area, u32 i)
 {
+#ifdef VGD_CD
+    const u32 a = 0, b = cfg.tracks;                // only one area
+    area = 1;
+#else
     u32 a = area ? 2 : 0, b = area ? cfg.tracks : 2;
+#endif
     if (i < 99) return i >= a && i < b ? toc_entry(cfg.t + i) : ~0u;
     if (i == 99) return (cfg.t[a].fad & 0xf1000000) | (a + 1) << 16;
     if (i == 100) return (cfg.t[b - 1].fad & 0xf1000000) | b << 16;
@@ -511,22 +560,36 @@ static void start(void)
         }
         return;
     case 18: {                                      // table of contents, tracks only
+#ifdef VGD_CD
+        if (D.p[0]) { finish(5, 0); return; }       // no high density area
+#endif
         u8 *o = (u8 *) D.p[1];
         n = *o = toc(D.p[0], 100) >> 16;
         for (i = 0; i < n; i++) o[i + 1] = toc(D.p[0], i) >> 24;
         break;
     }
     case 19:                                        // table of contents
+#ifdef VGD_CD
+        if (D.p[0]) { finish(5, 0); return; }
+#endif
         for (i = 0; i < 102; i++) ((u32 *) D.p[1])[i] = toc(D.p[0], i);
         break;
     case 20: {                                      // play tracks
         const vgd_track_t *a = cfg.t + D.p[0] - 1;
+#ifdef VGD_CD
+        u32 b = D.p[1], e = cfg.leadout0 + 150;        // up to the end of the first session
+#else
         u32 b = D.p[1], e = D.p[0] >= 3 ? cfg.leadout : cfg.leadout0;
+#endif
         if (!D.p[0] || D.p[0] > cfg.tracks || (a->fad >> 24 & TRK_DATA) || (b && b <= cfg.tracks && (cfg.t[b - 1].fad >> 24 & TRK_DATA))) {
             finish(5, 0);
             return;
         }
+#ifdef VGD_CD
+        if (b && b < cfg.tracks && b + 1 != cfg.session) {
+#else
         if (b && b < cfg.tracks && b != 2) {
+#endif
             e = fad_of(cfg.t + b);
             if (b >= 3 && (cfg.t[b].fad >> 24 & TRK_DATA)) e -= 75;
         }
@@ -554,8 +617,14 @@ static void start(void)
     case 34: answer(subcode((u8 *) D.p[2], D.p[1])); return;
     case 35:                                        // sessions
         i = D.p[0];
+#ifdef VGD_CD
+        n = i == 1 ? 1 : i == 2 ? cfg.session : 0;  // first track
+        OUT(1) = i ? n : cfg.session ? 2 : 1;
+        OUT(2) = !i ? cfg.leadout : n ? fad_of(cfg.t + n - 1) : 0;
+#else
         OUT(1) = i == 0 ? 2 : i == 1 ? 1 : i == 2 ? 3 : 0;
         OUT(2) = i == 0 ? cfg.leadout : i == 1 ? fad_of(cfg.t) : i == 2 ? fad_of(cfg.t + 2) : 0;
+#endif
         answer(6);
         return;
     case 36: {                                      // status
@@ -590,7 +659,7 @@ static void step(void)
     case RUN_WAIT:
         if (!D.cmdleft) (void) R8(ATA_CMD);
         R8(ATA_CTL) = 2;                            // the music is read without interrupts: nothing would acknowledge them
-        D.wait = D.cmd == 24 ? 0x80 : 0;
+        D.wait = D.cmd == 24 ? DISC_TYPE : 0;
         finish(0, 0);
         break;
     case RUN_DMA:
@@ -747,7 +816,11 @@ static u32 drv_stat(u32 *s)
     if (!tas(&D.lock)) return 4;
     audio_service();
     s[0] = R32(G1_ST) & 1 ? GD_PLAY : D.drive;
-    s[1] = 0x80;
+#ifdef VGD_CD
+    s[1] = cfg.flags & VGD_GDROM ? 0x80 : DISC_TYPE;
+#else
+    s[1] = DISC_TYPE;
+#endif
     D.lock = 0;
     return 0;
 }

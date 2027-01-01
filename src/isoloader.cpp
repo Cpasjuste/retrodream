@@ -442,7 +442,8 @@ bool IsoLoader::isVirtualGdromImage(const std::string &isoPath) {
         return false;
     }
 #endif
-    return Utility::endsWith(isoPath, ".gdi", false);
+    return Utility::endsWith(isoPath, ".gdi", false) || Utility::endsWith(isoPath, ".cdi", false)
+           || Utility::endsWith(isoPath, ".iso", false);
 }
 
 IsoLoader::StartMode IsoLoader::getStartMode(RetroDream *retroDream, const std::string &isoPath,
