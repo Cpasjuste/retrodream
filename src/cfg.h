@@ -33,7 +33,8 @@ public:
         TimeOfDay,
         FilerList,
         StockBios,
-        VirtualGdrom
+        VirtualGdrom,
+        SerialAlwaysOn
     };
 
     explicit RetroConfig(RetroIo *io);

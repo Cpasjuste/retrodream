@@ -322,6 +322,11 @@ bool RetroDream::isUiReady() const {
 void RetroDream::applyOptions() {
     UiSound::setEnabled(retroConfig->getInt(RetroConfig::Sounds) != 0);
     attractDelay = retroConfig->getInt(RetroConfig::AttractDelay);
+    const std::string error = SerialServer::setAlwaysOn(retroConfig->getInt(RetroConfig::SerialAlwaysOn) != 0);
+    if (!error.empty()) {
+        // not disabled in the configuration: the sd card may be removed
+        printf("SerialServer: %s\n", error.c_str());
+    }
     if (scene) {
         const int time = retroConfig->getInt(RetroConfig::TimeOfDay);
         scene->setTimeOfDay(time >= NeonScene::Auto && time <= NeonScene::Night ?
@@ -850,10 +855,7 @@ int main(int argc, char *argv[]) {
         if (!retroDream->getSkinRequest().empty()) {
             changeSkin(retroIo, retroDream->getSkinRequest());
         }
-#if defined(__DREAMCAST__) && !defined(NDEBUG)
-        // the port is only checked in debug builds, it can be used by the sd card in release builds
         SerialServer::autoStart(retroDream);
-#endif
     }
 
     // delete retrodream first (stops its threads, like the preview video decoder thread),

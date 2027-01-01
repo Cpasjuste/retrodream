@@ -246,7 +246,7 @@ Press **START** to open them.
 | `HDD GAMES` | How the games on the hard drive are started, see [Virtual GD-ROM](#virtual-gd-rom) |
 | `BACKUP BIOS` | Save the BIOS and the flash memory to the drive |
 | `STOCK BIOS` | Start an original SEGA BIOS |
-| `SERIAL SERVER` | Manage the files from a computer |
+| `SERIAL SERVER` | Manage the files from a computer. `ALWAYS ON`: see [Serial file manager](#-serial-file-manager) |
 | `REBOOT` | Restart the console. If the hard drive is not found afterwards (BIOS other than DreamBoot), turn the console off and on |
 | `CREDITS` | Credits |
 
@@ -289,6 +289,8 @@ tools/rdserial.py put my_skin.cfg RD/skins  # upload a file or a folder, existin
 tools/rdserial.py update retrodream.bin     # install a new version of RetroDream
 tools/rdserial.py ui                        # graphical interface
 ```
+
+To connect without opening this menu each time, set `SERIAL SERVER` to `ALWAYS ON` with **LEFT** / **RIGHT**: the server then starts by itself when a command is sent from the computer, and stops when it's done. RetroDream must be on screen, not a game.
 
 There are also `cp`, `mv`, `rm`, `mkdir`, `stat`, `df`, `reboot` and `shell` commands: see `tools/rdserial.py --help`. Use `-p` or `RDSERIAL_PORT` if your serial port is not `/dev/ttyUSB0`.
 

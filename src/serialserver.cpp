@@ -24,8 +24,31 @@ using namespace c2d;
 #define AUTO_STOP_MS 2000
 #define MAX_PATH_TEXT 60
 
+#ifdef NDEBUG
+bool SerialServer::alwaysOn = false;
+#else
+// the port is already ready, for the debug console (see main)
+bool SerialServer::alwaysOn = true;
+#endif
+
+std::string SerialServer::setAlwaysOn(bool enabled) {
+#ifdef NDEBUG
+    if (enabled && !alwaysOn) {
+        // the port may be used by a sd card
+        std::string error = SerialPort::listen();
+        if (!error.empty()) {
+            return error;
+        }
+    }
+    alwaysOn = enabled;
+#else
+    (void) enabled;
+#endif
+    return "";
+}
+
 void SerialServer::autoStart(RetroDream *rd) {
-    if (SerialPort::detectClient()) {
+    if (alwaysOn && SerialPort::detectClient()) {
         run(rd, true);
     }
 }

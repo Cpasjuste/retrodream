@@ -19,6 +19,9 @@ public:
     // the first packet of a client fits in the hardware fifo (16 bytes), so this can be called once per frame
     static bool detectClient();
 
+    // prepare the port for detectClient. return an error message, empty on success
+    static std::string listen();
+
     // return an error message, empty on success
     std::string start();
 
@@ -42,6 +45,9 @@ public:
     uint32_t getDropped() override;
 
 private:
+    // return an error message if the port is used by something else
+    static std::string checkPort();
+
     bool started = false;
     std::string oldConsole;
 };

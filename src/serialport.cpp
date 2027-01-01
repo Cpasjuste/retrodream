@@ -149,11 +149,7 @@ bool SerialPort::detectClient() {
     return detected;
 }
 
-std::string SerialPort::start() {
-    if (started) {
-        return "";
-    }
-
+std::string SerialPort::checkPort() {
     if (dcload_type == DCLOAD_TYPE_SER) {
         return "PORT IS USED BY DC-TOOL (START IT WITH THE -N OPTION)";
     }
@@ -163,6 +159,29 @@ std::string SerialPort::start() {
     if (fd != FILEHND_INVALID) {
         fs_close(fd);
         return "PORT IS USED BY THE SD CARD";
+    }
+
+    return "";
+}
+
+std::string SerialPort::listen() {
+    std::string error = checkPort();
+    if (error.empty()) {
+        waitTx();
+        scif_set_parameters(SERIAL_BAUD, 1);
+        scif_init();
+    }
+    return error;
+}
+
+std::string SerialPort::start() {
+    if (started) {
+        return "";
+    }
+
+    std::string error = checkPort();
+    if (!error.empty()) {
+        return error;
     }
 
     ring = (uint8_t *) malloc(RING_SIZE);
@@ -273,6 +292,8 @@ uint32_t SerialPort::getDropped() {
 SerialPort::~SerialPort() = default;
 
 bool SerialPort::detectClient() { return false; }
+
+std::string SerialPort::listen() { return "NOT SUPPORTED"; }
 
 std::string SerialPort::start() { return "NOT SUPPORTED"; }
 

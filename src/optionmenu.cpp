@@ -83,7 +83,8 @@ OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape)
         }
         config.addOption({"STOCK BIOS", names, index, StockBios});
     }
-    config.addOption({"SERIAL SERVER", "GO", SerialFiles});
+    // left/right to change, a to start it now
+    config.addOption({"SERIAL SERVER", std::vector<std::string>{"GO", "ALWAYS ON"}, 0, SerialFiles});
     config.addOption({"REBOOT", "GO", Reboot});
     config.addOption({"CREDITS", "GO", Credits});
     updateSkinOption();
@@ -96,6 +97,7 @@ void OptionMenu::loadOptions() {
     config.getOption(TimeOfDay)->setArrayIndex(std::max(0, std::min(cfg->getInt(RetroConfig::TimeOfDay), 3)));
     config.getOption(Sounds)->setArrayIndex(cfg->getInt(RetroConfig::Sounds) ? 1 : 0);
     config.getOption(VirtualGdrom)->setArrayIndex(cfg->getInt(RetroConfig::VirtualGdrom) ? 0 : 1);
+    config.getOption(SerialFiles)->setArrayIndex(cfg->getInt(RetroConfig::SerialAlwaysOn) ? 1 : 0);
     // the config file may have been edited by hand: use the closest delay
     const int delay = cfg->getInt(RetroConfig::AttractDelay);
     int index = 0;
@@ -113,6 +115,7 @@ void OptionMenu::storeOptions() {
     cfg->setInt(RetroConfig::TimeOfDay, config.getOption(TimeOfDay)->getArrayIndex(), false);
     cfg->setInt(RetroConfig::Sounds, config.getOption(Sounds)->getArrayIndex(), false);
     cfg->setInt(RetroConfig::VirtualGdrom, config.getOption(VirtualGdrom)->getArrayIndex() == 0 ? 1 : 0, false);
+    cfg->setInt(RetroConfig::SerialAlwaysOn, config.getOption(SerialFiles)->getArrayIndex(), false);
     cfg->setInt(RetroConfig::AttractDelay, attractDelays[config.getOption(Attract)->getArrayIndex()], false);
 }
 
@@ -293,7 +296,7 @@ bool OptionMenu::onInput(c2d::Input::Player *players) {
     if (keys & (Input::Button::Left | Input::Button::Right)) {
         auto option = configBox->getSelection();
         if (option && (option->getId() == TimeOfDay || option->getId() == Attract || option->getId() == Sounds
-                       || option->getId() == VirtualGdrom)) {
+                       || option->getId() == VirtualGdrom || option->getId() == SerialFiles)) {
             storeOptions();
             retroDream->applyOptions();
         } else {
