@@ -268,6 +268,9 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape, NeonScene *n
 
     inputDelay = retroConfig->getInt(RetroConfig::InputDelay);
     render->getInput()->setRepeatDelay(inputDelay);
+    // only what is used to scroll: the other buttons must not do their action twice when they are held
+    render->getInput()->setRepeatButtons(Input::Button::Up | Input::Button::Down | Input::Button::Left
+                                         | Input::Button::Right | Input::Button::LT | Input::Button::RT);
     timer.restart();
 
     // the preview boxes are not needed there: they are hidden when the panels are moving
@@ -502,7 +505,9 @@ bool RetroDream::onInput(c2d::Input::Player *players) {
         return C2DObject::onInput(players);
     }
 
-    if ((keys & Input::Button::Y) && (keys & Input::Button::LT) && (keys & Input::Button::RT)) {
+    // the buttons may be pressed one after the other
+    const unsigned int held = render->getInput()->getHeldButtons();
+    if ((held & Input::Button::Y) && (held & Input::Button::LT) && (held & Input::Button::RT)) {
         RetroUtility::screenshot(this, getIo()->getScreenshotPath());
         // only one, even if the buttons are held
         ignoreInput = true;
