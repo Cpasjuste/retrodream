@@ -32,7 +32,8 @@ public:
         AttractDelay,
         TimeOfDay,
         FilerList,
-        StockBios
+        StockBios,
+        VirtualGdrom
     };
 
     explicit RetroConfig(RetroIo *io);

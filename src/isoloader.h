@@ -68,6 +68,9 @@ public:
 
     static int run(RetroDream *retroDream, const std::string &path);
 
+    // true if the game is started with the virtual gd-rom (see src/vgd): gdi image of the hard drive, without user preset
+    static bool isVirtualGdrom(RetroDream *retroDream, const std::string &path, const std::string &presetPath);
+
     // loaders found in "DS/firmware/isoldr" ("bin" or "elf" files), as names without extension ("sd_cdda"...)
     static std::vector<std::string> getLoaders(RetroDream *retroDream);
 

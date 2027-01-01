@@ -19,6 +19,7 @@ public:
         SerialFiles,
         ScreenConfig,
         Sounds,
+        VirtualGdrom,
         Attract,
         TimeOfDay,
         BiosFiles,

@@ -20,7 +20,11 @@ extern "C" {
 #include "ds/include/isofs/isofs.h"
 #include "ds/include/isoldr.h"
 #include "ds/include/module.h"
+// ds/modules/isoldr/vm2.c
+void isoldr_vm2_bank_switch(const char *ipbin_info_sec);
 }
+
+#include "vgd/vgdload.h"
 
 #endif
 
@@ -51,6 +55,22 @@ void IsoLoader::createPath(RetroDream *retroDream, const std::string &path) {
     }
 }
 
+static std::map<std::string, std::string> readPresetKeys(RetroDream *retroDream, const std::string &path) {
+    std::map<std::string, std::string> keys;
+    char *buf = RetroUtility::readFile(retroDream->getIo(), path);
+    if (buf == nullptr) {
+        return keys;
+    }
+    for (const auto &line: Utility::split(buf, "\n")) {
+        size_t pos = line.find('=');
+        if (pos != std::string::npos) {
+            keys[Utility::trim(line.substr(0, pos))] = Utility::trim(line.substr(pos + 1));
+        }
+    }
+    free(buf);
+    return keys;
+}
+
 std::string IsoLoader::getVmuPath(const Preset &preset) {
     // private vmu dump is stored next to the game image (like dreamshell)
     std::string dir = preset.isoPath.substr(0, preset.isoPath.find_last_of('/'));
@@ -69,23 +89,32 @@ static std::string getPresetTitle(const std::string &title) {
     return Utility::trim(title.substr(0, PRESET_TITLE_MAX));
 }
 
-static std::string getImageTitle(const std::string &isoPath) {
-    std::string title;
-    uint8_t boot_sector[2048];
+// first sector of IP.BIN
+static bool getBootSector(const std::string &isoPath, uint8_t *boot_sector) {
+    bool ret = false;
 
     if (fs_iso_mount("/rdtitle", isoPath.c_str()) != 0) {
-        return title;
+        return false;
     }
 
     file_t fd = fs_iso_first_file("/rdtitle");
     if (fd != FILEHND_INVALID) {
-        if (fs_ioctl(fd, ISOFS_IOCTL_GET_BOOT_SECTOR_DATA, (int) boot_sector) >= 0) {
-            ipbin_meta_t *meta = (ipbin_meta_t *) boot_sector;
-            title = getPresetTitle(std::string(meta->title, strnlen(meta->title, sizeof(meta->title))));
-        }
+        ret = fs_ioctl(fd, ISOFS_IOCTL_GET_BOOT_SECTOR_DATA, (int) boot_sector) >= 0;
         fs_close(fd);
     }
     fs_iso_unmount("/rdtitle");
+
+    return ret;
+}
+
+static std::string getImageTitle(const std::string &isoPath) {
+    std::string title;
+    uint8_t boot_sector[2048];
+
+    if (getBootSector(isoPath, boot_sector)) {
+        ipbin_meta_t *meta = (ipbin_meta_t *) boot_sector;
+        title = getPresetTitle(std::string(meta->title, strnlen(meta->title, sizeof(meta->title))));
+    }
 
     return title;
 }
@@ -183,22 +212,6 @@ static const char *presetKeys[] = {
         "title", "device", "dma", "async", "cdda", "irq", "low", "heap", "fastboot", "type", "mode", "memory",
         "vmu", "scrhotkey", "altread", "gpio", "region", "pa1", "pv1", "pa2", "pv2", "file", "naomi", nullptr
 };
-
-static std::map<std::string, std::string> readPresetKeys(RetroDream *retroDream, const std::string &path) {
-    std::map<std::string, std::string> keys;
-    char *buf = RetroUtility::readFile(retroDream->getIo(), path);
-    if (buf == nullptr) {
-        return keys;
-    }
-    for (const auto &line: Utility::split(buf, "\n")) {
-        size_t pos = line.find('=');
-        if (pos != std::string::npos) {
-            keys[Utility::trim(line.substr(0, pos))] = Utility::trim(line.substr(pos + 1));
-        }
-    }
-    free(buf);
-    return keys;
-}
 
 #endif
 
@@ -406,10 +419,47 @@ bool IsoLoader::savePreset(RetroDream *retroDream, const Preset &preset) {
 #endif
 }
 
+// older versions of retrodream installed their presets in the folder of the user: a copy of the one in "RD/presets" is not a
+// choice of the user
+static bool isUserPreset(RetroDream *retroDream, const std::string &presetPath) {
+    Io *io = retroDream->getIo();
+    const std::string provided = retroDream->getIo()->getPresetsPath() + Utility::baseName(presetPath);
+    return io->exist(presetPath)
+           && (!io->exist(provided) || readPresetKeys(retroDream, presetPath) != readPresetKeys(retroDream, provided));
+}
+
+static bool isVirtualGdromImage(const std::string &path) {
+    return RetroDream::getConfig()->getInt(RetroConfig::VirtualGdrom) != 0
+           && Utility::startWith(path, "/ide") && Utility::endsWith(path, ".gdi", false);
+}
+
+bool IsoLoader::isVirtualGdrom(RetroDream *retroDream, const std::string &path, const std::string &presetPath) {
+    return isVirtualGdromImage(path) && !isUserPreset(retroDream, presetPath);
+}
+
 int IsoLoader::run(RetroDream *retroDream, const std::string &path) {
 
 #ifdef __DREAMCAST__
 #ifdef __EMBEDDED_MODULE_DEBUG__
+
+    // virtual gd-rom: no preset needed. a preset saved by the user means that the game must use the dreamshell loader
+    std::string reason = isVirtualGdromImage(path) ? "THIS GAME HAS ITS OWN PRESET" : "";
+    uint8_t md5[16];
+    isoldr_image_md5(path.c_str(), md5);
+    if (isVirtualGdrom(retroDream, path, isoldr_make_preset_filename(path.c_str(), md5))) {
+        const int ret = vgd_load(path.c_str(), RetroDream::getConfig()->getInt(RetroConfig::VirtualGdrom) != 2);
+        if (ret == VGD_OK) {
+            // memory cards with a bank for each game
+            uint8_t boot_sector[2048];
+            if (getBootSector(path, boot_sector)) {
+                isoldr_vm2_bank_switch((const char *) boot_sector);
+            }
+            retroDream->warp();
+            vgd_start();
+        }
+        printf("IsoLoader::run: virtual gd-rom: %s, using dreamshell loader\n", vgd_error(ret));
+        reason = vgd_error(ret);
+    }
 
     // same as dreamshell iso loader (isoLoader_Run): get info, apply preset (or defaults) and exec
     uintptr_t addr;
@@ -441,6 +491,15 @@ int IsoLoader::run(RetroDream *retroDream, const std::string &path) {
     printf("IsoLoader::run: loader: %s, address: 0x%08lx, dma: %d, async: %d, cdda: %08x, irq: %d\n", fwPath.c_str(),
            (unsigned long) addr, (int) isoLdr->use_dma, (int) isoLdr->emu_async, (unsigned int) isoLdr->emu_cdda,
            (int) isoLdr->use_irq);
+
+    // the user expects the virtual gd-rom
+    if (!reason.empty()) {
+        retroDream->showStatus("USING THE DREAMSHELL LOADER", reason);
+        C2DClock clock;
+        while (clock.getElapsedTime().asSeconds() < 1.5f) {
+            retroDream->getRender()->flip();
+        }
+    }
 
     // isoldr_exec only returns on error (before shutting down anything)
     retroDream->warp();

@@ -1,0 +1,29 @@
+// Virtual GD-ROM: starts a disc image (.gdi) of the G1-ATA hard drive
+#pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+enum {
+    VGD_OK = 0,
+    VGD_ERR_FILE = -1,          // can't read the .gdi
+    VGD_ERR_FORMAT = -2,        // not a GD-ROM image, or sectors of an unknown size
+    VGD_ERR_TRACK = -3,         // missing track
+    VGD_ERR_DISK = -4,          // not on the hard drive, or unknown position on the disk
+    VGD_ERR_PIECES = -5,        // files in too many pieces
+    VGD_ERR_MEMORY = -6,
+    VGD_ERR_DMA = -7            // the drive only supports pio transfers
+};
+
+// checks an image and prepares its start (positions of the tracks on the disk). paced: reads are not faster than with a
+// real drive, some games need it
+int vgd_load(const char *path, int paced);
+
+// starts the image prepared by vgd_load. never returns
+void vgd_start(void) __attribute__((noreturn));
+
+const char *vgd_error(int error);
+
+#ifdef __cplusplus
+}
+#endif

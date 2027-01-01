@@ -54,6 +54,7 @@ OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape) : Menu(rd, shap
     config.addOption({"ATTRACT MODE", std::vector<std::string>{"OFF", "30 SEC", "1 MIN", "2 MIN", "5 MIN"}, 0,
                       Attract});
     config.addOption({"SOUNDS", std::vector<std::string>{"OFF", "ON"}, 0, Sounds});
+    config.addOption({"HDD GAMES", std::vector<std::string>{"DS LOADER", "VIRTUAL", "VIRT FAST"}, 1, VirtualGdrom});
     config.addOption({"BACKUP BIOS", "GO", BiosFiles});
     // stock bios (left/right to select, a to start)
     bioses = BiosBoot::getList(rd->getIo(), getBiosPath(rd));
@@ -80,6 +81,7 @@ void OptionMenu::loadOptions() {
     RetroConfig *cfg = RetroDream::getConfig();
     config.getOption(TimeOfDay)->setArrayIndex(std::max(0, std::min(cfg->getInt(RetroConfig::TimeOfDay), 3)));
     config.getOption(Sounds)->setArrayIndex(cfg->getInt(RetroConfig::Sounds) ? 1 : 0);
+    config.getOption(VirtualGdrom)->setArrayIndex(std::max(0, std::min(cfg->getInt(RetroConfig::VirtualGdrom), 2)));
     // the config file may have been edited by hand: use the closest delay
     const int delay = cfg->getInt(RetroConfig::AttractDelay);
     int index = 0;
@@ -96,6 +98,7 @@ void OptionMenu::storeOptions() {
     // written to the file when the menu is closed
     cfg->setInt(RetroConfig::TimeOfDay, config.getOption(TimeOfDay)->getArrayIndex(), false);
     cfg->setInt(RetroConfig::Sounds, config.getOption(Sounds)->getArrayIndex(), false);
+    cfg->setInt(RetroConfig::VirtualGdrom, config.getOption(VirtualGdrom)->getArrayIndex(), false);
     cfg->setInt(RetroConfig::AttractDelay, attractDelays[config.getOption(Attract)->getArrayIndex()], false);
 }
 
@@ -275,7 +278,8 @@ bool OptionMenu::onInput(c2d::Input::Player *players) {
 
     if (keys & (Input::Button::Left | Input::Button::Right)) {
         auto option = configBox->getSelection();
-        if (option && (option->getId() == TimeOfDay || option->getId() == Attract || option->getId() == Sounds)) {
+        if (option && (option->getId() == TimeOfDay || option->getId() == Attract || option->getId() == Sounds
+                       || option->getId() == VirtualGdrom)) {
             storeOptions();
             retroDream->applyOptions();
         } else {

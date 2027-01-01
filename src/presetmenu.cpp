@@ -80,7 +80,9 @@ void PresetMenu::updateFileName() {
     // the game own preset, the one provided with retrodream ("RD/presets"), or the name it will have once saved
     const std::string name = Utility::baseName(preset.presetPath);
     RetroIo *io = retroDream->getIo();
-    fileLabel->setString(io->exist(preset.presetPath) ? "PRESET:" :
+    // these options are for the dreamshell loader: saving them also selects it for this game
+    fileLabel->setString(IsoLoader::isVirtualGdrom(retroDream, preset.isoPath, preset.presetPath) ? "VIRTUAL GD, NO PRESET:" :
+                         io->exist(preset.presetPath) ? "PRESET:" :
                          io->exist(io->getPresetsPath() + name) ? "RD PRESET:" : "NOT SAVED:");
     fileName->setString(name);
     const FloatRect bounds = fileLabel->getLocalBounds();
