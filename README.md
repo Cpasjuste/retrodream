@@ -145,7 +145,7 @@ GDI games on the **hard drive** don't need any settings. Instead of adding a loa
 
 ### Using it
 
-- `HDD GAMES` in the [RetroDream options](#retrodream-options) selects how these games are started: `VIRTUAL GDROM` (default), `VIRTUAL FAST` or `DREAMSHELL`. `VIRTUAL GDROM` doesn't read faster than a real GD-ROM drive, which a few games need, but there are no seek times. `VIRTUAL FAST` removes this limit.
+- `HDD GAMES` in the [RetroDream options](#retrodream-options) selects how these games are started: `VIRTUAL GDROM` (default), `VIRTUAL FAST` or `DREAMSHELL`. `VIRTUAL GDROM` doesn't read faster than a real GD-ROM drive, which a few games need, but there are no seek times. `VIRTUAL FAST` removes this limit: long loads are shorter, but Expendable freezes when it starts and Ultimate Fighting Championship before a fight. If another game hangs with it, try `VIRTUAL GDROM` first.
 - **For one game only**: press **Y** on it and change `START WITH`. `RESET` goes back to the choice made for all the games. Your DreamShell settings are kept when a game goes back to the virtual GD-ROM.
 - A game which already had your own settings before this option keeps the DreamShell loader, until you change `START WITH`.
 - **Region free**: a game which doesn't support the region of your console sees a console of its own region. European games keep the TV standard of the console, except a few which only work in PAL or in NTSC.
