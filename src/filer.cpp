@@ -311,7 +311,7 @@ Filer::Filer(RetroDream *rd, Skin::CustomShape *shape)
                                     retroDream->getRender()->getSize().x + 64,
                                     retroDream->getRender()->getSize().y + 64});
     blurLayer->setFillColor(RetroDream::getSkin()->getColor(Skin::ColorBlur));
-    blurLayer->setLayer(3);
+    blurLayer->setLayer(4);
     blurLayer->add(new TweenAlpha(0, BLUR_ALPHA, 0.3f));
     blurLayer->setVisibility(Visibility::Hidden);
     SkinRect::add(blurLayer);
@@ -319,7 +319,7 @@ Filer::Filer(RetroDream *rd, Skin::CustomShape *shape)
     // over the lines, below the "hide main rect" layer
     letterBox = new LetterBox({shape->rect.width / 2, shape->rect.height / 2}, 132,
                               retroDream->getRender()->getFont());
-    letterBox->setLayer(2);
+    letterBox->setLayer(3);    // over the lines (setSelectionBack moves them to the end of their layer), behind the blur layer
     SkinRect::add(letterBox);
 
     favorites = new GameList(io, io->getSavePath() + "favorites.txt");
@@ -855,10 +855,12 @@ Line *Filer::getSelectionLine() {
 }
 
 void Filer::setSelectionFront() {
+    // a menu is opened: the list is not updated any more, the letter would stay there
+    letterBox->hide();
     Line *line = getSelectionLine();
     if (line != nullptr) {
-        highlight->setLayer(4);
-        line->setLayer(5);
+        highlight->setLayer(5);
+        line->setLayer(6);
     }
 }
 
