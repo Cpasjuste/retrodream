@@ -359,6 +359,10 @@ void boot(void)
     // type of the disc (the same in all its versions) and replace them
     static const u8 type[] = {0x7c, 0x67, 0x20, 0x35, 0x01, 0x8d, 0x0f, 0xe3, 0x73, 0x65};
     if (contains(0xac008000, size + 0x8000, type, sizeof(type))) config.flags |= VGD_GDROM;
+    // Some programs ask the console to check its whole BIOS chip again. A custom BIOS only passes with its first 1024 bytes, and
+    // the hard drive is locked until the console is turned off. The check was already done: write to its result instead, which
+    // can only be read. Not found if the program is encrypted (Xenocider): it needs a BIOS with a valid checksum (DreamBoot 1.3.1)
+    for (i = 0; i < size + 0x8000; i += 4) if (R32(0xac008000 + i) == 0xa05f74e4) R32(0xac008000 + i) = 0xa05f74ec;
 #endif
     patch_rush(ip, size);
     clear(0xa5000000, 0xa5800000);                      // video memory: the last picture would be visible around the one of some games
