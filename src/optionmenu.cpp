@@ -20,11 +20,15 @@ static std::string getBiosPath(RetroDream *rd) {
 }
 
 #define OPTION_MENU_EXTRA_WIDTH 56
+// all the options must be visible without scrolling (13, and the skins if there are several ones)
+#define OPTION_MENU_OPTIONS 14
+#define OPTION_MENU_LINE_HEIGHT (FONT_SIZE + 6)
 
 Skin::CustomShape OptionMenu::getShape(const Skin::CustomShape &shape, const Vector2f &screenSize) {
     Skin::CustomShape s = shape;
-    // 12 lines, and margins (see Menu)
-    s.rect.height = std::max(s.rect.height, std::min((FONT_SIZE + 10) * 12.0f + 32, screenSize.y - s.rect.top - 16));
+    // configbox height is the menu height - 32 (see Menu)
+    const float height = OPTION_MENU_OPTIONS * OPTION_MENU_LINE_HEIGHT + 32;
+    s.rect.height = std::max(s.rect.height, std::min(height, screenSize.y - s.rect.top - 16));
     // more space for the values ("VIRTUAL GDROM")
     s.rect.left -= OPTION_MENU_EXTRA_WIDTH;
     s.rect.width += OPTION_MENU_EXTRA_WIDTH;
@@ -32,7 +36,7 @@ Skin::CustomShape OptionMenu::getShape(const Skin::CustomShape &shape, const Vec
 }
 
 OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape)
-        : Menu(rd, shape, FONT_SIZE + 10, (shape->rect.width - 28 - OPTION_MENU_EXTRA_WIDTH) / 2 + 32) {
+        : Menu(rd, shape, OPTION_MENU_LINE_HEIGHT, (shape->rect.width - 28 - OPTION_MENU_EXTRA_WIDTH) / 2 + 32) {
     retroDream = rd;
 
     title->setString("RETRODREAM OPTIONS");
