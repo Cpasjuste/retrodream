@@ -24,7 +24,7 @@ int vgd_load(const char *path, int paced);
 // starts the image prepared by vgd_load. never returns
 void vgd_start(void) __attribute__((noreturn));
 
-// boot sector of the .chd prepared by vgd_load (first 256 bytes)
+// boot sector of the image prepared by vgd_load (first 256 bytes)
 const uint8_t *vgd_boot_sector(void);
 
 const char *vgd_error(int error);

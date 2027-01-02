@@ -8,22 +8,20 @@
 #ifdef __DREAMCAST__
 
 #include <cstdio>
+#include <kos.h>
 #include <dc/g1ata.h>
-
-extern "C" {
-#include "ds/include/drivers/bflash.h"
-};
+#include "bflash.h"
 
 using namespace c2d;
 
-static const uint16 CHUNK_SIZE = 32 * 1024;
+static const uint16_t CHUNK_SIZE = 32 * 1024;
 // only the first 2 MB of the chip can be accessed, the flash rom is mapped after that
 static const size_t BIOS_WINDOW = 2 * 1024 * 1024;
 static const size_t SECTOR_SIZE = 512;
 
 // one sector at a time: the fat driver doesn't use dma for that. a dma transfer never ends (hang) if the drive has
 // a read error
-static bool readFile(file_t file, uint8 *data, size_t size,
+static bool readFile(file_t file, uint8_t *data, size_t size,
                      const std::function<void(const std::string, float)> &callback) {
     for (size_t offset = 0; offset < size; offset += SECTOR_SIZE) {
         if (offset % (CHUNK_SIZE * 4) == 0) {
@@ -41,7 +39,7 @@ bool BiosFlash::flash(const std::string &biosFile,
                       const std::function<void(const std::string, float)> &callback) {
 
     file_t pFile = 0;
-    uint8 *data = nullptr;
+    uint8_t *data = nullptr;
     bflash_dev_t *dev = nullptr;
     bflash_manufacturer_t *mrf = nullptr;
 
@@ -85,7 +83,7 @@ bool BiosFlash::flash(const std::string &biosFile,
         return false;
     }
 
-    data = (uint8 *) memalign(32, fileSize);
+    data = (uint8_t *) memalign(32, fileSize);
     if (data == nullptr) {
         callback("COULD NOT ALLOCATE MEMORY !", -1);
         fs_close(pFile);
@@ -139,7 +137,7 @@ bool BiosFlash::flash(const std::string &biosFile,
     }
 
     callback("CHECKING FLASH CHIP...", 1);
-    auto chipData = (const volatile uint8 *) BIOS_FLASH_ADDR;
+    auto chipData = (const volatile uint8_t *) BIOS_FLASH_ADDR;
     g1_ata_mutex_lock();
     size_t checked = 0;
     while (checked < fileSize && chipData[checked] == data[checked]) {

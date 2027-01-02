@@ -33,7 +33,6 @@ public:
         TimeOfDay,
         FilerList,
         StockBios,
-        VirtualGdrom,
         SerialAlwaysOn
     };
 

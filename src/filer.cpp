@@ -711,7 +711,6 @@ void Filer::updateLines() {
                     }
                     // help buttons
                     retroDream->getHelpBox()->setString(HelpBox::HelpButton::A, "RUN GAME");
-                    retroDream->getHelpBox()->setString(HelpBox::HelpButton::Y, "GAME OPTIONS");
                 } else {
                     retroDream->getHeader()->setStringLeft(file.list != None ? file.upperName
                                                                              : Utility::toUpper(file.data.path));
@@ -720,7 +719,6 @@ void Filer::updateLines() {
                     // help buttons
                     retroDream->getHelpBox()->setString(HelpBox::HelpButton::A,
                                                          file.list != None ? "OPEN LIST" : "ENTER DIRECTORY");
-                    retroDream->getHelpBox()->setString(HelpBox::HelpButton::Y, "UNUSED");
                 }
             }
         }
@@ -932,7 +930,6 @@ void Filer::onUpdate() {
 
     if (!isVisible()
         || retroDream->getOptionMenu()->isVisible()
-        || retroDream->getPresetMenu()->isVisible()
         || retroDream->getFileMenu()->isVisible()
         || retroDream->getSystemMenu()->isVisible()
         || retroDream->getRegionFreeMenu()->isVisible()
@@ -973,7 +970,6 @@ void Filer::onUpdate() {
 bool Filer::onInput(c2d::Input::Player *players) {
 
     if (retroDream->getOptionMenu()->isVisible()
-        || retroDream->getPresetMenu()->isVisible()
         || retroDream->getFileMenu()->isVisible()
         || retroDream->getSystemMenu()->isVisible()
         || retroDream->getRegionFreeMenu()->isVisible()
@@ -1024,9 +1020,7 @@ bool Filer::onInput(c2d::Input::Player *players) {
                 if (ret == MessageBox::RIGHT) {
                     enter();
                 } else {
-                    retroDream->warp();
                     GDPlay::run(retroDream);
-                    retroDream->unwarp();
                 }
             } else {
                 enter();

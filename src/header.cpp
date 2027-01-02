@@ -77,7 +77,3 @@ void Header::setOutlineThickness(float thickness) {
 void Header::setStringRightColor(const c2d::Color &color) {
     right->setFillColor(color);
 }
-
-void Header::setRightVisibility(Visibility visibility) {
-    right->setVisibility(visibility);
-}

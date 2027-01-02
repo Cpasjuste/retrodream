@@ -5,12 +5,16 @@
 #ifndef RETRODREAM_GDPLAY_H
 #define RETRODREAM_GDPLAY_H
 
+class RetroDream;
+
+// original discs, in the gdrom drive
 class GDPlay {
 public:
 
     static bool check(RetroDream *rd);
 
-    static bool run(RetroDream *rd);
+    // starts the disc, only returns on error
+    static void run(RetroDream *rd);
 
     static bool isLoaded();
 

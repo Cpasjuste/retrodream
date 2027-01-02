@@ -15,7 +15,7 @@ Block1Partition::Language Block1Partition::getLanguage() {
         return Language::Unknown;
     }
 
-    uint8 language = data[sysCfgAddr + 7];
+    uint8_t language = data[sysCfgAddr + 7];
     if (language < 0 || language > 5) {
         return Language::Unknown;
     }
@@ -29,7 +29,7 @@ bool Block1Partition::setLanguage(const Block1Partition::Language &language) {
         return false;
     }
 
-    data[sysCfgAddr + 7] = (uint8) language;
+    data[sysCfgAddr + 7] = (uint8_t) language;
 
     return true;
 }
@@ -40,7 +40,7 @@ Block1Partition::Audio Block1Partition::getAudio() {
         return Audio::Unknown;
     }
 
-    uint8 audio = data[sysCfgAddr + 8];
+    uint8_t audio = data[sysCfgAddr + 8];
     if (audio < 0 || audio > 1) {
         return Audio::Unknown;
     }
@@ -54,7 +54,7 @@ bool Block1Partition::setAudio(const Block1Partition::Audio &audio) {
         return false;
     }
 
-    data[sysCfgAddr + 8] = (uint8) audio;
+    data[sysCfgAddr + 8] = (uint8_t) audio;
 
     return true;
 }
@@ -65,7 +65,7 @@ Block1Partition::AutoStart Block1Partition::getAutoStart() {
         return AutoStart::Unknown;
     }
 
-    uint8 autoStart = data[sysCfgAddr + 9];
+    uint8_t autoStart = data[sysCfgAddr + 9];
     if (autoStart < 0 || autoStart > 1) {
         return AutoStart::Unknown;
     }
@@ -79,7 +79,7 @@ bool Block1Partition::setAutoStart(const Block1Partition::AutoStart &autoStart) 
         return false;
     }
 
-    data[sysCfgAddr + 9] = (uint8) autoStart;
+    data[sysCfgAddr + 9] = (uint8_t) autoStart;
 
     return true;
 }

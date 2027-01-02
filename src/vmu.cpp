@@ -8,7 +8,7 @@
 #include "cross2d/c2d.h"
 #include "effects.h"
 #include "vmu.h"
-#include <ds/src/vmu/vmu_font.h>
+#include "vmu_font.h"
 
 #ifdef __DREAMCAST__
 #include <kos.h>

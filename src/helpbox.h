@@ -13,8 +13,7 @@ public:
         A = 0,
         B = 1,
         X = 2,
-        Y = 3,
-        Start = 4
+        Start = 3
     };
 
     class HelpLine : public c2d::Rectangle {
@@ -32,13 +31,10 @@ public:
 
     void setString(HelpButton button, const std::string &text);
 
-    // 32x32 images, x: {0, 0}
-    c2d::Texture *getButtonsTexture() { return texture; }
-
 private:
 
     c2d::Texture *texture = nullptr;
-    HelpLine *lines[5];
+    HelpLine *lines[4];
 };
 
 #endif //RETRODREAM_HELPBOX_H

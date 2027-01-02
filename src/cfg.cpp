@@ -40,8 +40,6 @@ RetroConfig::RetroConfig(RetroIo *retroIo) : Config("RetroDreamConfig", retroIo-
     main.addOption({"time_of_day", 0, OptionId::TimeOfDay});
     // last started stock bios (see BiosBoot)
     main.addOption({"stock_bios", "1_01d_01.bios", OptionId::StockBios});
-    // gdi, cdi and iso images of the hard drive (chd: always the second one): 0: dreamshell loaders, 1: virtual gd-rom (see src/vgd)
-    main.addOption({"virtual_gdrom", 1, OptionId::VirtualGdrom});
     // 1: the serial server starts when a client connects (see SerialServer)
     main.addOption({"serial_always_on", 0, OptionId::SerialAlwaysOn});
     addGroup(main);
@@ -63,8 +61,6 @@ RetroConfig::RetroConfig(RetroIo *retroIo) : Config("RetroDreamConfig", retroIo-
 
     printf("RetroConfig: retrodream path: %s\n", io->getDataPath().c_str());
     printf("RetroConfig: retrodream config path: %s\n", io->getConfigPath().c_str());
-    printf("RetroConfig: dreamshell path: %s\n", io->getDsPath().c_str());
-    printf("RetroConfig: dreamshell binary path: %s\n", io->getDsBinPath().c_str());
     printf("RetroConfig: filer path: %s\n", filerPath.c_str());
 }
 

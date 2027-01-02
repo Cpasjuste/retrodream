@@ -1,8 +1,0 @@
-DreamShell 4.0.4.Release
-Copyright (C) 2004-2026 Ruslan Rostovtsev (a.k.a SWAT, DC-SWAT, JSysTeam)
-
-http://www.dc-swat.ru
-https://github.com/DC-SWAT/DreamShell
-
-https://discord.gg/UrvKwwU
-https://www.youtube.com/@SWAT-DC/

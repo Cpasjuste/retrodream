@@ -5,9 +5,7 @@
 #ifndef RETRODREAM_ROMFLASH_H
 #define RETRODREAM_ROMFLASH_H
 
-#ifndef __DREAMCAST__
-typedef unsigned char uint8;
-#endif
+#include <cstdint>
 
 class RomFlash {
 
@@ -16,13 +14,13 @@ public:
     // read the chip directly (without the bios)
     static bool readChip(int start, void *data, int size);
 
-    static uint8 *read(int *error, int partition);
+    static uint8_t *read(int *error, int partition);
 
-    static int write(int partition, uint8 *data);
+    static int write(int partition, uint8_t *data);
 
     static int findBlockAddress(int partid, int blockid);
 
-    static int crc(const uint8 *data);
+    static int crc(const uint8_t *data);
 };
 
 #endif //RETRODREAM_ROMFLASH_H

@@ -34,29 +34,24 @@ HelpBox::HelpBox(RetroDream *retroDream, Skin::CustomShape *shape) : SkinRect(sh
     texture = new C2DTexture(buttons.empty() ?
                              retroDream->getRender()->getIo()->getRomFsPath() + "skin/buttons.png" : buttons);
     lines[HelpButton::X] = new HelpLine(
-            {left, 4, width, 32},
+            {left, 8, width, 32},
             {0, 0, 32, 32}, texture, textColor);
     lines[HelpButton::X]->text->setString("FILE OPTIONS");
     SkinRect::add(lines[HelpButton::X]);
 
     lines[HelpButton::A] = new HelpLine(
-            {left, 36, width, 32},
+            {left, 48, width, 32},
             {32, 32, 32, 32}, texture, textColor);
     SkinRect::add(lines[HelpButton::A]);
 
-    lines[HelpButton::Y] = new HelpLine(
-            {left, 68, width, 32},
-            {32, 0, 32, 32}, texture, textColor);
-    SkinRect::add(lines[HelpButton::Y]);
-
     lines[HelpButton::B] = new HelpLine(
-            {left, 100, width, 32},
+            {left, 88, width, 32},
             {0, 32, 32, 32}, texture, textColor);
     lines[HelpButton::B]->text->setString("BACK");
     SkinRect::add(lines[HelpButton::B]);
 
     lines[HelpButton::Start] = new HelpLine(
-            {left, 132, width, 32},
+            {left, 128, width, 32},
             {64, 0, 32, 32}, texture, textColor);
     lines[HelpButton::Start]->text->setString("MAIN MENU");
     SkinRect::add(lines[HelpButton::Start]);

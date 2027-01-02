@@ -75,9 +75,9 @@ bool RomFlash::readChip(int start, void *data, int size) {
     {
         FlashLock lock;
         // 8 bits chip, not cached
-        auto src = (const volatile uint8 *) (FLASH_ADDRESS + start);
+        auto src = (const volatile uint8_t *) (FLASH_ADDRESS + start);
         for (int i = 0; i < size; i++) {
-            ((uint8 *) data)[i] = src[i];
+            ((uint8_t *) data)[i] = src[i];
         }
     }
     TRACE_END();
@@ -87,10 +87,10 @@ bool RomFlash::readChip(int start, void *data, int size) {
 #endif
 }
 
-uint8 *RomFlash::read(int *error, int partition) {
+uint8_t *RomFlash::read(int *error, int partition) {
 
     int start = 0, size = 0;
-    uint8 *data = nullptr;
+    uint8_t *data = nullptr;
 
     if (flash_info(partition, &start, &size) != 0) {
         if (error != nullptr) {
@@ -104,7 +104,7 @@ uint8 *RomFlash::read(int *error, int partition) {
     printf("FlashRom::read(%i): start = 0x%08X, size = 0x%08X\n", partition, start, size);
 #endif
 
-    data = (uint8 *) malloc(size);
+    data = (uint8_t *) malloc(size);
     if (data == nullptr) {
         if (error != nullptr) {
             *error = FLASHROM_ERR_NOMEM;
@@ -125,7 +125,7 @@ uint8 *RomFlash::read(int *error, int partition) {
     return data;
 }
 
-int RomFlash::write(int partition, uint8 *data) {
+int RomFlash::write(int partition, uint8_t *data) {
 
     int start = 0, size = 0;
 
@@ -156,8 +156,8 @@ int RomFlash::findBlockAddress(int partid, int blockid) {
     int start = 0, size = 0;
     int bmcnt;
     char magic[18];
-    uint8 *bitmap;
-    uint8 buffer[64];
+    uint8_t *bitmap;
+    uint8_t buffer[64];
     int i;
 
     /* First, figure out where the partition is located. */
@@ -172,8 +172,8 @@ int RomFlash::findBlockAddress(int partid, int blockid) {
         return FLASHROM_ERR_READ_PART;
     }
 
-    if (strncmp(magic, "KATANA_FLASH____", 16) != 0 || *((uint16 *) (magic + 16)) != partid) {
-        bmcnt = *((uint16 *) (magic + 16));
+    if (strncmp(magic, "KATANA_FLASH____", 16) != 0 || *((uint16_t *) (magic + 16)) != partid) {
+        bmcnt = *((uint16_t *) (magic + 16));
         magic[16] = 0;
         printf("FlashRom::findBlockAddress: invalid magic '%s' or id %d in part %d\n", magic, bmcnt, partid);
         return FLASHROM_ERR_BAD_MAGIC;
@@ -196,7 +196,7 @@ int RomFlash::findBlockAddress(int partid, int blockid) {
         return FLASHROM_ERR_BOGUS_PART;
     }
 
-    if ((bitmap = (uint8 *) malloc(bmcnt)) == nullptr) {
+    if ((bitmap = (uint8_t *) malloc(bmcnt)) == nullptr) {
         printf("FlashRom::findBlockAddress: FLASHROM_ERR_NOMEM\n");
         return FLASHROM_ERR_NOMEM;
     }
@@ -241,15 +241,15 @@ int RomFlash::findBlockAddress(int partid, int blockid) {
         }
 
         /* Does the block ID match? */
-        if (*((uint16 *) buffer) != blockid)
+        if (*((uint16_t *) buffer) != blockid)
             continue;
 
         /* Check the checksum to make sure it's valid */
         bmcnt = crc(buffer);
 
-        if (bmcnt != *((uint16 *) (buffer + FLASHROM_OFFSET_CRC))) {
+        if (bmcnt != *((uint16_t *) (buffer + FLASHROM_OFFSET_CRC))) {
             printf("flashrom_get_block: part %d phys block %d has invalid checksum %04x (should be %04x)\n",
-                   partid, i + 1, *((uint16 *) (buffer + FLASHROM_OFFSET_CRC)), bmcnt);
+                   partid, i + 1, *((uint16_t *) (buffer + FLASHROM_OFFSET_CRC)), bmcnt);
             continue;
         }
 
@@ -265,7 +265,7 @@ int RomFlash::findBlockAddress(int partid, int blockid) {
 
 /* Internal function calculates the checksum of a flashrom block. Thanks
    to Marcus Comstedt for this code. */
-int RomFlash::crc(const uint8 *data) {
+int RomFlash::crc(const uint8_t *data) {
     int i, c, n = 0xffff;
 
     for (i = 0; i < FLASHROM_OFFSET_CRC; i++) {

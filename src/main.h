@@ -12,7 +12,6 @@
 #include "preview.h"
 #include "previewvideo.h"
 #include "menu.h"
-#include "presetmenu.h"
 #include "filemenu.h"
 #include "regionfreemenu.h"
 #include "optionmenu.h"
@@ -60,10 +59,6 @@ public:
 
     Filer *getFiler() {
         return filer;
-    }
-
-    Menu *getPresetMenu() {
-        return presetMenu;
     }
 
     Menu *getFileMenu() {
@@ -207,7 +202,6 @@ private:
     Preview *preview = nullptr;
     PreviewVideo *previewVideo = nullptr;
     Menu *optionMenu = nullptr;
-    Menu *presetMenu = nullptr;
     Menu *fileMenu = nullptr;
     Menu *systemMenu = nullptr;
     Menu *regionFreeMenu = nullptr;

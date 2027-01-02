@@ -7,30 +7,28 @@
 [![Latest release](https://img.shields.io/github/v/release/Cpasjuste/retrodream?style=for-the-badge&color=ff2d95&label=release)](https://github.com/Cpasjuste/retrodream/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Cpasjuste/retrodream/total?style=for-the-badge&color=00e5ff)](https://github.com/Cpasjuste/retrodream/releases)
 ![Platform](https://img.shields.io/badge/platform-Dreamcast-ff8c00?style=for-the-badge)
-![Powered by](https://img.shields.io/badge/powered%20by-DreamShell-8a2be2?style=for-the-badge)
 
 <img src="data/res/demo.gif" width="480" alt="RetroDream starting, then browsing the games with box art and video previews"/>
 
 </div>
 
-RetroDream lists the games of your **hard drive** (G1 IDE/ATA) or **SD card**, and starts them. Games on the hard drive use its own [virtual GD-ROM](#virtual-gd-rom), without any settings, and the ones on the SD card use the [DreamShell](https://github.com/DC-SWAT/DreamShell) ISO loader. You can use it instead of DreamShell's own interface: both share the same game settings.
+RetroDream lists the games of your **hard drive** (G1 IDE/ATA), and starts them with its own [virtual GD-ROM](#virtual-gd-rom), without any settings. It can also be used from an **SD card**, for everything except the games.
 
 | | |
 |:---:|:---:|
 | <img src="data/res/screen1.png" width="400" alt="Game list, with the box art and video of the selected game"/><br>Box art and video | <img src="data/res/attract.gif" width="400" alt="Attract mode"/><br>Attract mode |
-| <img src="data/res/screen2.png" width="400" alt="Game options"/><br>Game options (DreamShell loader) | <img src="data/res/screen3.png" width="400" alt="RetroDream options"/><br>RetroDream options |
+| <img src="data/res/screen2.png" width="400" alt="File options"/><br>File options | <img src="data/res/screen3.png" width="400" alt="RetroDream options"/><br>RetroDream options |
 
-**Contents:** [Features](#features) · [Installation](#-installation) · [Adding games](#-adding-games) · [Box art and videos](#-box-art-and-videos) · [Controls](#-controls) · [Virtual GD-ROM](#virtual-gd-rom) · [Game options](#game-options) · [RetroDream options](#retrodream-options) · [Backups and flashing](#-backups-and-flashing) · [Skins](#-skins) · [Serial file manager](#-serial-file-manager) · [Building](#-building)
+**Contents:** [Features](#features) · [Installation](#-installation) · [Adding games](#-adding-games) · [Box art and videos](#-box-art-and-videos) · [Controls](#-controls) · [Virtual GD-ROM](#virtual-gd-rom) · [RetroDream options](#retrodream-options) · [Backups and flashing](#-backups-and-flashing) · [Skins](#-skins) · [Serial file manager](#-serial-file-manager) · [Building](#-building)
 
 ## Features
 
 **Games**
-- Starts GDI, CDI and ISO images from a hard drive or SD card, and original discs from the GD-ROM drive
-- [Virtual GD-ROM](#virtual-gd-rom): GDI, CDI and ISO games start from the hard drive without presets or settings, and the Atomiswave ports also from a CHD
-- DreamShell loader for everything else, with settings for each game, compatible with DreamShell presets
+- Starts GDI, CDI and ISO images from a hard drive, and the Atomiswave ports also from a CHD, with the [virtual GD-ROM](#virtual-gd-rom): no presets, no settings
+- Starts original discs from the GD-ROM drive, whatever their region
 - Box art and video previews
 - Favorites and recently played games
-- VMU saves on the drive, and in-game screenshots (DreamShell loader only)
+- Selects the bank of the game on the VM2, VMU Pro and USB4Maple memory cards
 
 **Interface**
 - Animated 3D background that follows the console clock: dawn, sunset or night
@@ -50,14 +48,15 @@ RetroDream lists the games of your **hard drive** (G1 IDE/ATA) or **SD card**, a
 
 1. Download `retrodream-x.x.x_dreamcast.zip` from the [latest release](https://github.com/Cpasjuste/retrodream/releases/latest).
 2. Extract it, and copy the **content** of the `retrodream` folder to the root of your hard drive or SD card.
-3. Start your console with a DreamShell boot loader, or a BIOS which includes one, such as [DreamBoot](https://github.com/Cpasjuste/dreamboot). It loads `DS/DS_CORE.BIN`, which is RetroDream in this zip.
+3. Start your console with [DreamBoot](https://github.com/Cpasjuste/dreamboot): it loads `RD/retrodream.bin`. Its BIOS files are in `RD/bios`.
 
-DreamShell is still there, as `DS/DS.BIN`: press **START** and choose `LAUNCH DS`. If you already use DreamShell and want to keep it as the default, don't replace your `DS/DS_CORE.BIN`, and start `RD/retrodream.bin` from DreamShell.
+**With a DreamShell boot loader** (BIOS or disc), which only loads `DS/DS_CORE.BIN`: copy `RD/retrodream.bin` to this name. Do it again after each update.
+
+**DreamShell** is no longer included, and RetroDream doesn't need it. If you install it in `DS`, you can start it from RetroDream: open the `DS` folder and press **A** on its `DS_CORE.BIN`.
 
 Your drive should look like this:
 
 ```
-DS/                       DreamShell files: game loaders, firmwares, your game settings
 GAMES/                    your games
 RD/
 ├── retrodream.bin        RetroDream
@@ -65,20 +64,26 @@ RD/
 ├── medias/
 │   ├── box-2D/           box art (.png)
 │   └── video-normalized/ videos (.roq)
-├── presets/              game presets of RetroDream, never modified
 ├── skins/                skins
 ├── screenshots/          screenshots of RetroDream
-├── bios/                 DreamBoot BIOS files
+├── bios/                 original SEGA BIOS files, and DreamBoot
 └── flashroms/            original system settings of some consoles
 ```
 
-Keep `DS` and `RD` on the same drive. If both an SD card and a hard drive have an `RD` folder, the SD card is used.
+If both an SD card and a hard drive have an `RD` folder, the SD card is used.
 
 A bootable disc image (`retrodream-x.x.x.cdi`) is also available on the release page. When started from the disc, RetroDream saves its settings and the backups in the `RD` folder of your SD card or hard drive, if there is one.
 
+### Updating from a version with DreamShell (5.0.0 or older)
+
+- Copy the whole `RD` folder, not only `retrodream.bin`: the original SEGA BIOS files are now in `RD/bios`.
+- If you don't use DreamShell itself, you can delete the `DS` and `RD/presets` folders. First **keep the saves you need**: the VMU images of the old loader are in `DS/home/vmu` (`SHARED`) and next to the games (`PRIVATE`, `vmu001.vmd`...), and only DreamShell can use them.
+- In these versions, `DS/DS_CORE.BIN` was RetroDream, and `DS/DS.BIN` was DreamShell. To keep DreamShell, rename `DS.BIN` to `DS_CORE.BIN`, unless a DreamShell boot loader starts RetroDream with this file.
+- Games on an SD card no longer start: copy them to the hard drive, or use DreamShell.
+
 ## 🎮 Adding games
 
-Put each game in its own folder, in `GAMES`:
+Put each game in its own folder, in `GAMES`, on the hard drive:
 
 ```
 GAMES/
@@ -130,7 +135,6 @@ ffmpeg -i "video.mp4" -r 30 -vf "scale=256:-16" -ar 22050 -t 30 "Rez v1.003.roq"
 | **A** | Start the game or program, open the folder |
 | **B** | Back |
 | **X** | File options |
-| **Y** | Game options |
 | **L** / **R** | Previous / next letter |
 | **START** | RetroDream options |
 | **Y** + **L** + **R** | Save a screenshot in `RD/screenshots` |
@@ -145,17 +149,15 @@ GDI, CDI and ISO games on the **hard drive** don't need any settings. Instead of
 
 ### Using it
 
-- `HDD GAMES` in the [RetroDream options](#retrodream-options) selects how these games are started: `VIRTUAL GDROM` (default) or `DREAMSHELL`. The virtual GD-ROM doesn't read faster than a real GD-ROM drive, because a few games hang when their data comes too fast, but there are no seek times.
-- **For one game only**: press **Y** on it and change `START WITH`. Your DreamShell settings are kept when a game goes back to the virtual GD-ROM.
-- A game which already had your own settings before this option keeps the DreamShell loader, until you change `START WITH`.
+- Press **A** on a game: there is nothing to set. The virtual GD-ROM doesn't read faster than a real GD-ROM drive, because a few games hang when their data comes too fast, but there are no seek times.
 - **Region free**: a game which doesn't support the region of your console sees a console of its own region. European games keep the TV standard of the console, except a few which only work in PAL or in NTSC.
 - **ISO images** work for homebrew, and for games which only need their data track. An ISO has no CD music, and a game whose program is in another track can't start from it: use the GDI image.
 - **CDI images** of DiscJuggler 2, 3 and 3.5 work, with their CD music. The ones with 2448 bytes sectors are not supported.
-- **CHD images** only work for the Atomiswave ports (Metal Slug 6, Dolphin Blue...), from the hard drive. They are started directly, without being extracted, but the console has to decompress them: loading takes about twice as long as with a GDI image, and much longer in Maximum Speed (about 25 seconds before a race). They have no game options.
+- **CHD images** only work for the Atomiswave ports (Metal Slug 6, Dolphin Blue...), from the hard drive. They are started directly, without being extracted, but the console has to decompress them: loading takes about twice as long as with a GDI image, and much longer in Maximum Speed (about 25 seconds before a race).
 - **Custom BIOS:** a few homebrew CDI, like Xenocider, ask the console to check its whole BIOS. They need an original BIOS, or [DreamBoot](https://github.com/Cpasjuste/dreamboot) 1.3.1 or newer: with another one, the console locks the hard drive until it's turned off.
-- The DreamShell loader is still used for the SD card, for the images which are not supported, when the hard drive doesn't support DMA, and when the files of a game are in too many pieces on the disk (copy the game again in this case). When it replaces the virtual GD-ROM, the reason is shown before the game starts.
+- **If a game doesn't start**, the reason is shown. The hard drive must support DMA. If the files of a game are in too many pieces on the disk, copy the game again.
 - **Leaving a game:** press **A** + **B** + **X** + **Y** + **START**, as with a disc. Some games do it directly, others show their title screen first, where it has to be pressed again. With a [DreamBoot](https://github.com/Cpasjuste/dreamboot) BIOS, RetroDream then starts again. With another BIOS, the console restarts.
-- Not available with the virtual GD-ROM: VMU images, the screenshot button and changing the disc of a game on several discs.
+- Not available: games on an SD card, saves in VMU images, in-game screenshots and changing the disc of a game on several discs.
 
 ### How it works
 
@@ -194,51 +196,12 @@ GDI, CDI and ISO games on the **hard drive** don't need any settings. Instead of
 
 The sources are in `src/vgd`: `drv.c` and `cdda.h` are the driver (with `chd.h` and `chdlz.h` for the CHD images), `boot.c` is the temporary program, and `vgdload.c` makes the table.
 
-## Game options
-
-Press **Y** on a game to change how it starts. With the [virtual GD-ROM](#virtual-gd-rom), there is nothing else to set. The other options are only shown for the DreamShell loader: the defaults or the included preset are often enough, so only change something if the game doesn't work.
-
-| Option | Description |
-|---|---|
-| `START WITH` | `VIRTUAL GDROM` or `DREAMSHELL`. Only for games on the hard drive, the ones on the SD card always use the DreamShell loader |
-| `LOADER` | Version of the DreamShell loader, older ones are included for the games which need them |
-| `BOOT` | Start the game directly, or through its `IP.BIN` (shows the SEGA license screen) |
-| `MEMORY` | Where the loader is placed in memory. The first thing to try if a game doesn't start |
-| `DMA` | Faster transfers |
-| `ASYNC` | How much is read at a time while the game runs. Try other values if videos or sound stutter |
-| `CDDA` | CD music, for the games which use it |
-| `IRQ` | Lets the loader use interrupts, needed by some games |
-| `VMU` | Save to a VMU file on the drive: `SHARED` between games, `PRIVATE` to this game, or `PRIVATE 1MB` (bigger, not supported by every game) |
-| `SCREENSHOT` | Press **A** + **B** + **START** in the game to save a screenshot in `DS/home/screenshot` |
-| `REGION` | Console region seen by the game |
-| `FAST BOOT` | Don't show the loader's text on screen |
-| `OS` | System used by the game, `AUTO` is fine |
-| `RESET` (**X** button) | Delete your settings for this game, and go back to the included preset, the defaults and the `HDD GAMES` choice. VMU saves are kept |
-
-- `SHARED` VMU saves are in `DS/home/vmu/vmu001.vmd`, and `PRIVATE` ones in a `vmu001.vmd` file next to the game.
-- To leave a game, press **A** + **B** + **X** + **Y** + **START** twice: many games then go back to RetroDream.
-
-### Preset files
-
-The settings of a game are in a preset file. RetroDream uses the first one it finds:
-
-1. **Yours**, in `DS/home/appdata/iso_loader/presets`: created when you change an option, and shared with DreamShell.
-2. **The one included with RetroDream**, in `RD/presets`: never modified, so `RESET` can go back to it.
-3. **The one built in DreamShell**, then the default settings. For these, RetroDream uses `0x8c000100` instead of DreamShell's usual `0x8c004000` address, which no longer works with most games.
-
-The name of the file is shown under the options: `PRESET` is your own file, `RD PRESET` is the one in `RD/presets`, and `NOT SAVED` means the game has no file yet. A game which starts with the virtual GD-ROM doesn't need one.
-
-> 📝 **Updating from 4.7.7 or older?** These versions also came with a copy of the included presets in `DS/home/appdata/iso_loader/presets`. RetroDream can take the old copies for your own settings, and then starts these games with the DreamShell loader instead of the virtual GD-ROM: delete this folder once. This also deletes your own settings, so keep the files of the games you changed yourself.
-
-DreamShell's own ISO loader (`LAUNCH DS`) doesn't use `RD/presets`, only your files and its built-in presets.
-
 ## RetroDream options
 
 Press **START** to open them.
 
 | Option | Description |
 |---|---|
-| `LAUNCH DS` | Start DreamShell |
 | `SYSTEM OPTIONS` | Language, stereo / mono and auto start settings of the console |
 | `REGION CHANGER` | Country and video standard of the console |
 | `SCREEN` | Size, position and refresh rate of the picture |
@@ -246,7 +209,6 @@ Press **START** to open them.
 | `TIME OF DAY` | Sky of the background: dawn, sunset, night, or `AUTO` to follow the clock |
 | `ATTRACT MODE` | Time without a button press before it starts, or `OFF` |
 | `SOUNDS` | Interface sounds |
-| `HDD GAMES` | How the games on the hard drive are started, see [Virtual GD-ROM](#virtual-gd-rom) |
 | `BACKUP BIOS` | Save the BIOS and the flash memory to the drive |
 | `STOCK BIOS` | Start an original SEGA BIOS |
 | `SERIAL SERVER` | Manage the files from a computer. `ALWAYS ON`: see [Serial file manager](#-serial-file-manager) |
@@ -255,7 +217,7 @@ Press **START** to open them.
 
 `SYSTEM OPTIONS` and `REGION CHANGER` write to the console's flash memory: use their `BACKUP` option first.
 
-**Stock BIOS:** choose a version with **LEFT** / **RIGHT**, then press **A**. It runs from the RAM: nothing is written to the console, and it also works without a GD-ROM drive. Hold **A** + **B** + **X** + **Y** + **START** to come back to RetroDream. Without a GD-ROM drive, the `Play` button of the BIOS starts RetroDream too. The BIOS files are in `DS/firmware/bios/sega`, and `RD/retrodream.bin` is needed to come back.
+**Stock BIOS:** choose a version with **LEFT** / **RIGHT**, then press **A**. It runs from the RAM: nothing is written to the console, and it also works without a GD-ROM drive. Hold **A** + **B** + **X** + **Y** + **START** to come back to RetroDream. Without a GD-ROM drive, the `Play` button of the BIOS starts RetroDream too. The BIOS files are in `RD/bios`, and `RD/retrodream.bin` is needed to come back.
 
 **Settings file:** some settings are only in `RD/retrodream.cfg`: `image_delay` and `video_delay` (time before the previews, in milliseconds), `image_path` and `video_path` (folders used in `RD/medias`), and `input_delay` (repeat speed of the buttons).
 
@@ -313,13 +275,13 @@ cmake --build build --target retrodream_dreamcast_release   # release zip
 cmake --build build --target retrodream.cdi                 # bootable disc image
 ```
 
-The DreamShell loaders and built-in presets are built from its sources (`src/ds`), and the virtual GD-ROM from `src/vgd`.
+The virtual GD-ROM is built from `src/vgd`, and the FAT / exFAT driver is a git submodule (`src/fatfs`). If you already have a copy of the sources, run `git submodule update --init --recursive`.
 
 **Testing on the console:** `tools/rdserial.py run retrodream.elf` replaces a running RetroDream with your build, without installing it, and shows the debug console. Debug builds start the serial server by themselves. If RetroDream isn't running, the file is sent to dcload with `dc-tool-ser`.
 
 ## Thanks
 
-- [SWAT](https://github.com/DC-SWAT), for all the work on [DreamShell](https://github.com/DC-SWAT/DreamShell) and for sharing its sources. A lot of ideas and code come from it.
+- [SWAT](https://github.com/DC-SWAT), for all the work on [DreamShell](https://github.com/DC-SWAT/DreamShell) and for sharing its sources. RetroDream started its games with the DreamShell loader until version 5.0.0, and still uses code from SWAT: the [FAT / exFAT driver](https://github.com/DC-SWAT/FatFs) (MIT license), and the BIOS chip driver (`src/flash/bflash.c`, [PolyForm Noncommercial](https://polyformproject.org/licenses/noncommercial/1.0.0) license). The direct start of original discs is by megavolt85 and SWAT.
 - [DragonCity](http://dragoncity17.wordpress.com), for the ideas and testing.
 
 <div align="center">

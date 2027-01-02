@@ -1,5 +1,5 @@
 //
-// Restore the bios functions (disc drive, flash, font...) replaced by the iso loader
+// Restore the bios functions (disc drive, flash, font...) replaced by an image loader (virtual gd-rom, dreamshell)
 //
 
 #include "bioscalls.h"

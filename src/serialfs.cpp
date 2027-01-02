@@ -12,7 +12,7 @@ extern "C" {
 #include <kos/fs.h>
 #include <fatfs.h>
 // fatfs has no "free space" function in its kos driver
-#include "ds/lib/fatfs/fatfs/src/ff.h"
+#include "fatfs/fatfs/src/ff.h"
 }
 
 #else

@@ -15,7 +15,7 @@ SystemPartition::Country SystemPartition::getCountry() {
         return Country::Unknown;
     }
 
-    uint8 country = data[2];
+    uint8_t country = data[2];
     if (country < 0x30 || country > 0x32) {
         return Country::Unknown;
     }
@@ -29,7 +29,7 @@ bool SystemPartition::setCountry(const SystemPartition::Country &country) {
         return false;
     }
 
-    data[2] = (uint8) country;
+    data[2] = (uint8_t) country;
 
     return true;
 }
@@ -40,7 +40,7 @@ SystemPartition::Broadcast SystemPartition::getBroadcast() {
         return Broadcast::Unknown;
     }
 
-    uint8 broadcast = data[4];
+    uint8_t broadcast = data[4];
     if (broadcast < 0x30 || broadcast > 0x33) {
         return Broadcast::Unknown;
     }
@@ -54,7 +54,7 @@ bool SystemPartition::setBroadcast(const SystemPartition::Broadcast &broadcast) 
         return false;
     }
 
-    data[4] = (uint8) broadcast;
+    data[4] = (uint8_t) broadcast;
 
     return true;
 }

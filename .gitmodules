@@ -1,6 +1,6 @@
 [submodule "libcross2d"]
 	path = libcross2d
 	url = git@github.com:Cpasjuste/libcross2d.git
-[submodule "src/ds"]
-	path = src/ds
-	url = https://github.com/DC-SWAT/DreamShell.git
+[submodule "src/fatfs"]
+	path = src/fatfs
+	url = https://github.com/DC-SWAT/FatFs.git

@@ -362,7 +362,7 @@ static uint8_t *find(uint8_t *data, size_t start, size_t end, const void *patter
     return nullptr;
 }
 
-// come back to retrodream with a+b+x+y+start (like the iso loader), or with the "play" button of the menu if there is no
+// come back to retrodream with a+b+x+y+start (like in the games), or with the "play" button of the menu if there is no
 // gdrom drive
 static bool patchReturn(uint8_t *bios, uint8_t *header, bool replacePlay) {
     // the ram is cleared at startup: r0 = end, r1 = count (8 bytes)

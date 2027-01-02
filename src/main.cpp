@@ -22,15 +22,15 @@
 #include "serialserver.h"
 
 #ifdef __DREAMCAST__
+#include <kos.h>
 extern "C" {
-#include "ds/include/fs.h"
-#include "ds/include/isoldr.h"
+#include <fatfs.h>
+}
 #ifndef NDEBUG
 #include <arch/gdb.h>
 #include <dc/fs_dcload.h>
 #include <dc/scif.h>
 #endif
-}
 #endif
 
 using namespace c2d;
@@ -38,7 +38,7 @@ using namespace c2d;
 #ifdef __DREAMCAST__
 // old boot loaders (dreamboot, built with a kos from 2020) leave the hard drive selected on the g1 bus. since november 2023,
 // kos doesn't select the gd-rom drive before using the bios functions: "cdrom_init" waits forever, before "main".
-// same fix as dreamshell ("Fix booting from old bootloaders"). called before the bss is cleared: only use registers
+// fix by SWAT (from dreamshell). called before the bss is cleared: only use registers
 static void earlyInit() {
     // retail consoles only (not naomi)
     if (((*(volatile uint32_t *) 0xa05f74b0 >> 4) & 0x0f) != 0) {
@@ -193,13 +193,8 @@ RetroDream::RetroDream(c2d::Renderer *r, Skin::CustomShape *_shape, NeonScene *n
     filer->restorePosition();
     Shape::add(filer);
 
-    retroDebug("LOADING GAME MENU...");
-    shape = skin->getShape(Skin::Id::MenuShape);
-    Skin::CustomShape presetShape = PresetMenu::getShape(shape, render->getSize());
-    presetMenu = new PresetMenu(this, &presetShape);
-    Shape::add(presetMenu);
-
     retroDebug("LOADING FILE MENU...");
+    shape = skin->getShape(Skin::Id::MenuShape);
     fileMenu = new FileMenu(this, &shape);
     Shape::add(fileMenu);
 
@@ -366,7 +361,7 @@ void RetroDream::updateMode(unsigned int keys) {
         // opened without any input (serial client)
         setMode(Mode::Ui);
     }
-    if (dialog || optionMenu->isVisible() || presetMenu->isVisible() || fileMenu->isVisible()
+    if (dialog || optionMenu->isVisible() || fileMenu->isVisible()
         || systemMenu->isVisible() || regionFreeMenu->isVisible() || screenMenu->isVisible()
         || credits->isVisible() || !isUiReady()) {
         idleClock.restart();
@@ -517,28 +512,15 @@ bool RetroDream::onInput(c2d::Input::Player *players) {
         // only one, even if the buttons are held
         ignoreInput = true;
         return true;
-    } else if (keys & Input::Button::X && !optionMenu->isVisible() && !presetMenu->isVisible()) {
+    } else if (keys & Input::Button::X && !optionMenu->isVisible()) {
         preview->unload();
         previewVideo->unload();
-        optionMenu->setVisibility(Visibility::Hidden, true);
-        presetMenu->setVisibility(Visibility::Hidden, true);
         fileMenu->setVisibility(fileMenu->isVisible() ?
                                 Visibility::Hidden : Visibility::Visible, true);
-    } else if (keys & Input::Button::Y && !optionMenu->isVisible()) {
-        Filer::RetroFile file = filer->getSelection();
-        if (file.isGame) {
-            preview->unload();
-            previewVideo->unload();
-            optionMenu->setVisibility(Visibility::Hidden, true);
-            fileMenu->setVisibility(Visibility::Hidden, true);
-            presetMenu->setVisibility(presetMenu->isVisible() ?
-                                      Visibility::Hidden : Visibility::Visible, true);
-        }
     } else if (keys & Input::Button::Start) {
         preview->unload();
         previewVideo->unload();
         fileMenu->setVisibility(Visibility::Hidden, true);
-        presetMenu->setVisibility(Visibility::Hidden, true);
         optionMenu->setVisibility(optionMenu->isVisible() ?
                                   Visibility::Hidden : Visibility::Visible, true);
     }
@@ -760,13 +742,13 @@ int main(int argc, char *argv[]) {
         printf("RetroDream: serial console at %i bauds\n", SERIAL_BAUD);
     }
 #endif
-#if defined(DS_FATFS_DEBUG)
+#if defined(RETRODREAM_FATFS_DEBUG)
     // fatfs debug messages use DBG_DEBUG level
     dbglog_set_level(DBG_DEBUG);
 #endif
 #endif
 
-    // after a game: remove the iso loader
+    // after a game: remove the virtual gd-rom
     BiosCalls::restore();
 
     /// render
@@ -797,13 +779,10 @@ int main(int argc, char *argv[]) {
 
 #ifdef __DREAMCAST__
     retroDebug("MOUNTING HDD...");
-    InitIDE();
+    fs_fat_mount_ide();
 #ifdef NDEBUG
     retroDebug("MOUNTING SDCARD...");
-    InitSDCard();
-#endif
-#ifdef __EMBEDDED_MODULE_DEBUG__
-    fs_iso_init();
+    fs_fat_mount_sd();
 #endif
 #endif
 
@@ -822,17 +801,6 @@ int main(int argc, char *argv[]) {
         retroConfig->set(RetroConfig::SkinName, skinName);
     }
     skin = new Skin(retroIo, skinName);
-
-#ifdef __DREAMCAST__
-    /// dreamshell environment, used by isoldr (loaders, presets, vmu, firmwares...):
-    /// PATH: dreamshell root directory, HOME: dreamshell home directory
-    std::string dsRoot = retroIo->getDsPath();
-    if (Utility::endsWith(dsRoot, "/")) {
-        dsRoot.pop_back();
-    }
-    setenv("PATH", dsRoot.c_str(), 1);
-    setenv("HOME", (dsRoot + "/home").c_str(), 1);
-#endif
 
     /// main rect
     createRetroDream(true);
@@ -864,12 +832,6 @@ int main(int argc, char *argv[]) {
     retroDream = nullptr;
     delete (neonScene);
     delete (render);
-
-#ifdef __DREAMCAST__
-#ifdef __EMBEDDED_MODULE_DEBUG__
-    fs_iso_shutdown();
-#endif
-#endif
 
     return 0;
 }

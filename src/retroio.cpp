@@ -38,28 +38,18 @@ std::string RetroIo::getDataPath() {
     if (rdPath.empty()) {
         if (exist("/cd/RD")) {
             rdPath = "/cd/RD/";
-            dsPath = "/cd/DS/";
-            dsBinPath = "/cd/DS/DS.BIN";
         } else if (exist("/sd/RD")) {
             rdPath = "/sd/RD/";
-            dsPath = "/sd/DS/";
-            dsBinPath = "/sd/DS/DS.BIN";
         } else if (exist("/ide/RD")) {
             rdPath = "/ide/RD/";
-            dsPath = "/ide/DS/";
-            dsBinPath = "/ide/DS/DS.BIN";
         } else {
             // default value for data directory creation...
             if (exist("/sd")) {
                 create("/sd/RD");
                 rdPath = "/sd/RD/";
-                dsPath = "/sd/DS/";
-                dsBinPath = "/sd/DS/DS.BIN";
             } else if (exist("/ide")) {
                 create("/ide/RD");
                 rdPath = "/ide/RD/";
-                dsPath = "/ide/DS/";
-                dsBinPath = "/ide/DS/DS.BIN";
             }
         }
     }
@@ -67,8 +57,6 @@ std::string RetroIo::getDataPath() {
     return rdPath;
 #else
     rdPath = C2DIo::getDataPath() + "RD/";
-    dsPath = C2DIo::getDataPath() + "DS/";
-    dsBinPath = C2DIo::getDataPath() + "DS/DS.BIN";
     return rdPath;
 #endif
 }
@@ -104,20 +92,6 @@ bool RetroIo::canSave(bool createDir) {
     return !Utility::startWith(getSavePath(createDir), "/cd/");
 }
 
-std::string RetroIo::getDsPath() {
-    if (rdPath.empty()) {
-        getDataPath();
-    }
-    return dsPath;
-}
-
-std::string RetroIo::getDsBinPath() {
-    if (rdPath.empty()) {
-        getDataPath();
-    }
-    return dsBinPath;
-}
-
 std::string RetroIo::getConfigPath() {
     return getSavePath() + "retrodream.cfg";
 }
@@ -126,8 +100,8 @@ std::string RetroIo::getSkinsPath() {
     return getDataPath() + "skins/";
 }
 
-std::string RetroIo::getPresetsPath() {
-    return getDataPath() + "presets/";
+std::string RetroIo::getBiosPath() {
+    return getDataPath() + "bios/";
 }
 
 std::string RetroIo::getScreenshotPath() {

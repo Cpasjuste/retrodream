@@ -6,14 +6,13 @@
 #define RETRODREAM_PARTITION_H
 
 #include <string>
+#include <cstdint>
 #include <cstdlib>
 #include <cross2d/skeleton/io.h>
 
 #ifdef __DREAMCAST__
 #include <kos.h>
 #else
-typedef unsigned char uint8;
-typedef unsigned short int uint16;
 #define FLASHROM_OFFSET_CRC 0
 #define FLASHROM_PT_SYSTEM 0
 #define FLASHROM_PT_BLOCK_1 0
@@ -65,7 +64,7 @@ public:
         return size;
     }
 
-    const uint8 *getData() {
+    const uint8_t *getData() {
         return data;
     }
 
@@ -82,7 +81,7 @@ protected:
     int error = FLASHROM_ERR_NONE;
     int sysCfgAddr = 0;
     bool fromFile = false;
-    uint8 *data = nullptr;
+    uint8_t *data = nullptr;
 
 };
 

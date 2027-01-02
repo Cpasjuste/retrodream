@@ -76,7 +76,7 @@ bool Partition::read(c2d::Io *io, const std::string &path) {
     */
 
     size_t readSize = 0;
-    data = (uint8 *) RetroUtility::readFile(io, path, &readSize);
+    data = (uint8_t *) RetroUtility::readFile(io, path, &readSize);
     if (data == nullptr) {
         error = FLASHROM_ERR_NOMEM;
         printf("Partition::read: %s\n", getErrorString().c_str());
@@ -109,8 +109,8 @@ bool Partition::write() {
 
     if (type == FLASHROM_PT_BLOCK_1 && !fromFile) {
         // update block1 SysCfg block crc
-        *((uint16 *) (data + sysCfgAddr + FLASHROM_OFFSET_CRC))
-                = (uint16) RomFlash::crc(data + sysCfgAddr);
+        *((uint16_t *) (data + sysCfgAddr + FLASHROM_OFFSET_CRC))
+                = (uint16_t) RomFlash::crc(data + sysCfgAddr);
     }
 
     error = RomFlash::write(type, data);
@@ -133,8 +133,8 @@ bool Partition::write(c2d::Io *io, const std::string &path) {
 
     if (type == FLASHROM_PT_BLOCK_1 && !fromFile) {
         // update block1 SysCfg block crc
-        *((uint16 *) (data + sysCfgAddr + FLASHROM_OFFSET_CRC))
-                = (uint16) RomFlash::crc(data + sysCfgAddr);
+        *((uint16_t *) (data + sysCfgAddr + FLASHROM_OFFSET_CRC))
+                = (uint16_t) RomFlash::crc(data + sysCfgAddr);
     }
 
     return io->write(path, (const char *) data, size);

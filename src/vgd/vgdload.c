@@ -21,6 +21,10 @@ void arch_shutdown(void);
 // pieces of the files that are not contiguous, after the tracks in the table
 static int pieces;
 
+static uint8_t boot_sector[256];
+
+const uint8_t *vgd_boot_sector(void) { return boot_sector; }
+
 // position of a file on the disk: its first sector, or the index of its first piece
 static int locate(vgd_config_t *c, file_t fd, uint32_t size, uint32_t *map, uint32_t *lba, int *fragmented) {
     uint64_t first = 0;
@@ -99,6 +103,10 @@ static int parse(const char *path, char *text, uint32_t *map, vgd_config_t *c) {
         }
         uint32_t size = fs_total(fd), lba = 0;
         int fragmented = 0, err = size < (uint32_t) ssize ? VGD_ERR_TRACK : locate(c, fd, size, map, &lba, &fragmented);
+        if (!err && track == 2 && (fs_seek(fd, ssize == 2352 ? 16 : 0, SEEK_SET) < 0
+                                   || fs_read(fd, boot_sector, sizeof(boot_sector)) != sizeof(boot_sector))) {
+            err = VGD_ERR_TRACK;
+        }
         fs_close(fd);
         if (err) {
             dbglog(DBG_ERROR, "vgd: %s: error %d\n", file, err);
@@ -159,6 +167,7 @@ static int check_track(const track_t *t, int32_t *start) {
         || !read_sector(t, 16, buf) || buf[0] != 1 || memcmp(buf + 1, "CD001", 5) != 0) {
         return VGD_ERR_FORMAT;
     }
+    memcpy(boot_sector, ip, sizeof(boot_sector));
     const uint32_t root = le32(buf + 158), size = le32(buf + 166);
 
     // gd-rom, disc image made for an emulator or a loader, then anything else (second session of a cd)
@@ -425,10 +434,6 @@ static uint32_t chd_type(bits_t *b, const uint8_t *code) {
     return code[n] & 15;
 }
 
-static uint8_t boot_sector[256];
-
-const uint8_t *vgd_boot_sector(void) { return boot_sector; }
-
 // reads the map, and makes the index which allows the driver to read any part of it. See group_load() in chd.h
 static int chd_map(chd_t *c, const uint8_t *map, uint32_t size, uint32_t pos, int lenbits, int selfbits) {
     bits_t b = {map, map + size, 0, 0};
@@ -590,7 +595,6 @@ static int parse_chd(file_t fd, uint32_t size, uint32_t *map, vgd_config_t *c, c
                               || memcmp(ip + 0x40, "T00", 3) != 0 || ip[0x45] != 'M')) {
             ret = VGD_ERR_CHD;
         }
-        memcpy(boot_sector, ip, sizeof(boot_sector));
     }
     free(chd->pos);
     free(chd->size);
@@ -717,7 +721,7 @@ const char *vgd_error(int error) {
         case VGD_ERR_FILE: return "COULD NOT READ THE IMAGE";
         case VGD_ERR_FORMAT: return "UNKNOWN IMAGE FORMAT";
         case VGD_ERR_TRACK: return "MISSING TRACK";
-        case VGD_ERR_DISK: return "NOT ON THE HARD DRIVE";
+        case VGD_ERR_DISK: return "GAMES ONLY START FROM THE HARD DRIVE";
         case VGD_ERR_DMA: return "NO DMA SUPPORT";
         case VGD_ERR_CHD: return "CHD: ATOMISWAVE PORTS ONLY";
         case VGD_ERR_PIECES: return "FILES TOO FRAGMENTED, COPY THE GAME AGAIN";

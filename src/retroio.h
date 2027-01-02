@@ -24,17 +24,13 @@ public:
 
     bool canSave(bool create = false);
 
-    std::string getDsPath();
-
-    std::string getDsBinPath();
-
     std::string getConfigPath();
 
     // skins directory ("RD/skins/")
     std::string getSkinsPath();
 
-    // presets provided with retrodream, read only ("RD/presets/")
-    std::string getPresetsPath();
+    // stock bios, and bios to write to the chip ("RD/bios/")
+    std::string getBiosPath();
 
     std::string getScreenshotPath();
 
@@ -44,8 +40,6 @@ private:
 
     std::string rdPath;
     std::string savePath;
-    std::string dsPath;
-    std::string dsBinPath;
 };
 
 #endif //RETRODREAM_RETROIO_H

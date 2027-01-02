@@ -10,8 +10,7 @@ class OptionMenu : public Menu {
 public:
 
     enum MainOption {
-        LaunchDs = 0,
-        SystemConfig,
+        SystemConfig = 0,
         RegionChanger,
         Reboot,
         Credits,
@@ -19,7 +18,6 @@ public:
         SerialFiles,
         ScreenConfig,
         Sounds,
-        VirtualGdrom,
         Attract,
         TimeOfDay,
         BiosFiles,

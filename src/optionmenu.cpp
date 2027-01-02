@@ -14,14 +14,9 @@ using namespace c2d;
 // seconds, 0 to disable (same order as the menu)
 static const int attractDelays[] = {0, 30, 60, 120, 300};
 
-// stock bios files, in the dreamshell directory
-static std::string getBiosPath(RetroDream *rd) {
-    return rd->getIo()->getDsPath() + "firmware/bios/sega/";
-}
-
 #define OPTION_MENU_EXTRA_WIDTH 56
 // all the options must be visible without scrolling (and the skins, if there are several ones)
-#define OPTION_MENU_OPTIONS 13
+#define OPTION_MENU_OPTIONS 11
 #define OPTION_MENU_MIN_LINE_HEIGHT (FONT_SIZE + 6)
 
 // the lines use all the height of the menu
@@ -38,7 +33,7 @@ Skin::CustomShape OptionMenu::getShape(const Skin::CustomShape &shape, const Vec
     const float minHeight = (OPTION_MENU_OPTIONS + 1) * OPTION_MENU_MIN_LINE_HEIGHT + 32;
     s.rect.height = std::max(s.rect.height, std::max(minHeight, list.top + list.height - s.rect.top));
     s.rect.height = std::min(s.rect.height, screenSize.y - s.rect.top - 16);
-    // more space for the values ("VIRTUAL GDROM")
+    // more space for the values
     s.rect.left -= OPTION_MENU_EXTRA_WIDTH;
     s.rect.width += OPTION_MENU_EXTRA_WIDTH;
     return s;
@@ -50,7 +45,6 @@ OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape)
 
     title->setString("RETRODREAM OPTIONS");
 
-    config.addOption({"LAUNCH DS", "GO", LaunchDs});
     config.addOption({"SYSTEM OPTIONS", "GO", SystemConfig});
     config.addOption({"REGION CHANGER", "GO", RegionChanger});
     config.addOption({"SCREEN", "GO", ScreenConfig});
@@ -68,10 +62,9 @@ OptionMenu::OptionMenu(RetroDream *rd, Skin::CustomShape *shape)
     config.addOption({"ATTRACT MODE", std::vector<std::string>{"OFF", "30 SEC", "1 MIN", "2 MIN", "5 MIN"}, 0,
                       Attract});
     config.addOption({"SOUNDS", std::vector<std::string>{"OFF", "ON"}, 0, Sounds});
-    config.addOption({"HDD GAMES", std::vector<std::string>{"VIRTUAL GDROM", "DREAMSHELL"}, 0, VirtualGdrom});
     config.addOption({"BACKUP BIOS", "GO", BiosFiles});
     // stock bios (left/right to select, a to start)
-    bioses = BiosBoot::getList(rd->getIo(), getBiosPath(rd));
+    bioses = BiosBoot::getList(rd->getIo(), rd->getIo()->getBiosPath());
     if (!bioses.empty()) {
         std::vector<std::string> names;
         int index = 0;
@@ -96,7 +89,6 @@ void OptionMenu::loadOptions() {
     RetroConfig *cfg = RetroDream::getConfig();
     config.getOption(TimeOfDay)->setArrayIndex(std::max(0, std::min(cfg->getInt(RetroConfig::TimeOfDay), 3)));
     config.getOption(Sounds)->setArrayIndex(cfg->getInt(RetroConfig::Sounds) ? 1 : 0);
-    config.getOption(VirtualGdrom)->setArrayIndex(cfg->getInt(RetroConfig::VirtualGdrom) ? 0 : 1);
     config.getOption(SerialFiles)->setArrayIndex(cfg->getInt(RetroConfig::SerialAlwaysOn) ? 1 : 0);
     // the config file may have been edited by hand: use the closest delay
     const int delay = cfg->getInt(RetroConfig::AttractDelay);
@@ -114,7 +106,6 @@ void OptionMenu::storeOptions() {
     // written to the file when the menu is closed
     cfg->setInt(RetroConfig::TimeOfDay, config.getOption(TimeOfDay)->getArrayIndex(), false);
     cfg->setInt(RetroConfig::Sounds, config.getOption(Sounds)->getArrayIndex(), false);
-    cfg->setInt(RetroConfig::VirtualGdrom, config.getOption(VirtualGdrom)->getArrayIndex() == 0 ? 1 : 0, false);
     cfg->setInt(RetroConfig::SerialAlwaysOn, config.getOption(SerialFiles)->getArrayIndex(), false);
     cfg->setInt(RetroConfig::AttractDelay, attractDelays[config.getOption(Attract)->getArrayIndex()], false);
 }
@@ -172,7 +163,7 @@ void OptionMenu::startBios() {
     retroDream->getPreviewImage()->unload();
     retroDream->getPreviewVideo()->unload();
     size_t returnSize = 0;
-    uint8_t *bios = BiosBoot::load(getBiosPath(retroDream) + bioses[index],
+    uint8_t *bios = BiosBoot::load(retroDream->getIo()->getBiosPath() + bioses[index],
                                    retroDream->getIo()->getDataPath() + "retrodream.bin", &returnSize);
     if (bios == nullptr) {
         retroDream->getMessageBox()->show("STOCK BIOS - ERROR", "\nCOULD NOT LOAD THIS BIOS FILE !", "OK");
@@ -242,14 +233,7 @@ bool OptionMenu::onInput(c2d::Input::Player *players) {
     if (keys & Input::Button::A) {
         auto option = configBox->getSelection();
         if (option != nullptr) {
-            if (option->getId() == LaunchDs) {
-                retroDream->getFiler()->savePosition();
-                setVisibility(Visibility::Hidden, true);
-                retroDream->warp();
-                RetroUtility::exec(retroDream->getIo()->getDsBinPath());
-                retroDream->unwarp();
-                return true;
-            } else if (option->getId() == SystemConfig) {
+            if (option->getId() == SystemConfig) {
                 enterSubMenu();
                 retroDream->getSystemMenu()->setVisibility(Visibility::Visible, true);
                 retroDream->getFiler()->getBlur()->setVisibility(Visibility::Visible, true);
@@ -296,7 +280,7 @@ bool OptionMenu::onInput(c2d::Input::Player *players) {
     if (keys & (Input::Button::Left | Input::Button::Right)) {
         auto option = configBox->getSelection();
         if (option && (option->getId() == TimeOfDay || option->getId() == Attract || option->getId() == Sounds
-                       || option->getId() == VirtualGdrom || option->getId() == SerialFiles)) {
+                       || option->getId() == SerialFiles)) {
             storeOptions();
             retroDream->applyOptions();
         } else {

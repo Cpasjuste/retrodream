@@ -191,7 +191,7 @@ bool RetroUtility::vmuBackup(const std::string &vmuDevice, const std::string &vm
                              const std::function<void(const std::string, float)> &callback) {
 #ifdef __DREAMCAST__
     char dstPath[MAX_PATH];
-    uint8 * data = nullptr;
+    uint8_t *data = nullptr;
 
     callback("DETECTING VMU DEVICE...", 0);
     auto dev = (maple_device_t *) getVmuDevice(vmuDevice);
@@ -217,7 +217,7 @@ bool RetroUtility::vmuBackup(const std::string &vmuDevice, const std::string &vm
     }
 
     callback("SAVING VMU...", 0);
-    data = (uint8 *) calloc(1, 512);
+    data = (uint8_t *) calloc(1, 512);
     for (int i = 0; i < 256; i++) {
         callback("SAVING VMU...", (float) i / 256);
         if (vmu_block_read(dev, i, data) < 0) {
@@ -249,7 +249,7 @@ bool RetroUtility::vmuBackup(const std::string &vmuDevice, const std::string &vm
 bool RetroUtility::vmuRestore(const std::string &vmuBackupFile,
                               const std::function<void(const std::string, float)> &callback) {
 #ifdef __DREAMCAST__
-    uint8 * data = nullptr;
+    uint8_t *data = nullptr;
 
     callback("DETECTING VMU DEVICE...", 0);
     auto dev = (maple_device_t *) getVmuDevice("/vmu/a1");
@@ -265,7 +265,7 @@ bool RetroUtility::vmuRestore(const std::string &vmuBackupFile,
     }
 
     callback("RESTORING VMU...", 0);
-    data = (uint8 *) calloc(1, 512);
+    data = (uint8_t *) calloc(1, 512);
     for (int i = 0; i < 256; i++) {
         callback("RESTORING VMU...", (float) i / 256);
         if (fs_read(fd, data, 512) < 0) {
