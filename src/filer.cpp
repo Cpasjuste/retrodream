@@ -1014,6 +1014,18 @@ bool Filer::onInput(c2d::Input::Player *players) {
             restoreVmu(file);
             blurLayer->setVisibility(Visibility::Hidden, true);
         }
+    } else if (keys & Input::Button::Y) {
+        // not with a trigger (screenshot shortcut). The disc may have been removed since the last check
+        const unsigned int held = retroDream->getRender()->getInput()->getHeldButtons();
+        if (!(held & (Input::Button::LT | Input::Button::RT))) {
+            const bool ready = GDPlay::check(retroDream);
+            retroDream->getHelpBox()->setEnabled(HelpBox::HelpButton::Y, ready);
+            if (ready) {
+                GDPlay::run(retroDream);
+            } else {
+                retroDream->showStatus("GDROM", "NO GAME DISC IN THE DRIVE");
+            }
+        }
     } else if (keys & Input::Button::B) {
         exit();
     }

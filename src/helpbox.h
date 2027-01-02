@@ -13,7 +13,8 @@ public:
         A = 0,
         B = 1,
         X = 2,
-        Start = 3
+        Y = 3,
+        Start = 4
     };
 
     class HelpLine : public c2d::Rectangle {
@@ -31,10 +32,14 @@ public:
 
     void setString(HelpButton button, const std::string &text);
 
+    // a disabled button is grayed out
+    void setEnabled(HelpButton button, bool enabled);
+
 private:
 
     c2d::Texture *texture = nullptr;
-    HelpLine *lines[4];
+    c2d::Color textColor;
+    HelpLine *lines[5];
 };
 
 #endif //RETRODREAM_HELPBOX_H

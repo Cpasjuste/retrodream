@@ -29,29 +29,36 @@ HelpBox::HelpBox(RetroDream *retroDream, Skin::CustomShape *shape) : SkinRect(sh
     float width = SkinRect::getSize().x - 16;
 
     Skin *skin = RetroDream::getSkin();
-    Color textColor = skin->getColor(Skin::ColorHelpText);
+    textColor = skin->getColor(Skin::ColorHelpText);
     std::string buttons = skin->getImagePath(Skin::Id::HelpShape, "buttons");
     texture = new C2DTexture(buttons.empty() ?
                              retroDream->getRender()->getIo()->getRomFsPath() + "skin/buttons.png" : buttons);
     lines[HelpButton::X] = new HelpLine(
-            {left, 8, width, 32},
+            {left, 4, width, 32},
             {0, 0, 32, 32}, texture, textColor);
     lines[HelpButton::X]->text->setString("FILE OPTIONS");
     SkinRect::add(lines[HelpButton::X]);
 
+    lines[HelpButton::Y] = new HelpLine(
+            {left, 36, width, 32},
+            {32, 0, 32, 32}, texture, textColor);
+    lines[HelpButton::Y]->text->setString("START GDROM");
+    SkinRect::add(lines[HelpButton::Y]);
+    setEnabled(HelpButton::Y, GDPlay::isGame());
+
     lines[HelpButton::A] = new HelpLine(
-            {left, 48, width, 32},
+            {left, 68, width, 32},
             {32, 32, 32, 32}, texture, textColor);
     SkinRect::add(lines[HelpButton::A]);
 
     lines[HelpButton::B] = new HelpLine(
-            {left, 88, width, 32},
+            {left, 100, width, 32},
             {0, 32, 32, 32}, texture, textColor);
     lines[HelpButton::B]->text->setString("BACK");
     SkinRect::add(lines[HelpButton::B]);
 
     lines[HelpButton::Start] = new HelpLine(
-            {left, 128, width, 32},
+            {left, 132, width, 32},
             {64, 0, 32, 32}, texture, textColor);
     lines[HelpButton::Start]->text->setString("MAIN MENU");
     SkinRect::add(lines[HelpButton::Start]);
@@ -59,6 +66,17 @@ HelpBox::HelpBox(RetroDream *retroDream, Skin::CustomShape *shape) : SkinRect(sh
 
 void HelpBox::setString(HelpBox::HelpButton button, const std::string &text) {
     lines[button]->text->setString(text);
+}
+
+void HelpBox::setEnabled(HelpBox::HelpButton button, bool enabled) {
+    Color color = textColor;
+    Color buttonColor = Color::White;
+    if (!enabled) {
+        color.a /= 3;
+        buttonColor.a /= 3;
+    }
+    lines[button]->text->setFillColor(color);
+    lines[button]->button->setFillColor(buttonColor);
 }
 
 HelpBox::~HelpBox() {

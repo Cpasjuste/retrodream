@@ -139,13 +139,14 @@ ffmpeg -i "video.mp4" -r 30 -vf "scale=256:-16" -ar 22050 -t 30 "Rez v1.003.roq"
 | **A** | Start the game or program, open the folder |
 | **B** | Back |
 | **X** | File options |
+| **Y** | Start the disc in the GD-ROM drive (grayed out without a disc) |
 | **L** / **R** | Previous / next letter |
 | **START** | RetroDream options |
-| **Y** + **L** + **R** | Save a screenshot in `RD/screenshots` |
+| **L** + **R** + **Y** | Save a screenshot in `RD/screenshots` |
 
 **File options (X)** let you add or remove a favorite, browse a game folder, copy, paste and delete files, and back up a VMU. `FAVORITES` and `RECENT` are shown at the top of the list once they contain a game.
 
-**Discs:** with a disc in the GD-ROM drive, `CD` appears at the root of the list. Open it to start the disc or browse it.
+**Discs:** a few seconds after a disc is inserted in the GD-ROM drive, press **Y** to start it. `CD` also appears at the root of the list: open it to browse the disc.
 
 ## Virtual GD-ROM
 

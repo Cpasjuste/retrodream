@@ -592,7 +592,7 @@ void RetroDream::onUpdate() {
     // gd play
     if (isUiReady() && !progressBox->isVisible() && gdCheckClock.getElapsedTime().asSeconds() > 5) {
         bool loaded = GDPlay::isLoaded();
-        GDPlay::check(this);
+        helpBox->setEnabled(HelpBox::HelpButton::Y, GDPlay::check(this));
         // show or hide "cd"
         if (loaded != GDPlay::isLoaded() && filer->getPath() == "/") {
             filer->refresh();
