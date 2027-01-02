@@ -24,6 +24,9 @@ static struct {
     u32 vol[2];
     u8  ch, on;
     u8  chk[FULL];                  // part of what each sector of the ring contains
+#ifndef VGD_CD
+    u32 old;                        // size of the last ring
+#endif
 } A;
 
 static u32 g2_lock(void)
@@ -109,23 +112,51 @@ static void key_on(void)
     A.played = A.loop = A.frac = 0;
 }
 
-// looks for a free part in the sound memory. The library of most games works below 0x15000, also in the parts which look free
+static u32 ring_ok(u32 i);
+
+#ifndef VGD_CD      // no room for it in this one
+// the game wrote in the ring, and there is no other place: clears what is left of it, to find it again as free memory. Not the
+// sectors next to an overwritten one: the game may have written a part of them
+static void ring_free(void)
+{
+    for (u32 i = 0, ok = 1; i <= A.old; i++) {
+        ok = i == A.old || ring_ok(i) ? ok + 1 : 0;
+        if (ok > 2) g2_sector(A.ring + ((i - 1) << 9), 0);
+    }
+}
+#endif
+
+// looks for a free part in the sound memory. The library of most games works below 0x15000, also in the parts which look free.
+// The reverb writes to its memory all the time, which looks free when nothing can be heard. The register with its address can't
+// be read, but these are 16 bits floating point numbers, and the exponent of a silence is 12 (0 is written 0x6000). When the
+// game has just cleared it nothing shows it: it is in the first 256 KB in most games, used only if there is nothing else
 static void find_ring(void)
 {
-    u32 best = 0, run = 0, at = 0;
-    u32 dsp = g2_read(AICA(0x2804)), from = (dsp & 0xfff) << 1;     // the reverb writes to its memory, even silence
-    for (u32 kb = A.bad ? (A.bad - ARAM) >> 10 : 2047; kb >= 84 && best < 130; kb--) {
+    u32 best, run, at = 0, low = 256;
+again:
+    best = run = 0;
+    for (u32 kb = A.bad ? (A.bad - ARAM) >> 10 : 2047; kb >= low && best < 130; kb--) {
         u32 a = ARAM + (kb << 10), sr = g2_lock(), w = R32(a);
-        u32 ok = w == R32(a + 340) && w == R32(a + 680) && w == R32(a + 1020) && kb - from >= 16u << (dsp >> 13 & 3);
+        u32 ok = w == R32(a + 340) && w == R32(a + 680) && w == R32(a + 1020) && (w & 0x7800) != 0x6000;
         g2_unlock(sr);
         run = ok ? run + 1 : 0;
         if (run > best) { best = run; at = a; }
+    }
+    if (best < 34) {
+#ifndef VGD_CD
+        // not if the last ring was overwritten at once: it would be again
+        if (A.bad && A.wr > 512) { ring_free(); A.bad = 0; goto again; }
+#endif
+        if (low == 256) { low = 84; goto again; }
     }
     A.size = 0;
     if (best < 8) { A.bad = 0; return; }
     A.ring = at + 1024;
     A.size = (best - 2) << 1;
     if (A.size > FULL) A.size = FULL;
+#ifndef VGD_CD
+    A.old = A.size;
+#endif
     for (u32 i = 0; i < A.size; i++) A.chk[i] = g2_read(A.ring + (i << 9) + 256);
 }
 
@@ -260,7 +291,11 @@ static void audio_play(void)
 {
     audio_off();
     if (A.size < FULL) {                                // maybe there is more room now
+#ifdef VGD_CD
         for (u32 i = 0; i < A.size; i++) if (ring_ok(i)) g2_sector(A.ring + (i << 9), 0);
+#else
+        ring_free();
+#endif
         A.size = 0;
     }
     D.audio = CD_PLAYING; D.drive = GD_PLAY;
@@ -304,7 +339,14 @@ static void audio_service(void)
     if (!A.size) return;
     // late, or something else uses the channels or the memory: start again from here
     if (s >= A.wr || !ours() || !ring_ok(ring_index(s + 1 < A.wr ? s + 1 : s)) || (A.wr >= A.size && !ring_ok(ring_index(A.wr)))) {
-        audio_start(position());
+        u32 p = position();
+#ifndef VGD_CD
+        if (p >= D.end && D.repeat) {                   // late at the end of a repetition
+            p = D.start;
+            if (D.repeat != 15) D.repeat--;
+        }
+#endif
+        audio_start(p);
         return;
     }
     volume();
