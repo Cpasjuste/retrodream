@@ -14,6 +14,7 @@
 #include "borderlight.h"
 #include "effects.h"
 #include "flash/biosflash.h"
+#include "flash/biosboot.h"
 #include "flash/biosbackup.h"
 #include "flash/block1partition.h"
 
@@ -1022,7 +1023,20 @@ bool Filer::onInput(c2d::Input::Player *players) {
 
 void Filer::flashBios(const RetroFile &file) {
 
-    int ret = retroDream->getMessageBox()->show("BIOS FLASH",
+    int ret;
+
+    // the console may not be able to start retrodream any more
+    if (BiosBoot::isStock(file.data.path)) {
+        ret = retroDream->getMessageBox()->show("ORIGINAL SEGA BIOS !",
+                                                "WITHOUT A GD-ROM DRIVE, YOU WON'T BE ABLE TO "
+                                                "START RETRODREAM OR FLASH A BIOS ANYMORE!",
+                                                "CANCEL", "CONTINUE");
+        if (ret != MessageBox::RIGHT) {
+            return;
+        }
+    }
+
+    ret = retroDream->getMessageBox()->show("BIOS FLASH",
                                                 "YOU ARE ABOUT TO WRITE TO YOUR ROM CHIP. "
                                                 "BE SURE YOU KNOW WHAT YOU'RE DOING!",
                                                 "CANCEL", "CONFIRM");

@@ -234,7 +234,7 @@ Press **START** to open them.
 | Region | `REGION CHANGER` > `BACKUP` | `RD/system.rom` |
 | BIOS and flash memory | `BACKUP BIOS` | `RD/dc_boot.bin` and `RD/dc_flash.bin`: backup only, for example for emulators |
 
-Pressing **A** on a `.bios` file writes it to the BIOS chip, if your console has a writable one.
+Pressing **A** on a `.bios` file writes it to the BIOS chip, if your console has a writable one. An original SEGA BIOS can't start RetroDream from the hard drive: without a working GD-ROM drive, you could not start RetroDream or write another BIOS any more. RetroDream shows a second warning for these files. To only try them, use `STOCK BIOS`.
 
 > ⚠️ **Writing a wrong file to the BIOS chip or the flash memory, or turning the console off while writing, can make it unusable.** RetroDream always asks before writing.
 

@@ -71,22 +71,28 @@ static bool isSupported(const uint8_t *data) {
            && read32(data, 0x1104) == RTS_NOP && read32(data, 0x1110) == RTS_NOP;
 }
 
+bool BiosBoot::isStock(const std::string &path) {
+    FILE *f = fopen(path.c_str(), "rb");
+    if (f == nullptr) {
+        return false;
+    }
+    std::vector<uint8_t> header(HEADER_SIZE);
+    const bool stock = fread(header.data(), 1, HEADER_SIZE, f) == HEADER_SIZE && isSupported(header.data())
+                       && fseek(f, 0, SEEK_END) == 0 && ftell(f) == BIOS_SIZE;
+    fclose(f);
+    return stock;
+}
+
 std::vector<std::string> BiosBoot::getList(Io *io, const std::string &path) {
     std::vector<std::string> list;
-    std::vector<uint8_t> header(HEADER_SIZE);
 
     for (const auto &file: io->getDirList(path, true, false)) {
         if (file.type != Io::Type::File || file.size != BIOS_SIZE) {
             continue;
         }
-        FILE *f = fopen(file.path.c_str(), "rb");
-        if (f == nullptr) {
-            continue;
-        }
-        if (fread(header.data(), 1, HEADER_SIZE, f) == HEADER_SIZE && isSupported(header.data())) {
+        if (isStock(file.path)) {
             list.push_back(file.name);
         }
-        fclose(f);
     }
 
     return list;

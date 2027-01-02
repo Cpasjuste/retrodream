@@ -13,6 +13,9 @@ class BiosBoot {
 
 public:
 
+    // tell if this file is an original sega bios
+    static bool isStock(const std::string &path);
+
     // names of the supported bios files in this directory
     static std::vector<std::string> getList(c2d::Io *io, const std::string &path);
 
