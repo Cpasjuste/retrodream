@@ -170,6 +170,9 @@ public:
 
     void down();
 
+    // previous (-1) or next (1) page
+    void page(int direction);
+
     void enter();
 
     void exit();
@@ -177,8 +180,6 @@ public:
     void setSize(const c2d::Vector2f &size) override;
 
     void setSize(float width, float height) override;
-
-    int getMaxLines() const;
 
     int getIndex() const;
 

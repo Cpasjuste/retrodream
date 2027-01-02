@@ -772,63 +772,32 @@ void Filer::exit() {
 }
 
 void Filer::up() {
-
-    if (highlight_index <= max_lines / 2 && file_index > 0) {
-        file_index--;
-    } else {
-        highlight_index--;
-        if (highlight_index < 0) {
-            highlight_index = max_lines / 2;
-            if (highlight_index >= (int) files.size()) {
-                highlight_index = (int) files.size() - 1;
-                file_index = 0;
-            } else {
-                file_index = ((int) files.size() - 1) - highlight_index;
-            }
-        }
-    }
-
-    updateLines();
+    // from the first item to the last one
+    setSelection(getIndex() > 0 ? getIndex() - 1 : (int) files.size() - 1);
 }
 
 void Filer::down() {
+    // from the last item to the first one
+    setSelection(getIndex() + 1 < (int) files.size() ? getIndex() + 1 : 0);
+}
 
-    if (highlight_index >= max_lines / 2) {
-        file_index++;
-        if (file_index + highlight_index >= (int) files.size()) {
-            file_index = 0;
-            highlight_index = 0;
-        }
-    } else {
-        highlight_index++;
-        if (highlight_index >= (int) files.size()) {
-            highlight_index = 0;
-        }
-    }
-
-    updateLines();
+void Filer::page(int direction) {
+    // stop on the first and last items
+    const int last = (int) files.size() - 1;
+    setSelection(std::max(0, std::min(getIndex() + direction * max_lines, last)));
 }
 
 void Filer::setSelection(int new_index) {
 
-    if (new_index >= (int) files.size()) {
+    const int count = (int) files.size();
+    if (count > 0 && new_index >= count) {
         return;
     }
 
-    if (new_index <= max_lines / 2) {
-        file_index = 0;
-        highlight_index = new_index < 0 ? 0 : new_index;
-    } else if (new_index > (int) files.size() - max_lines / 2) {
-        highlight_index = max_lines / 2;
-        file_index = (int) files.size() - 1 - highlight_index;
-        if (highlight_index >= (int) files.size()) {
-            highlight_index = (int) files.size() - 1;
-            file_index = 0;
-        }
-    } else {
-        highlight_index = max_lines / 2;
-        file_index = new_index - highlight_index;
-    }
+    // the selection stays in the middle, except at both ends of the list: no empty lines after the last item
+    const int index = count > 0 ? std::max(0, new_index) : 0;
+    file_index = std::max(0, std::min(index - max_lines / 2, count - max_lines));
+    highlight_index = index - file_index;
 
     updateLines();
 }
@@ -874,7 +843,10 @@ void Filer::setSelectionBack() {
     Line *line = getSelectionLine();
     if (line != nullptr) {
         highlight->setLayer(1);
-        line->setLayer(2);
+        // all of them: the selected line may have changed while the menu was opened
+        for (auto &l : lines) {
+            l->setLayer(2);
+        }
     }
 }
 
@@ -888,10 +860,6 @@ void Filer::setSize(float width, float height) {
     for (auto &line : lines) {
         line->setSize(width, line->getSize().y);
     }
-}
-
-int Filer::getMaxLines() const {
-    return max_lines;
 }
 
 int Filer::getIndex() const {
@@ -991,9 +959,9 @@ bool Filer::onInput(c2d::Input::Player *players) {
     } else if (keys & Input::Button::Down) {
         down();
     } else if (keys & Input::Button::Right) {
-        setSelection(getIndex() + getMaxLines());
+        page(1);
     } else if (keys & Input::Button::Left) {
-        setSelection(getIndex() - getMaxLines());
+        page(-1);
     } else if ((keys & Input::Button::LT) && (keys & Input::Button::RT)) {
         // screenshot shortcut, see RetroDream::onInput
     } else if (keys & Input::Button::LT) {
