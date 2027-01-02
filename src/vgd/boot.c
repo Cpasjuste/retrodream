@@ -271,6 +271,17 @@ __attribute__((section(".leave"))) void leave(void)
 #define RAM(a) R32(0xac000000 + (a))
     u32 i, moved = ROM(0x1ffa0c) == 0xd09f2f06 ? 0x1ffa0c - 0x100 : 0;      // a custom BIOS moves the first functions
     while (R32(0xa05f7418) & 1);                                            // the drive
+    // the music is read in parts: if the rest of its command is never read, the drive refuses everything. A limit, as it may not answer
+    i = R8((DRV_CFG | 0x20000000) + __builtin_offsetof(vgd_config_t, device));
+    if ((R8(0xa05f7098) ^ i) & 0x10) R8(0xa05f7098) = 0xe0 | i;
+    for (i = 0x200000; i; i--) {
+        for (u32 j = 0; j < 4; j++) (void) R8(0xa05f7018);                  // 400 ns
+        u32 st = R8(0xa05f7018);
+        if (!(st & 0x88)) break;
+        if (!(st & 0x80)) (void) R16(0xa05f7080);
+    }
+    (void) R8(0xa05f709c);                                                  // its interrupt
+    R8(0xa05f7018) = 0;
     R32(0xa05f6c14) = 0;                                                    // controllers, sound and video transfers
     R32(0xa05f7814) = 0;
     R32(0xa05f7c14) = 0;
