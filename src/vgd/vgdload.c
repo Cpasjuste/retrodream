@@ -10,7 +10,7 @@
 #include "chdlz.h"
 
 #define VGD_BOOT        0x8cff0000              // address of the boot stage
-#define LINK_MAP_SIZE   (16 * 1024)             // ioctl FATFS_IOCTL_GET_FD_LINK_MAP
+#define LINK_MAP_SIZE   (256 * 1024)            // ioctl FATFS_IOCTL_GET_FD_LINK_MAP: it has no limit, this is enough for 32000 pieces
 
 // boot.bin (incbin in launch.S), for the images of a gd-rom and of a cd. its configuration is after the first 16 bytes
 extern uint32_t vgd_boot[], vgd_boot_end[], vgd_boot_cd[], vgd_boot_cd_end[], vgd_boot_chd[], vgd_boot_chd_end[];

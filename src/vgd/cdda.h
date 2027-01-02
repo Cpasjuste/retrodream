@@ -283,7 +283,7 @@ static void audio_seek(u32 fad)
 
 static void audio_service(void)
 {
-    if (D.audio != CD_PLAYING) return;
+    if (D.audio != CD_PLAYING || (D.run == RUN_WAIT && !D.cmdleft)) return;     // not before the interrupt of answer() was seen
     if (A.size && !A.on) { audio_begin(); return; }
     u32 before = A.played;
     tick();
@@ -308,5 +308,6 @@ static void audio_service(void)
         return;
     }
     volume();
-    fill(s + A.size - 1, ((A.played - before) >> 7) + 16, cfg.flags & VGD_WINCE ? 5000 : 10);
+    // not up to the last sector: the position is an estimate, the sound chip may still play what is behind it
+    fill(s + A.size - 1 - (A.size >> 4), ((A.played - before) >> 7) + 16, cfg.flags & VGD_WINCE ? 5000 : 10);
 }

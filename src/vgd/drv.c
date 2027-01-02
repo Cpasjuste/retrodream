@@ -755,17 +755,16 @@ static void step(void)
         }
         if (D.abort || !D.total) { pio_seek(D.trk, 0); D.wait = 0; finish(0, 0); }
         break;
-    case RUN_DSTREAM:
-        if (D.part) {
-            u32 sr = irq_off();                     // an interrupt of the game may request the next part
-            r = dma_end();
-            if (r) { D.done = D.req; D.part = 0; }
-            irq_on(sr);
-            if (!r) break;
-            if (r < 0) { finish(3, 0); break; }
-        }
-        if (D.abort || !D.left) { D.wait = 0; finish(0, 0); }
+    case RUN_DSTREAM: {
+        u32 sr = irq_off();                         // an interrupt of the game may request the next part, also the last one
+        r = 1;
+        if (D.part && (r = dma_end())) { D.done = D.req; D.part = 0; }
+        n = D.abort || !D.left;
+        irq_on(sr);                                 // the game must see the interrupt of the last part before the end
+        if (r < 0) finish(3, 0);
+        else if (r && n) { D.wait = 0; finish(0, 0); }
         break;
+    }
     case RUN_PSTREAM:
         for (;;) {
             if (D.abort || !D.total) {
@@ -853,7 +852,7 @@ static void exec_server(void)
 {
     if (!tas(&D.lock)) return;
     step();
-    if (D.run != RUN_WAIT || D.cmdleft) audio_service();    // not before the interrupt of answer() was seen
+    audio_service();
     D.lock = 0;
 }
 

@@ -309,15 +309,15 @@ static void step(void)
             else if (r) last_dma();
             break;
         }
-        if (D.part) {
-            u32 sr = irq_off();                     // an interrupt of the game may request the next part
-            r = dma_end();
-            if (r) { D.done = D.req; D.part = 0; }
-            irq_on(sr);
-            if (!r) break;
-            if (r < 0) { failed(); break; }
+        {
+            u32 sr = irq_off(), end;                // an interrupt of the game may request the next part, also the last one
+            r = 1;
+            if (D.part && (r = dma_end())) { D.done = D.req; D.part = 0; }
+            end = D.abort || !(D.left | D.want);
+            irq_on(sr);                             // the game must see the interrupt of the last part before the end
+            if (r < 0) failed();
+            else if (r && end) { D.want = D.wait = 0; fly_end(); finish(0, 0); }
         }
-        if (D.abort || !D.left) { D.want = D.wait = 0; fly_end(); finish(0, 0); }
         break;
     case RUN_PIO:
         if (!D.abort) {
