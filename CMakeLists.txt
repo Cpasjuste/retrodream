@@ -88,12 +88,14 @@ target_link_libraries(${PROJECT_NAME} cross2d ${LDFLAGS})
 #############
 include(${CMAKE_SOURCE_DIR}/libcross2d/cmake/targets.cmake)
 
-# dreamcast: also copy the binary to "RD/retrodream.bin" (data_datadir), so it's in the release zip and cdi
+# dreamcast: also copy the binary to "RD/retrodream.bin" (data_datadir), so it's in the release zip and cdi,
+# and to "DS/DS_CORE.BIN", the file started by the dreamshell bioses (see data/common/datadir/DS/readme.txt)
 if (PLATFORM_DREAMCAST)
     set(EXAMPLE_GAME "Marvel vs Capcom 2 - New Age of Heroes")
     add_custom_command(TARGET ${PROJECT_NAME}.bin POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/RD ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/GAMES
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/RD ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/DS ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/GAMES
             COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.bin ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/RD/${PROJECT_NAME}.bin
+            COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.bin ${CMAKE_CURRENT_BINARY_DIR}/data_datadir/DS/DS_CORE.BIN
             # the example game (and its medias) is only for development: not in the release zip and cdi
             COMMAND ${CMAKE_COMMAND} -E rm -rf
             "${CMAKE_CURRENT_BINARY_DIR}/data_datadir/GAMES/${EXAMPLE_GAME}"
@@ -103,7 +105,7 @@ if (PLATFORM_DREAMCAST)
     )
 endif ()
 
-# dreamcast release zip: the binary is only needed in "RD/retrodream.bin" (not in the root folder)
+# dreamcast release zip: the binary is only needed in "RD" and "DS" (not in the root folder)
 if (PLATFORM_DREAMCAST)
     add_custom_command(TARGET ${PROJECT_NAME}_${TARGET_PLATFORM}_release POST_BUILD
             COMMAND ${ZIP} -q -d ${CMAKE_BINARY_DIR}/${PROJECT_NAME}-${VERSION_MAJOR}.${VERSION_MINOR}_${TARGET_PLATFORM}.zip

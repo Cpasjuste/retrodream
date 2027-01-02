@@ -47,17 +47,21 @@ RetroDream lists the games of your **hard drive** (G1 IDE/ATA), and starts them 
 ## 📦 Installation
 
 1. Download `retrodream-x.x.x_dreamcast.zip` from the [latest release](https://github.com/Cpasjuste/retrodream/releases/latest).
-2. Extract it, and copy the **content** of the `retrodream` folder to the root of your hard drive or SD card.
-3. Start your console with [DreamBoot](https://github.com/Cpasjuste/dreamboot): it loads `RD/retrodream.bin`. Its BIOS files are in `RD/bios`.
+2. If you use DreamShell, first rename its `DS/DS_CORE.BIN` to `DS/DS.BIN` on your drive: the zip contains another `DS_CORE.BIN` (see below). If there is already a `DS.BIN`, from RetroDream 5.0.0 or older, keep it and don't rename anything.
+3. Extract the zip, and copy the **content** of the `retrodream` folder to the root of your hard drive or SD card.
+4. Start your console with [DreamBoot](https://github.com/Cpasjuste/dreamboot): it loads `RD/retrodream.bin`. Its BIOS files are in `RD/bios`.
 
-**With a DreamShell boot loader** (BIOS or disc), which only loads `DS/DS_CORE.BIN`: copy `RD/retrodream.bin` to this name. Do it again after each update.
+**With a DreamShell BIOS** (or boot disc), which only loads `DS/DS_CORE.BIN`: this file is a copy of RetroDream in the release zip, so there is nothing else to do. When you update, replace it too. With DreamBoot, you don't need the `DS` folder.
 
-**DreamShell** is no longer included, and RetroDream doesn't need it. If you install it in `DS`, you can start it from RetroDream: open the `DS` folder and press **A** on its `DS_CORE.BIN`.
+**DreamShell** is no longer included, and RetroDream doesn't need it. You can still use both: rename the `DS_CORE.BIN` of DreamShell to `DS.BIN` **before** you copy the files of RetroDream. To start DreamShell, open the `DS` folder in RetroDream and press **A** on `DS.BIN`. See also `DS/readme.txt`.
 
 Your drive should look like this:
 
 ```
 GAMES/                    your games
+DS/
+├── DS_CORE.BIN           RetroDream, for the DreamShell BIOSes only
+└── readme.txt
 RD/
 ├── retrodream.bin        RetroDream
 ├── retrodream.cfg        settings, created by RetroDream
@@ -76,9 +80,9 @@ A bootable disc image (`retrodream-x.x.x.cdi`) is also available on the release 
 
 ### Updating from a version with DreamShell (5.0.0 or older)
 
-- Copy the whole `RD` folder, not only `retrodream.bin`: the original SEGA BIOS files are now in `RD/bios`.
-- If you don't use DreamShell itself, you can delete the `DS` and `RD/presets` folders. First **keep the saves you need**: the VMU images of the old loader are in `DS/home/vmu` (`SHARED`) and next to the games (`PRIVATE`, `vmu001.vmd`...), and only DreamShell can use them.
-- In these versions, `DS/DS_CORE.BIN` was RetroDream, and `DS/DS.BIN` was DreamShell. To keep DreamShell, rename `DS.BIN` to `DS_CORE.BIN`, unless a DreamShell boot loader starts RetroDream with this file.
+- Copy the whole `RD` folder (and `DS/DS_CORE.BIN` if you have a DreamShell BIOS), not only `retrodream.bin`: the original SEGA BIOS files are now in `RD/bios`.
+- If you don't use DreamShell itself, you can delete `RD/presets` and the old content of `DS` (with a DreamShell BIOS, keep `DS/DS_CORE.BIN`). First **keep the saves you need**: the VMU images of the old loader are in `DS/home/vmu` (`SHARED`) and next to the games (`PRIVATE`, `vmu001.vmd`...), and only DreamShell can use them.
+- To keep DreamShell, keep `DS/DS.BIN`: as in these versions, it is DreamShell, and `DS/DS_CORE.BIN` is RetroDream.
 - Games on an SD card no longer start: copy them to the hard drive, or use DreamShell.
 
 ## 🎮 Adding games
