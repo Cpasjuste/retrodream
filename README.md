@@ -47,7 +47,7 @@ RetroDream lists the games of your **hard drive** (G1 IDE/ATA), and starts them 
 ## 📦 Installation
 
 1. Download `retrodream-x.x.x_dreamcast.zip` from the [latest release](https://github.com/Cpasjuste/retrodream/releases/latest).
-2. If you use DreamShell, first rename its `DS/DS_CORE.BIN` to `DS/DS.BIN` on your drive: the zip contains another `DS_CORE.BIN` (see below). If there is already a `DS.BIN`, from RetroDream 5.0.0 or older, keep it and don't rename anything.
+2. If you use DreamShell, first rename its `DS/DS_CORE.BIN` to `DS/DS.BIN` on your drive: the zip contains another `DS_CORE.BIN` (see below). If there is already a `DS.BIN`, from RetroDream 4.7.7 or older, keep it and don't rename anything.
 3. Extract the zip, and copy the **content** of the `retrodream` folder to the root of your hard drive or SD card.
 4. Start your console with [DreamBoot](https://github.com/Cpasjuste/dreamboot): it loads `RD/retrodream.bin`. Its BIOS files are in `RD/bios`.
 
@@ -78,7 +78,7 @@ If both an SD card and a hard drive have an `RD` folder, the SD card is used.
 
 A bootable disc image (`retrodream-x.x.x.cdi`) is also available on the release page. When started from the disc, RetroDream saves its settings and the backups in the `RD` folder of your SD card or hard drive, if there is one.
 
-### Updating from a version with DreamShell (5.0.0 or older)
+### Updating from a version with DreamShell (4.7.7 or older)
 
 - Copy the whole `RD` folder (and `DS/DS_CORE.BIN` if you have a DreamShell BIOS), not only `retrodream.bin`: the original SEGA BIOS files are now in `RD/bios`.
 - If you don't use DreamShell itself, you can delete `RD/presets` and the old content of `DS` (with a DreamShell BIOS, keep `DS/DS_CORE.BIN`). First **keep the saves you need**: the VMU images of the old loader are in `DS/home/vmu` (`SHARED`) and next to the games (`PRIVATE`, `vmu001.vmd`...), and only DreamShell can use them.
@@ -286,7 +286,7 @@ The virtual GD-ROM is built from `src/vgd`, and the FAT / exFAT driver is a git 
 
 ## Thanks
 
-- [SWAT](https://github.com/DC-SWAT), for all the work on [DreamShell](https://github.com/DC-SWAT/DreamShell) and for sharing its sources. RetroDream started its games with the DreamShell loader until version 5.0.0, and still uses code from SWAT: the [FAT / exFAT driver](https://github.com/DC-SWAT/FatFs) (MIT license), and the BIOS chip driver (`src/flash/bflash.c`, [PolyForm Noncommercial](https://polyformproject.org/licenses/noncommercial/1.0.0) license). The direct start of original discs is by megavolt85 and SWAT.
+- [SWAT](https://github.com/DC-SWAT), for all the work on [DreamShell](https://github.com/DC-SWAT/DreamShell) and for sharing its sources. RetroDream started its games with the DreamShell loader until version 4.7.7, and still uses code from SWAT: the [FAT / exFAT driver](https://github.com/DC-SWAT/FatFs) (MIT license), and the BIOS chip driver (`src/flash/bflash.c`, [PolyForm Noncommercial](https://polyformproject.org/licenses/noncommercial/1.0.0) license). The direct start of original discs is by megavolt85 and SWAT.
 - [DragonCity](http://dragoncity17.wordpress.com), for the ideas and testing.
 
 <div align="center">
